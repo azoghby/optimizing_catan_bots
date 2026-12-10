@@ -1,0 +1,214 @@
+diff --git a/ui/src/pages/Board.scss b/ui/src/pages/Board.scss
+index 8854142..d2b8052 100644
+--- a/ui/src/pages/Board.scss
++++ b/ui/src/pages/Board.scss
+@@ -173,3 +173,66 @@
+   width: 75%;
+   height: 75%;
+ }
++
++.tile-face {
++  display: grid;
++  justify-items: center;
++  gap: 2px;
++  pointer-events: none;
++  span, .number-token { background: #fff6df; color: #201c17; }
++  span {
++    padding: 1px 5px;
++    border-radius: 3px;
++    font: 700 clamp(10px, 1vw, 14px)/1.1 system-ui;
++    text-transform: capitalize;
++  }
++  .number-token {
++    width: 1.65em; height: 1.65em; padding: 2px;
++    border-radius: 50%; line-height: 1;
++    font-size: clamp(14px, 1.6vw, 22px);
++    &.number-token-red {color: #a72d1f;}
++  }
++}
++.port span, .board .robber.number-token {
++  color: white; background: #292623; border-radius: 3px;
++  font: 700 clamp(9px, .9vw, 12px)/1.3 system-ui;
++  padding: 1px 3px; white-space: nowrap; text-transform: capitalize;
++}
++.board .robber.number-token {
++  transform: translate(-50%, -50%); width: auto; height: auto; pointer-events: none;
++}
++.board .edge {height: 15px; align-items: center;}
++.board .road {height: 52%; box-shadow: 0 0 0 1px #fff8;}
++.board .node:has(.settlement, .city) {filter: drop-shadow(0 1px 1px #181511);}
++.board .settlement, .board .city {
++  clip-path: polygon(0 42%, 50% 0, 100% 42%, 100% 100%, 0 100%);
++  border-radius: 0;
++}
++.board .city {
++  clip-path: polygon(0 38%, 30% 0, 60% 38%, 60% 48%, 100% 48%, 100% 100%, 0 100%);
++  border-width: 2px;
++}
++.board .pulse:after {
++  animation: none; box-sizing: border-box; background: #fff7de;
++  border: 2px dashed #352923;
++}
++.board .node .pulse:after {border-radius: 50%;}
++.board .edge .pulse {height: 65%;}
++.board .pulse:hover:after {background: #ffd879;}
++
++.tile.wood {--terrain: #97b394;}
++.tile.brick {--terrain: #d39c86;}
++.tile.sheep {--terrain: #c3ce99;}
++.tile.wheat {--terrain: #e3c57e;}
++.tile.ore {--terrain: #afb4c2;}
++.tile.desert {--terrain: #dcccb0;}
++.tile:is(.wood,.brick,.sheep,.wheat,.ore,.desert) {
++  background-image: none !important;
++  background-color: var(--terrain);
++  clip-path: polygon(50% 1%, 99% 25.5%, 99% 74.5%, 50% 99%, 1% 74.5%, 1% 25.5%);
++  transform: none;
++}
++.board .port {background-image: none !important;}
++.tile-face span {background: transparent;}
++.board .pulse:after {border-style: solid;}
++.board .edge .pulse:after {border-style: dashed;}
+diff --git a/ui/src/pages/Board.tsx b/ui/src/pages/Board.tsx
+index c5492a9..169e812 100644
+--- a/ui/src/pages/Board.tsx
++++ b/ui/src/pages/Board.tsx
+@@ -14,7 +14,7 @@ import "./Board.scss";
+  * Math comes from https://www.redblobgames.com/grids/hexagons/.
+  */
+ function computeDefaultSize(divWidth: number, divHeight: number): number {
+-  const numLevels = 6; // 3 rings + 1/2 a tile for the outer water ring
++  const numLevels = 7; // 3 rings + 1/2 a tile for the outer water ring
+   // divHeight = numLevels * (3h/4) + (h/4), implies:
+   const maxSizeThatRespectsHeight = (4 * divHeight) / (3 * numLevels + 1) / 2;
+   const correspondingWidth = SQRT3 * maxSizeThatRespectsHeight;
+diff --git a/ui/src/pages/Edge.tsx b/ui/src/pages/Edge.tsx
+index 36141d5..60ab2a7 100644
+--- a/ui/src/pages/Edge.tsx
++++ b/ui/src/pages/Edge.tsx
+@@ -38,6 +38,7 @@ export default function Edge({
+ 
+   return (
+     <div
++      title={color ? color + " road" : flashing ? "Place road" : undefined}
+       id={id}
+       className={"edge " + direction}
+       style={{
+diff --git a/ui/src/pages/GameScreen.scss b/ui/src/pages/GameScreen.scss
+index 914e2f1..bb1169e 100644
+--- a/ui/src/pages/GameScreen.scss
++++ b/ui/src/pages/GameScreen.scss
+@@ -115,3 +115,11 @@ main {
+     }
+   }
+ }
++
++.turn-heading {
++  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center;
++  gap: 2px 12px; text-align: center; padding: 8px 12px;
++  font: 14px/1.3 system-ui;
++  strong {font-size: 17px;}
++  span {color: #e5d9bf;}
++}
+diff --git a/ui/src/pages/GameScreen.tsx b/ui/src/pages/GameScreen.tsx
+index b199e83..53973e5 100644
+--- a/ui/src/pages/GameScreen.tsx
++++ b/ui/src/pages/GameScreen.tsx
+@@ -94,7 +94,18 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
+ 
+   return (
+     <main>
+-      <h1 className="logo">Catanatron</h1>
++      <header className="turn-heading" aria-live="polite">
++        <strong>{state.gameState.winning_color ? state.gameState.winning_color + " wins" :
++          state.gameState.current_color === getHumanColor(state.gameState) ? "Your turn · " + state.gameState.current_color :
++          state.gameState.current_color + "’s turn"}</strong>
++        <span>{!state.gameState.winning_color && state.gameState.current_color === getHumanColor(state.gameState) && ({
++          BUILD_INITIAL_SETTLEMENT: "Choose an outlined corner for your settlement",
++          BUILD_INITIAL_ROAD: "Choose a dashed edge for your road",
++          MOVE_ROBBER: "Move the robber", DISCARD: "Choose cards to discard",
++          DECIDE_TRADE: "Respond to the trade offer", DECIDE_ACCEPTEES: "Choose a trading partner",
++          PLAY_TURN: "Roll, build or trade",
++        }[state.gameState.current_prompt])}</span>
++      </header>
+       <ZoomableBoard replayMode={replayMode} />
+       <ActionsToolbar isBotThinking={isBotThinking} replayMode={replayMode} />
+       <LeftDrawer />
+diff --git a/ui/src/pages/Node.tsx b/ui/src/pages/Node.tsx
+index a4508fd..bc32344 100644
+--- a/ui/src/pages/Node.tsx
++++ b/ui/src/pages/Node.tsx
+@@ -44,6 +44,7 @@ export default function Node({
+ 
+   return (
+     <div
++      title={building ? color + " " + building.toLowerCase() : flashing ? "Place settlement" : undefined}
+       className="node"
+       style={{
+         width: size * 0.5,
+diff --git a/ui/src/pages/Robber.tsx b/ui/src/pages/Robber.tsx
+index 067cec9..63d0514 100644
+--- a/ui/src/pages/Robber.tsx
++++ b/ui/src/pages/Robber.tsx
+@@ -1,5 +1,4 @@
+ import {
+-  SQRT3,
+   tilePixelVector,
+   type CubeCoordinate,
+ } from "../utils/coordinates";
+@@ -13,9 +12,8 @@ type RobberProps = {
+ 
+ export default function Robber({ center, size, coordinate }: RobberProps) {
+   const [centerX, centerY] = center;
+-  const w = SQRT3 * size;
+   const [tileX, tileY] = tilePixelVector(coordinate, size, centerX, centerY);
+-  const [deltaX, deltaY] = [-w / 2 + w / 8, 0];
++  const [deltaX, deltaY] = [0, -size * .62];
+   const x = tileX + deltaX;
+   const y = tileY + deltaY;
+ 
+@@ -28,7 +26,7 @@ export default function Robber({ center, size, coordinate }: RobberProps) {
+         top: y,
+       }}
+     >
+-      R
++      Robber
+     </Paper>
+   );
+ }
+diff --git a/ui/src/pages/Tile.tsx b/ui/src/pages/Tile.tsx
+index b68ff09..d35d2af 100644
+--- a/ui/src/pages/Tile.tsx
++++ b/ui/src/pages/Tile.tsx
+@@ -128,7 +128,7 @@ const Port = ({
+         backgroundRepeat: "no-repeat",
+       }}
+     >
+-      {ratio}
++      <span>{ratio} {resource?.toLowerCase() ?? "any"}</span>
+     </div>
+   );
+ };
+@@ -158,10 +158,12 @@ export default function Tile({
+   let contents;
+   let resourceTile;
+   if (tile.type === "RESOURCE_TILE") {
+-    contents = <NumberToken number={tile.number} flashing={flashing} />;
++    contents = <div className="tile-face"><NumberToken number={tile.number} flashing={flashing} />
++      <span>{tile.resource.toLowerCase()}</span></div>;
+     resourceTile = RESOURCES[tile.resource];
+   } else if (tile.type === "DESERT") {
+     resourceTile = desertTile;
++    contents = <div className="tile-face"><span>Desert</span></div>;
+   } else if (tile.type === "PORT") {
+     const { x, y } = calculatePortPosition(tile.direction, size);
+     contents = <Port resource={tile.resource} style={{ left: x, top: y }} />;
+@@ -170,7 +172,7 @@ export default function Tile({
+   return (
+     <div
+       key={coordinate}
+-      className="tile"
++      className={cn("tile", tile.type === "RESOURCE_TILE" ? tile.resource.toLowerCase() : tile.type.toLowerCase())}
+       style={{
+         left: x - w / 2,
+         top: y - h / 2,

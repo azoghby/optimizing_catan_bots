@@ -7,9 +7,11 @@ if [ ! -d .upstream ]; then
   git -C .upstream checkout --detach "$revision"
 fi
 test "$(git -C .upstream rev-parse HEAD)" = "$revision"
-if ! git -C .upstream apply --reverse --check ../catanatron.patch 2>/dev/null; then
-  git -C .upstream apply ../catanatron.patch
-fi
+for patch in catanatron.patch board.patch; do
+  if ! git -C .upstream apply --reverse --check "../$patch" 2>/dev/null; then
+    git -C .upstream apply "../$patch"
+  fi
+done
 uv venv --allow-existing --python 3.12 .venv
 uv pip install -e '.upstream[web]' numpy
 (cd .upstream/ui && npm ci && npm run build)
