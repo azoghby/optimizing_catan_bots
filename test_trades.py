@@ -1,4 +1,4 @@
-"""Small domestic-trade positions played through Winter's normal player interface."""
+"""Small domestic-trade positions played through the normal player interface."""
 import unittest
 from unittest.mock import patch
 
@@ -8,11 +8,11 @@ from catanatron.models.enums import Action, ActionRecord, ActionType as T, RESOU
 from catanatron.serialization import web_view
 from catanatron.state_functions import player_key
 
-from winter import WinterPlayer
+from player import BotPlayer
 
 
 def opening():
-    game = Game([WinterPlayer(color) for color in Color], seed=1)
+    game = Game([BotPlayer(color) for color in Color], seed=1)
     while game.state.is_initial_build_phase:
         game.execute(game.playable_actions[0])
     game.execute(Action(game.state.current_color(), T.ROLL, None))
@@ -126,7 +126,7 @@ class TradeDecisions(unittest.TestCase):
                 record(orange, T.DISCARD_RESOURCE, discarded, discarded),
                 record(red, T.MOVE_ROBBER, (destination, orange), stolen),
             ]
-            with patch("winter.choose", return_value=None) as policy:
+            with patch("player.choose", return_value=None) as policy:
                 decide(game)
             self.assertEqual(policy.call_args.args[0], observer)
             return policy.call_args.args[-1]

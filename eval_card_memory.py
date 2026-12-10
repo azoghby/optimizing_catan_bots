@@ -11,12 +11,12 @@ from catanatron.state_functions import get_player_freqdeck
 from eval_strategy import export_baseline
 from intelligence import production_rates
 from trade_policy import expected_hand
-from winter import WinterPlayer
+from player import BotPlayer
 
 
 def measure(seed, previous):
     game = Game([previous(c) for c in Color], seed=seed)
-    observers = {c: WinterPlayer(c) for c in Color}
+    observers = {c: BotPlayer(c) for c in Color}
     errors = [0., 0.]
     observed = 0
     regret = [0., 0.]
@@ -28,7 +28,7 @@ def measure(seed, previous):
         if game.state.num_turns % 4 or len(game.playable_actions) == 1:
             continue
         color = game.state.current_color()
-        with patch("winter.choose", side_effect=lambda *args: args[-1]):
+        with patch("player.choose", side_effect=lambda *args: args[-1]):
             table = observers[color].decide(game, game.playable_actions)
         rates = production_rates(game.state.board, game.state.colors)
         totals = [[0.] * 5 for _ in range(3)]
@@ -66,7 +66,7 @@ def main():
     observed = decisions = 0
     regret = [0., 0.]
     with TemporaryDirectory() as tmp:
-        export_baseline(tmp)
+        export_baseline(tmp, "95e4d8b")
         sys.path.insert(0, tmp)
         from baseline.winter import WinterPlayer as Previous
         for seed in range(args.start, args.start + args.seeds):

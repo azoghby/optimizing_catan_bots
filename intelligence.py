@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from catanatron.models.enums import RESOURCES, ActionType
+from race_search import scoring_routes
 
 
 def production_rates(board, colors):
@@ -64,7 +65,7 @@ class BuildForecast:
     def readiness(self):
         return self.progress(self.hand)
 
-    def trade_acceleration(self, gets, pays):
+    def trade_change(self, gets, pays):
         # A submitted offer or acceptance implies the partner can pay. If our
         # estimated hand disagrees, update it while preserving the hand size.
         total = sum(self.hand)
@@ -74,7 +75,10 @@ class BuildForecast:
         surplus = [h * remaining / weight if weight else 0. for h in free_cards]
         before = [h + p for h, p in zip(surplus, pays)]
         after = [h + g for h, g in zip(surplus, gets)]
-        return max(0., self.progress(after) - self.progress(before))
+        return self.progress(after) - self.progress(before)
+
+    def trade_acceleration(self, gets, pays):
+        return max(0., self.trade_change(gets, pays))
 
 
 def build_forecast(board, seat, rates, road_target):
@@ -151,14 +155,55 @@ def robber_scores(board, color, table, goal, hand, actions):
             total += sign * count * pips * dependence
         return total
 
+    own = seats.get(color)
+    own_plan = own.forecast if own else None
+
+    routes = own_plan.routes if own_plan else ()
+    if own_plan and table.target_points - table.own_points <= 2:
+        routes = scoring_routes(board, own)
+
+    def points_available(cards):
+        best = 0
+        for cost, points in routes:
+            short = [max(0, n-h) for n, h in zip(cost, cards)]
+            exchanges = sum(max(0, h-n) // ratio for h, n, ratio
+                            in zip(cards, cost, own_plan.ratios))
+            stock = not table.bank or all(n <= b for n, b in zip(short, table.bank))
+            if stock and exchanges >= sum(short):
+                best = max(best, points)
+        return best
+
+    before = points_available(hand)
+    finish = table.target_points - table.own_points
+    draw_values = []
+    for i, need in enumerate(goal):
+        after = list(hand)
+        after[i] += 1
+        points = points_available(after)
+        value = (need > hand[i]) / (.5 + 3 * rates[color][i])
+        if points > before:
+            # An immediate win is worth gambling on even if another tile
+            # denies more production. Earlier in the game this is a smaller bonus.
+            value += 85 if before < finish <= points else 3 * (points - before)
+        draw_values.append(value)
+
     def steal(victim):
         if victim is None:
             return 0.
         seat = seats.get(victim)
         gain = 1.
         if seat and seat.holdings and seat.hand_size:
-            gain += sum(n / seat.hand_size * (need > have) / (.5 + 3 * r)
-                        for n, need, have, r in zip(seat.holdings, goal, hand, rates[color]))
+            forecast = seat.forecast
+            for i, count in enumerate(seat.holdings):
+                probability = count / seat.hand_size
+                gain += probability * draw_values[i]
+                if forecast and count > 0:
+                    # Conditional on stealing this type, the victim had at
+                    # least one copy. Reallocate the fractional estimate
+                    # without changing their known starting hand size.
+                    pay = tuple(int(i == j) for j in range(5))
+                    denial = -forecast.trade_change((0,)*5, pay)
+                    gain += 3 * weights[victim] * probability * denial
         return gain + weights[victim]
 
     moves = [a for a in actions if a.action_type == ActionType.MOVE_ROBBER]

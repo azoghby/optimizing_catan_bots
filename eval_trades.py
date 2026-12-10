@@ -1,4 +1,4 @@
-"""Compare working-tree Winter against the pre-trade-tuning commit on paired boards."""
+"""Compare the working policy against the pre-trade-tuning commit on paired boards."""
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -12,7 +12,7 @@ import time
 
 from catanatron import Color, Game
 from catanatron.models.enums import ActionType
-from winter import WinterPlayer
+from player import BotPlayer
 
 BASELINE = "8ca0e2cf43539953aa430f7701729bab0e3634d9"
 
@@ -35,7 +35,7 @@ def play_pair(seed):
     counts = Counter()
     for assignment in (0, 1):
         current = {color for i, color in enumerate(Color) if i % 2 == assignment}
-        players = [(WinterPlayer if c in current else PreviousPlayer)(c) for c in Color]
+        players = [(BotPlayer if c in current else PreviousPlayer)(c) for c in Color]
         game = Game(players, seed=seed)
         def decide(player, position, actions):
             action = player.decide(position, actions)

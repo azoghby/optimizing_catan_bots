@@ -6,7 +6,7 @@ from catanatron import Color, Game
 from catanatron.models.enums import Action, ActionType as T
 from catanatron.models.player import SimplePlayer
 
-from intelligence import race_bonus, robber_scores
+from intelligence import BuildForecast, race_bonus, robber_scores
 from trade_policy import PublicSeat, TradeTable, expected_hand
 
 
@@ -46,6 +46,43 @@ class IntelligenceTests(unittest.TestCase):
         self.assertEqual(self.best([rival, third], moves)[1], self.third)
         self.assertEqual(self.best([replace(rival, holdings=ore), replace(third, holdings=wood)], moves)[1],
                          self.rival)
+
+    def test_steal_for_winning_city_over_larger_block(self):
+        self.board.build_settlement(self.rival, 24, True)
+        self.board.build_settlement(self.third, 28, True)
+        self.board.build_city(self.third, 28)
+        self.board.build_settlement(self.actor, 14, True)
+        city = (0, 0, 0, 2, 3)
+        plan = BuildForecast(((city, 1),), (.1,)*5, (4,)*5, self.hand)
+        seats = (PublicSeat(self.actor, 9, 4, forecast=plan),
+                 PublicSeat(self.rival, 4, 1, holdings=(0,0,0,0,1)),
+                 PublicSeat(self.third, 4, 1, holdings=(1,0,0,0,0)))
+        table = TradeTable(seats, self.actor, own_points=9)
+        choices = [Action(self.actor, T.MOVE_ROBBER, ((2,-1,-1),self.rival)),
+                   Action(self.actor, T.MOVE_ROBBER, ((1,-2,1),self.third))]
+        def choice(hand):
+            scores = robber_scores(self.board, self.actor, table, city, hand, choices)
+            return max(choices, key=scores.get)
+        self.assertEqual(choice([0,0,0,2,2]), choices[0])
+        self.assertEqual(choice([0,0,0,2,3]), choices[1])
+
+    def test_steal_denies_more_when_victim_has_exact_recipe(self):
+        coord = (-1,1,0)
+        for node, c in ((16,self.rival),(17,self.third)):
+            self.board.build_settlement(c, node, True)
+        city = (0,0,0,2,3)
+        def player(c, stock):
+            f = BuildForecast(((city,1),), (.12,)*5, (4,)*5, stock)
+            return PublicSeat(c, 5, sum(stock), holdings=stock, forecast=f)
+        def victim(a, b):
+            seats = [PublicSeat(self.actor, 5, 5), player(self.rival, a), player(self.third, b)]
+            table = TradeTable(tuple(seats), self.actor)
+            moves = [Action(self.actor,T.MOVE_ROBBER,(coord,c)) for c in (self.rival,self.third)]
+            scores = robber_scores(self.board, self.actor, table, city, city, moves)
+            return max(moves, key=scores.get).value[1]
+        surplus = tuple(2*n for n in city)
+        self.assertEqual(victim(city, surplus), self.rival)
+        self.assertEqual(victim(surplus, city), self.third)
 
     def test_army_challenger_can_outrank_visible_leader(self):
         leader = PublicSeat(self.rival, 8, 1)

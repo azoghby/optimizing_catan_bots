@@ -79,6 +79,34 @@ class LandPlan:
     def draft(self):
         return OpeningDraft(self.board, self.color, self.table.seats)
 
+    @cached_property
+    def blocked_income(self):
+        # Discount congested high-pip hexes more heavily: those hexes
+        # suppress several cards when rivals move the robber.
+        costs = {}
+        for coord, tile in self.board.map.land_tiles.items():
+            if not tile.resource:
+                continue
+            pips = 6 - abs(7-tile.number)
+            own = shared = 0
+            for node in tile.nodes.values():
+                building = self.board.buildings.get(node)
+                if building:
+                    units = 2 if building[1] == "CITY" else 1
+                    if building[0] == self.color:
+                        own += units
+                    else:
+                        shared += units
+            targeted = min(.46,.05 * pips * (own + .5 + .25 * shared))
+            if coord == self.board.robber_coordinate:
+                targeted += .24
+            costs[tile] = targeted * pips / 36
+        return costs
+
+    def building_gain(self, kind, node):
+        income = self.site(node) - (self.port_gain(node) if kind == T.BUILD_CITY else 0)
+        return income - .85 * sum(self.blocked_income.get(t, 0.) for t in self.board.map.adjacent_tiles[node])
+
     def opening_site(self, node):
         # Anchor the forecast to the immediate production we can secure. As
         # additional seats pick before us, their replies become less certain.
@@ -225,7 +253,7 @@ class LandPlan:
         win = self.table.own_points + 1 >= self.table.target_points
         if kind == T.BUILD_CITY:
             # Upgrading an existing settlement doesn't acquire its port again.
-            base = 21 + 5 * (self.site(node) - self.port_gain(node))
+            base = 21 + 5 * self.building_gain(kind, node)
         else:
-            base = 20.5 + 5 * self.site(node) + 1.75 * self.contested(node)
+            base = 20.5 + 5 * self.building_gain(kind, node) + 1.75 * self.contested(node)
         return base + (100 if win else 0)

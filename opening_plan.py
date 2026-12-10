@@ -28,6 +28,20 @@ class OpeningEconomy:
             else:
                 port_rates[list(intersections)] = 3
 
+        # Use identical fair-dice sequences for all candidate sites. Index 0
+        # contains the first roll, when the first drafter gets its first turn.
+        self.starting = starting.astype(np.int16)
+        self.port_rates = port_rates.astype(np.int16)
+        rng = np.random.default_rng(17437)
+        dice = rng.integers(1, 7, (28, 16, 2)).sum(axis=-1)
+        payouts = np.zeros((13, size, 5), dtype=np.int16)
+        for node in nodes:
+            for tile in game_map.adjacent_tiles[node]:
+                if tile.resource:
+                    payouts[tile.number, node, RESOURCES.index(tile.resource)] += 1
+        self.futures = np.cumsum(payouts[dice], axis=1, dtype=np.int16)
+        self.tempo_rows = {}
+
         # Rows are first settlements. Columns receive the free second-settlement
         # cards. Match spare income to shortages at this pair's actual port rates.
         income = rates[:, None, :] + rates[None, :, :]
@@ -65,6 +79,29 @@ class OpeningEconomy:
         )
 
 
+    def early_build_readiness(self, first, seat, players):
+        """Value each return site at the first three opportunities to build."""
+        key = (first, seat, players)
+        if key in self.tempo_rows:
+            return self.tempo_rows[key]
+        score = np.zeros(len(self.first))
+        ratios = np.minimum(self.port_rates[first], self.port_rates)
+        goals = (((0, 0, 0, 2, 3), 1.), ((2, 2, 1, 1, 0), .90), ((0, 0, 1, 1, 1), .38))
+        for turn, weight in ((seat, .42), (seat + players, .36), (seat + 2 * players, .22)):
+            income = self.futures[:, turn]
+            hand = income[:, first:first + 1] + income + self.starting
+            readiness = np.zeros(hand.shape[:2])
+            for cost, value in goals:
+                balance = hand - np.asarray(cost, dtype=np.int16)
+                shortage = np.maximum(-balance, 0).sum(axis=-1)
+                exports = (np.maximum(balance, 0) // ratios).sum(axis=-1)
+                missing = np.maximum(0, shortage - exports)
+                readiness = np.maximum(readiness, value / (1 + missing))
+            score += weight * readiness.mean(axis=0)
+        self.tempo_rows[key] = score
+        return score
+
+
 @lru_cache(maxsize=24)
 def terrain_economy(game_map):
     # Immutable map data only. Seats never cache another seat's observations.
@@ -98,15 +135,18 @@ class OpeningDraft:
         return remaining
 
     def site_score(self, node):
+        seat = self.snake.index(self.color)
         if self.color in self.first:
-            return self.economy.pair[self.first[self.color], node]
+            first = self.first[self.color]
+            return self.economy.pair[first, node] + .85 * self.economy.early_build_readiness(first, seat, len(self.snake) // 2)[node]
+        potential = self.economy.pair[node] + .85 * self.economy.early_build_readiness(node, seat, len(self.snake) // 2)
         values = []
         for style in range(len(self.economy.styles)):
             remaining = self.replies(len(self.board.buildings) + 1,
                                      self.available - self.excludes[node],
                                      {**self.first, self.color: node}, style)
             if remaining:
-                values.append(max(self.economy.pair[node, n] for n in remaining))
+                values.append(max(potential[n] for n in remaining))
         if not values:
             return self.economy.first[node]
         # Credit stand-alone value because opponents may make different replies.

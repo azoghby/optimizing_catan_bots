@@ -42,6 +42,14 @@ class OpeningSearch(unittest.TestCase):
         d = self.draft
         self.assertGreater(d.economy.pair[8, 0], d.economy.pair[0, 8])
 
+    def test_turn_order_changes_early_build_readiness(self):
+        economy = self.draft.economy
+        first = economy.early_build_readiness(18, 0, 4)
+        fourth = economy.early_build_readiness(18, 3, 4)
+        # The fourth drafter sees three more dice rolls by its first turn.
+        self.assertGreater(fourth[8], first[8])
+        self.assertTrue((fourth >= first - 1e-12).all())
+
     def test_swing_seat_has_no_intervening_rivals(self):
         for _ in range(6):
             self.game.execute(self.game.playable_actions[0])

@@ -36,6 +36,24 @@ class LookaheadTests(unittest.TestCase):
         self.assertTrue((cards >= 0).all())
         self.assertTrue((cards[1] >= [0,0,0,2,3]).all())
 
+    def test_two_cities_can_win_from_eight_before_our_next_turn(self):
+        game = Game([SimplePlayer(c) for c in Color], seed=1)
+        board = game.state.board
+        actor, rival, other, last = game.state.colors
+        board.build_settlement(rival, 24, True)
+        board.build_settlement(rival, 14, True)
+        board.build_settlement(other, 28, True)
+        cards = (0, 0, 0, 4, 6)
+        route = BuildForecast((((0,0,0,2,3),1),), (.1,)*5, (4,)*5, cards)
+        table = TradeTable((PublicSeat(actor,3,2),
+                            PublicSeat(rival,8,10,holdings=cards,forecast=route),
+                            PublicSeat(other,3,2),PublicSeat(last,3,1)),actor)
+        rob = Action(actor,T.MOVE_ROBBER,((2,-1,-1),rival))
+        leave = Action(actor,T.MOVE_ROBBER,((1,-2,1),other))
+        risk = finish_risk(board,actor,table,[rob,leave])
+        self.assertGreater(risk[leave], .6)
+        self.assertLess(risk[rob], risk[leave] - .25)
+
     def test_robber_steal_interrupts_visible_nine_point_city(self):
         game = Game([SimplePlayer(c) for c in Color], seed=2)
         board = game.state.board

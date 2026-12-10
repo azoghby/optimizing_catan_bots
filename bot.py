@@ -1,10 +1,11 @@
-"""Winter's deterministic policy. All inputs belong to the acting seat."""
+"""Deterministic policy. All inputs belong to the acting seat."""
 from race_search import finish_risk
+from discard import choose_discard
 from turn_search import tactical_action
 from development import development_scores
 from intelligence import robber_scores
 from land_strategy import CITY, SETTLEMENT, LandPlan
-from trade_policy import PublicSeat, TradeTable, build_premium, hand_evaluator, propose, counteroffer
+from trade_policy import PublicSeat, TradeTable, trade_evaluator, propose, counteroffer
 
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
 
@@ -23,6 +24,8 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         trade_table = TradeTable(tuple(PublicSeat(c, 0, 3) for c in owners), None)
 
     land = LandPlan(color, hand, board, trade_table, production)
+    if actions[0].action_type == T.DISCARD_RESOURCE and trade_table.discards_owed:
+        return choose_discard(land, actions, trade_table.discards_owed)
     goal, goals = land.goal, land.goals
     cards = development_scores(color, hand, board, actions, trade_table, production,
                                goals, land.road_value, land.road_distance)
@@ -36,11 +39,36 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
     free_road = not trade_table.initial and all(a.action_type == T.BUILD_ROAD for a in actions)
 
     ports = board.get_player_port_resources(color)
-    reserve_value = hand_evaluator(production, goals, ports)
-    ratios = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
+    trade_value = trade_evaluator(production, goals, ports)
 
-    def trade_value(cards):
-        return reserve_value(cards) + build_premium(cards, goals, ratios)
+    def after_build(build):
+        # Reserve the exact cards before evaluating an offer. A new port,
+        # extra production or a consumed settlement site changes what to ask for.
+        trial = board.copy()
+        if build.action_type == T.BUILD_CITY:
+            cost = CITY
+            trial.build_city(color, build.value)
+        else:
+            cost = SETTLEMENT
+            trial.build_settlement(color, build.value)
+        left = tuple(h - n for h, n in zip(hand, cost))
+        income = production.copy()
+        for r, probability in board.map.node_production[build.value].items():
+            income[r] += probability
+        plan = LandPlan(color, left, trial, trade_table, income)
+        return cost, left, trade_evaluator(income, plan.goals, plan.ports)
+
+    # Reconstruct the affordable point build during confirmation. The board
+    # and our hand have stayed fixed while the other seats answered the offer.
+    reserved = None
+    if any(a.action_type == T.CONFIRM_TRADE for a in actions):
+        builds = []
+        if land.cities < 4 and all(h >= n for h, n in zip(hand, CITY)):
+            builds.extend(Action(color, T.BUILD_CITY, n) for n, kind in land.own.items() if kind == "SETTLEMENT")
+        if land.settlements < 5 and all(h >= n for h, n in zip(hand, SETTLEMENT)):
+            builds.extend(Action(color, T.BUILD_SETTLEMENT, n) for n in land.sites)
+        if builds:
+            reserved = after_build(max(builds, key=land.score))
 
     winning_costs = []
     if trade_table.own_points >= trade_table.target_points - 1:
@@ -93,7 +121,13 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
             return 100 - .02 * threat
         if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
             return -1
-        gain = trade_value(after) - trade_value(tuple(hand))
+        if reserved:
+            cost, left, value = reserved
+            if any(p > h for p, h in zip(pay, left)):
+                return -1
+            gain = value(tuple(h - n for h, n in zip(after, cost))) - value(left)
+        else:
+            gain = trade_value(after) - trade_value(tuple(hand))
         return gain - .02 * threat - .1 - trade_table.trade_risk(partner, pay, receive)
 
     def score(a):
@@ -123,7 +157,16 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         terms = counteroffer(best.value, hand, response_gain, board, color, trade_table)
         if terms:
             return Action(color, T.COUNTER_TRADE, terms)
-    if not already_offered and any(a.action_type == T.END_TURN for a in actions) and score(best) < 4:
+    can_offer = not already_offered and any(a.action_type == T.END_TURN for a in actions)
+    if (can_offer and best.action_type in (T.BUILD_CITY, T.BUILD_SETTLEMENT)
+            and trade_table.own_points + 1 < trade_table.target_points):
+        cost = CITY if best.action_type == T.BUILD_CITY else SETTLEMENT
+        if sum(hand) > sum(cost):
+            _, left, value = after_build(best)
+            offer = propose(left, value, board, color, trade_table, 0.)
+            if offer:
+                best = Action(color, T.OFFER_TRADE, offer)
+    elif can_offer and score(best) < 4:
         # If the bank already offers a profitable exchange, the domestic deal
         # has to improve on it. Building and card play retain their priorities.
         alternative = max(0., score(best)) if best.action_type == T.MARITIME_TRADE else 0.

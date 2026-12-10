@@ -103,8 +103,8 @@ def public_pickups(board, colors, recent_actions, from_setup=False):
     return holdings
 
 
-class WinterPlayer(Player):
-    LABEL = "Winter"
+class BotPlayer(Player):
+    LABEL = "v_7"
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
@@ -195,6 +195,7 @@ class WinterPlayer(Player):
         table = TradeTable(seats, state.colors[state.current_turn_index], tuple(declined),
                            get_actual_victory_points(state, self.color), game.vps_to_win,
                            tuple(state.resource_freqdeck), get_dev_cards_in_hand(state, self.color, "KNIGHT"),
-                           state.is_initial_build_phase, tuple(unseen), worlds, state.discard_limit)
+                           state.is_initial_build_phase, tuple(unseen), worlds, state.discard_limit,
+                           state.discard_counts[state.color_to_index[self.color]], state.free_roads_available)
         return choose(self.color, own_hand, state.board,
                       playable_actions, offered, table)

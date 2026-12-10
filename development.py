@@ -105,8 +105,25 @@ def development_scores(color, hand, board, actions, table, production, goals,
             return 0.
         threat = max((table.threat(s.color) for s in others if s.hand_size), default=0)
         steal = any(s.hand_size for s in others)
+        # A voluntary Knight lifts the existing blockade. Price the income
+        # restored to a rival against the best replacement hex.
+        def pressure(hex_tile):
+            if not hex_tile.number:
+                return 0.
+            units = 0.
+            for node in hex_tile.nodes.values():
+                if node in board.buildings:
+                    owner, kind = board.buildings[node]
+                    weight = (-1.5 if owner == color else
+                              .55 + .65 * min(1., table.threat(owner) / table.target_points))
+                    units += weight * (2 if kind == "CITY" else 1)
+            return units * (6 - abs(7 - hex_tile.number))
+
+        alternatives = [pressure(t) for coord, t in board.map.land_tiles.items()
+                        if coord != board.robber_coordinate]
+        blockade = min(4., max(-10., .95 * (max(alternatives, default=0.) - pressure(tile))))
         return ((4 if not owns_army and army_gap <= 3 else -3)
-                + 2 * steal + 3 * (table.own_knights_in_hand > 1)
+                + blockade + 2 * steal + 3 * (table.own_knights_in_hand > 1)
                 + 3 * (threat >= table.target_points - 2))
 
     def roads():
@@ -142,6 +159,37 @@ def development_scores(color, hand, board, actions, table, production, goals,
                 best = max(best, 95 if remaining <= 1 else 6)
         return best
 
+    def monopoly_denial(index):
+        # A small haul can still prevent a winning build. Check whether the
+        # rival retains another equally good route, including port exchanges.
+        danger = 0.
+        for rival in others:
+            forecast = getattr(rival, "forecast", None)
+            if not forecast or not forecast.routes or table.threat(rival.color) < table.target_points - 3:
+                continue
+            samples = rival.hand_worlds or (rival.holdings,)
+            delays = 0
+            for cards in samples:
+                if not cards or not cards[index]:
+                    continue
+                best = best_after = 0
+                for cost, points in forecast.routes:
+                    def funded(removed):
+                        gap = surplus = 0
+                        for j, (held, need, ratio) in enumerate(zip(cards, cost, forecast.ratios)):
+                            diff = (0 if removed and j == index else int(held)) - need
+                            gap += max(0, -diff)
+                            surplus += max(0, diff) // ratio
+                        return surplus >= gap
+                    if points > best and funded(False):
+                        best = points
+                    if points > best_after and funded(True):
+                        best_after = points
+                delays += best > best_after
+            weight = 12 if rival.points >= table.target_points - 1 else 4
+            danger = max(danger, weight * delays / len(samples))
+        return danger
+
     scores = {}
     for action in cards:
         t = action.action_type
@@ -173,7 +221,7 @@ def development_scores(color, hand, board, actions, table, production, goals,
                 gain = (2.3 * min(8, take) - 7.6 + payoff
                         + min(take, 3) / (2 + 9 * rates[i] + hand[i]))
                 score += frequency * gain
-            score /= sum(outcomes.values())
+            score = score / sum(outcomes.values()) + monopoly_denial(i)
         else:
             after = list(hand)
             for resource in action.value:

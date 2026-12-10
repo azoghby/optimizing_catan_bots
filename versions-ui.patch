@@ -1,0 +1,16 @@
+--- a/ui/src/pages/HomePage.tsx
++++ b/ui/src/pages/HomePage.tsx
+@@ -32,5 +32,5 @@
+   const [discardLimit, setDiscardLimit] = useState(7);
+   const [friendlyRobber, setFriendlyRobber] = useState(false);
+-  const [players, setPlayers] = useState<PlayerKey[]>(["HUMAN", "WINTER", "WINTER", "WINTER"]);
++  const [players, setPlayers] = useState<PlayerKey[]>(["HUMAN", "V_7", "V_7", "V_7"]);
+   const [available, setAvailable] = useState<PlayerEntry[]>([]);
+   const navigate = useNavigate();
+@@ -39,5 +39,5 @@
+   useEffect(() => {
+     getPlayers()
+-      .then(setAvailable)
++      .then((entries) => setAvailable(entries.filter((entry) => entry.key !== "WINTER")))
+       .catch(() => setAvailable([]));
+   }, []);

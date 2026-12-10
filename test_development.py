@@ -77,6 +77,28 @@ class DevelopmentTiming(unittest.TestCase):
         self.table.monopoly_worlds = ((0,0,0,0,1), (0,0,0,0,1))
         self.assertLess(self.score(T.PLAY_MONOPOLY, "ORE"), 0)
 
+    def test_keep_a_knight_when_moving_releases_a_rivals_city(self):
+        rival = self.table.seats[1]
+        self.table.threat = lambda _: 8
+        self.board.buildings[0] = (rival.color, "CITY")
+        self.board.map.land_tiles[1] = SimpleNamespace(number=None, nodes={})
+        self.assertLess(self.score(T.PLAY_KNIGHT_CARD), 0)
+        self.board.robber_coordinate = 1
+        self.assertGreater(self.score(T.PLAY_KNIGHT_CARD), 0)
+
+    def test_monopoly_can_take_the_last_brick_of_a_winning_settlement(self):
+        rival = self.table.seats[1]
+        rival.points = 9
+        rival.holdings = (1,1,1,1,0)
+        rival.hand_worlds = (rival.holdings,)
+        rival.forecast = SimpleNamespace(routes=[(SETTLEMENT,1)], ratios=(4,)*5)
+        self.table.threat = lambda _: 9
+        self.hand = [0]*5
+        self.assertGreater(self.score(T.PLAY_MONOPOLY, "BRICK"), 0)
+        # Four extra wood allow the rival to buy back the brick.
+        rival.hand_worlds = ((5,1,1,1,0),)
+        self.assertLess(self.score(T.PLAY_MONOPOLY, "BRICK"), 0)
+
     def test_road_building_waits_for_expansion_or_award(self):
         self.assertLess(self.score(T.PLAY_ROAD_BUILDING), 0)
         self.assertGreater(self.score(T.PLAY_ROAD_BUILDING, road=.3), 7)
@@ -95,7 +117,7 @@ class DevelopmentTiming(unittest.TestCase):
 
 
 class DevelopmentEndgame(unittest.TestCase):
-    def test_plenty_funds_two_point_road_finish(self):
+    def test_plenty_funds_two_point_finish(self):
         from catanatron.state_functions import player_key
         from test_trades import opening, set_hand, set_public_points, decide
 
@@ -117,8 +139,9 @@ class DevelopmentEndgame(unittest.TestCase):
                 break
         self.assertEqual(game.winning_color(), color)
         self.assertIn(T.PLAY_YEAR_OF_PLENTY, moves)
-        self.assertEqual(moves.count(T.BUILD_ROAD), 2)
-        self.assertEqual(game.state.board.road_color, color)
+        road_win = moves.count(T.BUILD_ROAD) >= 2 and game.state.board.road_color == color
+        build_win = T.BUILD_CITY in moves and T.BUILD_SETTLEMENT in moves
+        self.assertTrue(road_win or build_win, moves)
 
     def test_plenty_supplies_final_city_in_engine(self):
         from catanatron.state_functions import player_key

@@ -1,12 +1,28 @@
-# Catan Winter Project
+# optimizing_catan_bots
 
-Run `./setup.sh` once online with Git, uv, Node and npm installed. Then run `./play.sh` and open http://127.0.0.1:5071. Leave the terminal running while playing. The default table seats you as Red with three Winter bots, a base map, seven-card discard threshold and a ten-point target.
+Run `./setup.sh` once online with Git, uv, Node and npm installed. Then run `./play.sh` and open http://127.0.0.1:5071. Leave the terminal running while playing. The default table seats you as Red with three v_7 bots, a base map, seven-card discard threshold and a ten-point target.
 
 Click Start, then click an outlined intersection and an adjoining dashed road when your setup turn arrives. Use Offer trade after rolling to enter quantities for each resource you give and request. Each other seat can accept, decline, or send a counteroffer. Choose Counteroffer to edit the deal from your own perspective. The proposer can select an original acceptance, pick one of the revised deals, or cancel. Cards move only when the proposer confirms. The separate Trade menu handles banks and ports. Games are saved to games.sqlite. Bookmark the game URL to resume after restarting.
 
-Start with `turn_search.py` to tune what Winter builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
+Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
 
 Bot pace is saved in this browser. Slow waits three seconds before each bot action. Manual waits for Next bot move. The latest move appears beside the pace control, and a ring or outline marks the latest settlement, city, or road until the next action.
+
+### Bot versions
+
+Choose a version independently for every bot seat at game creation. The browser defaults to v_7. Older implementations load from the local Git history, so use a full clone for offline access to the version menu. Existing saves with the old unversioned bot key resume with the current bot.
+
+| Version | Strategy introduced |
+| --- | --- |
+| v_1 | First playable four-seat bot and domestic trading |
+| v_2 | Mixed-resource offers |
+| v_3 | Expansion-road planning |
+| v_4 | Partner estimates and counteroffers |
+| v_5 | Public threats, ports, and development-card timing |
+| v_6 | Snake-draft forecasts, resource-card memory, and same-turn build search |
+| v_7 | Trade sequencing, discard planning, and tactical card and build choices |
+
+Git tags use the same names. The board-only presentation update between v_1 and v_2 used the v_1 strategy.
 
 ### Testing trade decisions
 
@@ -20,17 +36,17 @@ From this directory, run these commands after setup:
 ```sh
 export PYTHONPATH="$PWD/.upstream/catanatron${PYTHONPATH:+:$PYTHONPATH}"
 .venv/bin/python -m unittest discover -v
-.venv/bin/python eval_strategy.py --start 120000 --seeds 600 --workers 6
-.venv/bin/python eval_strategy.py --opponent value --start 121000 --seeds 160 --workers 2
+.venv/bin/python eval_strategy.py --candidate v_6 --baseline v_5 --start 120000 --seeds 600 --workers 6
+.venv/bin/python eval_strategy.py --candidate v_6 --opponent value --start 121000 --seeds 160 --workers 2
 PYTHONHASHSEED=0 .venv/bin/python eval_card_memory.py --start 55100 --seeds 64
 ```
 
-The evaluator loads the previous Winter policy from commit `95e4d8b`. To select a different historical opponent use `--baseline SHA`. Use `--candidate SHA` to evaluate a historical challenger. The value-function opponent uses the pinned upstream implementation with a separate simulation RNG. Each board is replayed with complementary seat assignments. Half the boards have two copies of each policy. The others pair one new bot against three old bots, then three new bots against one old bot. Equal strength implies a pooled 50% win share. The interval resamples whole board pairs within those two groups. Decision timings include observation and scoring and exclude engine execution.
+The evaluator loads the v_6 policy from commit `7204a01` by default. To select a different historical opponent use `--baseline SHA`. Use `--candidate SHA` to evaluate a historical challenger. The value-function opponent uses the pinned upstream implementation with a separate simulation RNG. Each board is replayed with complementary seat assignments. Half the boards have two copies of each policy. The others pair one new bot against three old bots, then three new bots against one old bot. Equal strength implies a pooled 50% win share. The interval resamples whole board pairs within those two groups. Decision timings include observation and scoring and exclude engine execution.
 
 In the earlier comparison of `95e4d8b` against `e1eff8a`, on seeds 73000–73199, all 400 games finished. The updated bots won 267 games (66.8%, paired bootstrap 95% interval 62.5–71.0%). The single new bot won 41/100 games against three baseline bots, two new bots won 143/200, and three new bots won 83/100. Across 101,147 new-bot decisions on this machine, mean time was 0.65 ms and the 95th percentile was under 2.30 ms. This measures the combined changes against the frozen policy. Human opponents and unrelated bot families were outside this comparison.
 
 
-### What Winter plans
+### Planning decisions
 
 - During setup it estimates production over 12 and 24 rolls, including the starting cards and ports from a proposed pair. Three opponent models take their intervening turns in snake order and remove nearby sites under the distance rule. The local site's production still carries weight when the return pick is uncertain.
 - After rolling it examines up to four builds ahead. Each branch can pay with multiple bank or port trades. Building a settlement can unlock a cheaper port on the next branch, and an upgraded city frees a settlement piece. Near ten points it also considers whether a legal Year of Plenty draw makes a finishing sequence possible. Branch and position limits keep decisions interactive and can miss longer wins.
@@ -38,16 +54,39 @@ In the earlier comparison of `95e4d8b` against `e1eff8a`, on seeds 73000–73199
 - Each bot follows up to 12 possible hand allocations from setup. Public trades, builds and hand sizes constrain those estimates. Hidden discards and thefts create alternatives. Monopoly values the possible hauls, including what each could buy. The robber compares blocks and steals against projected rival finishes using common dice and card samples. Its short forecast can miss multi-build wins and future negotiated deals.
 - Trade responses estimate how much closer the offered cards take the partner to a feasible point. Paying a leader their last ore for a city can change the decision even when the same exchange is attractive against another seat.
 
-The opening and time-to-build comparisons draw on Guhe and Lascarides' experiments with JSettlers. Work on multiplayer Monte Carlo search informed the use of bounded branches and repeated comparisons of rival outcomes. Winter combines these ideas with deterministic search over its own affordable builds. [Game Strategies for The Settlers of Catan](https://www.pure.ed.ac.uk/ws/portalfiles/portal/19351482/CIG2014_GS.pdf) · [Monte-Carlo Tree Search in Settlers of Catan](https://spronck.net/pubs/ACG12Szita.pdf) · [Optimizing UCT for Settlers of Catan](https://abdn.elsevierpure.com/en/publications/optimizing-uct-for-settlers-of-catan/)
+The opening and time-to-build comparisons draw on Guhe and Lascarides' experiments with JSettlers. Work on multiplayer Monte Carlo search informed the use of bounded branches and repeated comparisons of rival outcomes. The bot combines these ideas with deterministic search over its own affordable builds. [Game Strategies for The Settlers of Catan](https://www.pure.ed.ac.uk/ws/portalfiles/portal/19351482/CIG2014_GS.pdf) · [Monte-Carlo Tree Search in Settlers of Catan](https://spronck.net/pubs/ACG12Szita.pdf) · [Optimizing UCT for Settlers of Catan](https://abdn.elsevierpure.com/en/publications/optimizing-uct-for-settlers-of-catan/)
 
 On 2,673 held-out rival-hand snapshots, the full-history model's mean absolute error was 0.162 cards per resource. The two-round model's error was 0.490. Choices and estimates were made before the evaluator inspected the real hands. On 891 nonempty tables, choosing a Monopoly target by estimated volume missed the largest actual haul by 0.102 cards on average, compared with 0.553 under the two-round model. This measures target selection independently of whether anyone held a Monopoly card.
 
 ### Held-out results for the planning update
 
-All 1,200 games against the immediately previous Winter finished. The new policy won 683 (56.9%, paired bootstrap 95% interval 54.3–59.5%). One new bot against three previous bots won 98/300 games, two new bots won 343/600, and three new bots won 242/300. Across 292,327 decisions, mean compute time was 1.15 ms and p95 was under 4.40 ms on the development machine.
+All 1,200 games against v_5 finished. The new policy won 683 (56.9%, paired bootstrap 95% interval 54.3–59.5%). One v_6 bot against three v_5 bots won 98/300 games, two new bots won 343/600, and three new bots won 242/300. Across 292,327 decisions, mean compute time was 1.15 ms and p95 was under 4.40 ms on the development machine.
 
-On a separate 160 boards with the same complementary assignments, the new policy won 276/320 against Catanatron’s value-function player (86.25%, interval 82.8–89.7%). Previous Winter won 269/320 (84.1%, interval 80.9–87.2%) under the same schedule. The seven-win difference is small. Both versions won all but one of their three-Winter-seat games against that opponent.
+On a separate 160 boards with the same complementary assignments, the new policy won 276/320 against Catanatron’s value-function player (86.25%, interval 82.8–89.7%). v_5 won 269/320 (84.1%, interval 80.9–87.2%) under the same schedule. The seven-win difference is small. Both versions won all but one of their games with three versions of the evaluated bot against that opponent.
 
 Isolated experiments were less decisive than the full comparison. A conservative opening draft won 124/240 against the previous opening with the same updated midgame. Six four-road expansion variants won 172–179 out of 360 each against the current road policy on the same 180 boards, so the existing paid-road policy remains the default. Adding a next-round production forecast to the tactical search leaves won 197/400 against the cheaper deterministic search. The development-card purchase decision retains its separate dice forecast.
 
 The local web API also completed a 465-action game on a temporary database with outgoing network connections disabled. Three new bots played with a scripted human seat running the previous policy. The game included 21 confirmed trades, 33 counteroffers and all four playable development-card types. These results cover simulation and the UI’s backend action path. Human play and tournament strength remain unmeasured.
+
+### v_7 decision checks
+
+- **Discard with a build in mind.** On boards 155000–155199 we replayed 980 natural v_6 discard obligations from identical hands. After discarding, v_7 could still pay for a city or settlement in 150 cases, compared with 122 for v_6. It gained 28 opportunities and lost none. This measures affordability before the robber moves. In one position it kept two wood, two wheat and two ore, using a wood port to cover the third ore for a city. Tune the retained-hand search in `discard.py`.
+- **Price both sides of moving the robber.** A voluntary Knight can free an opponent's blocked city. A high-value steal can also pay for the bot's own final point. In 16 qualifying decisions from 240 independent games, the average chance of stealing a card that funded the finish rose from 36.5% to 52.4%. The best target with the actual hands revealed scored 55.1%. Only the evaluator saw those hands.
+- **Time development cards around concrete builds.** With Road Building the finishing search follows both compulsory roads before testing the new settlement. Monopoly can take a smaller haul when it removes the resource a rival needs to finish. A city upgrade now discounts production under the robber. The isolated building change won 313/600 games, which is compatible with parity.
+- **Trade before revealing points.** Across 320 paired games, 1,348 of 1,364 confirmed deals on point-building turns closed before the first point build with the sequencing change, compared with 943 of 1,389 previously. The change won 156/320 in isolation. An immediate win takes precedence over negotiating.
+- **Adapt to draft order.** In 1,200 games with identical v_6 seats, first picks averaged 11.67, 11.26, 10.99 and 10.73 production pips in placement order. Return picks averaged 8.66, 9.14, 9.54 and 9.58. The first seat won 325 games, the second 293, the third 300 and the fourth 282. The global seat spread was consistent with chance (simulation p = 0.305). The new forecast considers the starting hand and when each seat first gets to build. Its isolated 303/600 result was inconclusive and added about 54 ms to the first pick.
+
+For the reproducible positions run `test_v7_tactics`, `test_trade_timing`, `test_intelligence`, `test_development`, `test_land_strategy` and `test_opening_plan` with unittest. To repeat the full-game and seat comparisons after setup:
+
+```sh
+export PYTHONPATH="$PWD/.upstream/catanatron" PYTHONHASHSEED=0
+.venv/bin/python eval_strategy.py --candidate v_7 --baseline v_6 --start 170000 --seeds 600 --workers 6
+.venv/bin/python eval_strategy.py --candidate v_7 --baseline v_6 --cautious-table --start 172000 --seeds 240 --workers 3
+.venv/bin/python eval_positions.py --start 150000 --seeds 1200 --workers 4
+```
+
+The offline web action API completed a 466-action, 66-turn game with three v_7 bots and a scripted human seat. Blue won. The game included 28 confirmed trades, 42 counteroffers and all four playable development-card types. The test used a temporary database, blocked network connections, and reloaded a game with a legacy seat key. The median bot action including database work took 9.5 ms and the 95th percentile was 23.7 ms.
+
+### v_7 held-out match results
+
+Against frozen v_6, v_7 won 598/1,200 games (49.8%, paired bootstrap 95% interval 47.4–52.2%). It won 71/300 with one seat, 307/600 with two seats and 220/300 with three seats. All games finished. The 284,524 measured decisions averaged 2.29 ms with p95 below 9.80 ms. With a separate population that always refuses domestic trades after the proposer builds a city or settlement, v_7 won 252/480 (52.5%, interval 48.8–56.2%). All games finished. Neither comparison establishes an overall strength gain. v_7 is the default for its verified tactical behavior. v_6 remains selectable for a faster opening forecast.

@@ -1,48 +1,35 @@
-"""Compare the current Winter strategy against a frozen Python policy on paired boards."""
+"""Compare the current bot against a frozen Python policy on paired boards."""
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 import os
-from pathlib import Path
+from versions import export_policy
 import random
-import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 from catanatron import Color, Game
-from winter import WinterPlayer
+from catanatron.models.enums import ActionType as T
+from player import BotPlayer
 
-BASELINE = "95e4d8bb39530ed0cbd5736d41a15208784b37e5"
+BASELINE = "7204a012b560ee6be7650c8ff2ec9b5f4448d7db"
 
 
 def export_baseline(directory, revision=BASELINE, name="baseline"):
-    package = Path(directory, name)
-    package.mkdir()
-    (package / "__init__.py").touch()
-    names = subprocess.check_output(["git", "ls-tree", "--name-only", revision], text=True,
-                                    cwd=Path(__file__).parent).splitlines()
-    modules = [name[:-3] for name in names if name.endswith(".py")
-               and not name.startswith(("eval_", "test_")) and name != "server.py"]
-    for module in modules:
-        filename = module + ".py"
-        source = subprocess.check_output(["git", "show", f"{revision}:{filename}"],
-                                         cwd=Path(__file__).parent, text=True)
-        for dependency in modules:
-            source = source.replace(f"from {dependency} import", f"from .{dependency} import")
-        (package / filename).write_text(source)
+    export_policy(directory, revision, name)
 
 
 def play_pair(task):
-    seed, mixed, opponent, frozen_candidate = task
+    seed, mixed, opponent, frozen_candidate, cautious = task
     if frozen_candidate:
-        from candidate.winter import WinterPlayer as Current
+        from candidate.player import BotPlayer as Current
     else:
-        Current = WinterPlayer
+        Current = BotPlayer
     if opponent == "value":
         from catanatron.players.value import ValueFunctionPlayer as Previous
     else:
-        from baseline.winter import WinterPlayer as Previous
+        from baseline.player import BotPlayer as Previous
     colors = list(Color)
     # Complementary assignments give each policy exactly one turn in each
     # seat across the pair, even on asymmetric tables.
@@ -54,6 +41,13 @@ def play_pair(task):
         game = Game([(Current if c in current else Previous)(c) for c in colors], seed=seed)
 
         def decide(player, position, actions):
+            if cautious and any(a.action_type == T.REJECT_TRADE for a in actions):
+                for record in reversed(position.state.action_records):
+                    kind = record.action.action_type
+                    if kind == T.END_TURN:
+                        break
+                    if kind in (T.BUILD_CITY, T.BUILD_SETTLEMENT):
+                        return next(a for a in actions if a.action_type == T.REJECT_TRADE)
             if opponent == "value" and player.color not in current:
                 # Upstream's simulations advance the supplied RNG. Decouple
                 # hypothetical dice from the real game stream for this opponent.
@@ -83,6 +77,8 @@ def main():
     p.add_argument("--opponent", choices=("frozen", "value"), default="frozen")
     p.add_argument("--baseline", default=BASELINE)
     p.add_argument("--candidate", help="evaluate this committed policy instead of the working tree")
+    p.add_argument("--cautious-table", action="store_true",
+                   help="all responders decline offers after a city or settlement this turn")
     a = p.parse_args()
     if a.seeds < 2 or a.workers < 1:
         p.error("use at least two boards and one worker")
@@ -93,7 +89,7 @@ def main():
             export_baseline(temp, a.candidate, "candidate")
         sys.path.insert(0, temp)
         with ProcessPoolExecutor(a.workers) as pool:
-            pairs = list(pool.map(play_pair, [(a.start+i, i % 2 == 1, a.opponent, bool(a.candidate)) for i in range(a.seeds)]))
+            pairs = list(pool.map(play_pair, [(a.start+i, i % 2 == 1, a.opponent, bool(a.candidate), a.cautious_table) for i in range(a.seeds)]))
         sys.path.remove(temp)
 
     total = sum((r for r, _ in pairs), Counter())

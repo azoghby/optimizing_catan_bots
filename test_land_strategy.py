@@ -38,6 +38,14 @@ class LandPositions(unittest.TestCase):
         self.board.build_road(self.rival, (11, 32))
         self.assertEqual(choice(), 33)
 
+    def test_blocked_production_changes_city_upgrade(self):
+        def city():
+            plan = self.plan()
+            return max(plan.own, key=lambda n: plan.score(Action(self.player, T.BUILD_CITY, n)))
+        self.assertEqual(city(), 0)
+        self.board.robber_coordinate = (1, 0, -1)  # Blue's ore 9 is blocked.
+        self.assertEqual(city(), 14)
+
     def test_two_road_finish_and_counterplay(self):
         for edge in [(0, 5), (5, 16)]:
             self.board.build_road(self.player, edge)

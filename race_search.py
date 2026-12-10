@@ -36,6 +36,27 @@ def discard_excess(cards, seven, limit, routes):
     cards[rows] = held
 
 
+def scoring_routes(board, seat):
+    """Augment one-build routes with legal two-point finishes."""
+    routes = list(seat.forecast.routes)
+    houses = sum(owner == seat.color and kind == "SETTLEMENT"
+                 for owner, kind in board.buildings.values())
+    cities = sum(owner == seat.color and kind == "CITY"
+                 for owner, kind in board.buildings.values())
+    if houses >= 2 and cities <= 2:
+        routes.append(((0, 0, 0, 4, 6), 2))
+    sites = board.buildable_node_ids(seat.color)
+    if sites and cities < 4:
+        # If all five houses are deployed, upgrade first to free a piece;
+        # otherwise the newly placed settlement can itself be upgraded.
+        routes.append(((1, 1, 1, 3, 3), 2))
+    if houses <= 3 and len(sites) >= 2 and any(
+        b not in board.buildable_subgraph[a] for a in sites for b in sites if a != b
+    ):
+        routes.append(((2, 2, 2, 2, 0), 2))
+    return routes
+
+
 def finish_risk(board, color, table, moves):
     """For each move estimate the strongest rival's one-turn finishing chance.
 
@@ -89,7 +110,7 @@ def finish_risk(board, color, table, moves):
                 blocked[coord] = (i, units * ((dice == tile.number) & active))
         income = payouts[dice]
         gross = hand + income.sum(axis=1)
-        routes = seat.forecast.routes
+        routes = scoring_routes(board, seat)
         ratios = np.asarray(seat.forecast.ratios)
         # Reuse evaluations when a choice affects neither this seat's income nor hand.
         estimates = {}

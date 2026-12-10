@@ -14,7 +14,7 @@ MAX_BUILDS = 4
 MAX_POSITIONS = 88
 
 
-def fund(cost, hand, bank, rates, production):
+def fund(cost, hand, bank, rates, production, preserve=None):
     """Buy missing resources with true surplus. Return remaining hand, bank, and first trade."""
     missing = sum(max(0, n - h) for n, h in zip(cost, hand))
     if not missing:
@@ -31,7 +31,7 @@ def fund(cost, hand, bank, rates, production):
             donors = (i for i in range(5) if h[i] - cost[i] >= rates[i])
             # Spend the cheapest exchange first. Preserve scarce leftovers
             # when two resources trade at the same rate.
-            give = min(donors, key=lambda i: (rates[i], -production[i], cost[i] - h[i], i))
+            give = min(donors, key=lambda i: (i == preserve, rates[i], -production[i], cost[i] - h[i], i))
             rate = rates[give]
             h[give] -= rate
             b[give] += rate
@@ -40,6 +40,25 @@ def fund(cost, hand, bank, rates, production):
             if first is None:
                 first = (RESOURCES[give],) * rate + (None,) * (4-rate) + (RESOURCES[want],)
     return tuple(v - n for v, n in zip(h, cost)), tuple(v + n for v, n in zip(b, cost)), first
+
+
+def payments(cost, hand, bank, rates, production, finishing):
+    primary = fund(cost, hand, bank, rates, production)
+    if primary is None:
+        return
+    yield primary
+    if not finishing or primary[2] is None:
+        return
+    # The cheapest donor for this piece can be indispensable for the next.
+    # Try preserving each surplus resource, suppressing equivalent payments.
+    seen = {primary[0]}
+    for i, available in enumerate(hand):
+        if available - cost[i] < rates[i]:
+            continue
+        alternative = fund(cost, hand, bank, rates, production, preserve=i)
+        if alternative and alternative[0] not in seen:
+            seen.add(alternative[0])
+            yield alternative
 
 
 @dataclass
@@ -53,6 +72,7 @@ class Position:
     houses: int
     cities: int
     roads: int
+    free_roads: int = 0
 
 
 def targets_for_build(pos, color, kind, hand_after_payment, depth):
@@ -85,17 +105,20 @@ def project_build(land, pos, kind, target, first, hand, bank):
         trial.build_city(color, target)
         houses -= 1
         cities += 1
-        income += land.site(target) - land.port_gain(target)
+        income += land.building_gain(kind, target)
     elif kind == T.BUILD_SETTLEMENT:
         trial.build_settlement(color, target)
         houses += 1
-        income += land.site(target) + (.085 if land.contested(target) else 0)
+        income += land.building_gain(kind, target) + (.085 if land.contested(target) else 0)
     else:
         trial.build_road(color, target)
         roads += 1
     award = 2 * (int(trial.road_color == color) - int(pos.board.road_color == color))
     points = pos.points_gained + int(kind != T.BUILD_ROAD) + award
-    return Position(trial, hand, bank, first, points, income, houses, cities, roads)
+    free = max(0, pos.free_roads - 1)
+    if free and (roads == 15 or not trial.buildable_edges(color)):
+        free = 0
+    return Position(trial, hand, bank, first, points, income, houses, cities, roads, free)
 
 
 def search_builds(land, actions, default_action, draw=None):
@@ -106,7 +129,7 @@ def search_builds(land, actions, default_action, draw=None):
     remaining = land.table.target_points - land.table.own_points
     held = list(land.hand)
     bank = list(land.table.bank or (0,)*5)
-    if draw:
+    if draw and draw.action_type == T.PLAY_YEAR_OF_PLENTY:
         for resource in draw.value:
             index = RESOURCES.index(resource)
             held[index] += 1
@@ -114,14 +137,15 @@ def search_builds(land, actions, default_action, draw=None):
     count = sum(held)
     # A normal build directly available with a small hand is already ranked
     # by LandPlan. Search when exchanges, a road award or multiple builds fit.
-    if not draw and count < 6 and T.MARITIME_TRADE not in kinds and (
+    if not draw and not land.table.free_roads and count < 6 and T.MARITIME_TRADE not in kinds and (
             land.board.road_color == color or land.roads_used + count // 2 < 5):
         return default_action, False
 
     legal = set(actions)
     production = tuple(land.production[r] for r in RESOURCES)
     root = Position(land.board, tuple(held), tuple(bank),
-                    draw, 0, 0., land.settlements, land.cities, land.roads_used)
+                    draw, 0, 0., land.settlements, land.cities, land.roads_used,
+                    2 if draw and draw.action_type == T.PLAY_ROAD_BUILDING else land.table.free_roads)
     frontier = [root]
     best_value = 0.
     best = default_action
@@ -143,27 +167,31 @@ def search_builds(land, actions, default_action, draw=None):
             ports = board.get_player_port_resources(color)
             rates = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
             for kind, cost in BUILD_COSTS.items():
-                payable = fund(cost, pos.hand, pos.bank, rates, production)
-                if not payable:
-                    continue
-                hand, bank, trade = payable
-                targets = targets_for_build(pos, color, kind, hand, depth)
-                for target in sorted(targets):
-                    first = pos.first or (Action(color, T.MARITIME_TRADE, trade) if trade
-                                          else Action(color, kind, target))
-                    if first not in legal:
+                if pos.free_roads:
+                    if kind != T.BUILD_ROAD:
                         continue
-                    if budget <= 0:
-                        break
-                    budget -= 1
-                    result = project_build(land, pos, kind, target, first, hand, bank)
-                    if result.points_gained >= remaining:
-                        return first, True
-                    score = value(result)
-                    if not defer and result.points_gained and score > best_value:
-                        best_value, best = score, first
-                    if sum(hand) >= 2:
-                        following.append(result)
+                    options = ((pos.hand, pos.bank, None),)
+                else:
+                    options = payments(cost, pos.hand, pos.bank, rates, production, remaining <= 2)
+                for hand, bank, trade in options:
+                    targets = (board.buildable_edges(color) if pos.free_roads else
+                               targets_for_build(pos, color, kind, hand, depth))
+                    for target in sorted(targets):
+                        first = pos.first or (Action(color, T.MARITIME_TRADE, trade) if trade
+                                              else Action(color, kind, target))
+                        if first not in legal:
+                            continue
+                        if budget <= 0:
+                            break
+                        budget -= 1
+                        result = project_build(land, pos, kind, target, first, hand, bank)
+                        if result.points_gained >= remaining:
+                            return first, True
+                        score = value(result)
+                        if not defer and result.points_gained and score > best_value:
+                            best_value, best = score, first
+                        if sum(hand) >= 2 or result.free_roads:
+                            following.append(result)
         if not following or not budget:
             break
         # Keep a mix of continuation states. Near an award, extending an
@@ -174,6 +202,8 @@ def search_builds(land, actions, default_action, draw=None):
     return best, False
 
 def tactical_action(land, actions, default_action):
+    if land.table.free_roads:
+        return search_builds(land, actions, default_action)[0]
     if not any(a.action_type == T.END_TURN for a in actions):
         return default_action
     best, wins = search_builds(land, actions, default_action)
@@ -182,7 +212,7 @@ def tactical_action(land, actions, default_action):
 
     # A deterministic draw can be the first step of a road/port/build line.
     # Only override the normal decision when that complete line is found.
-    draws = [a for a in actions if a.action_type == T.PLAY_YEAR_OF_PLENTY]
+    draws = [a for a in actions if a.action_type in (T.PLAY_YEAR_OF_PLENTY, T.PLAY_ROAD_BUILDING)]
     for draw in sorted(draws, key=lambda a: a != best):
         _, finishes = search_builds(land, actions, best, draw)
         if finishes:

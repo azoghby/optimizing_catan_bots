@@ -46,6 +46,8 @@ class TradeTable:
     unseen_development: tuple = ()
     monopoly_worlds: tuple = ()
     discard_limit: int = 7
+    discards_owed: int = 0
+    free_roads: int = 0
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
@@ -250,3 +252,13 @@ def build_premium(hand, goals, ratios):
         if exports >= imports:
             best = max(best, benefit - .3 * imports)
     return best
+
+
+
+def trade_evaluator(production, goals, ports):
+    reserve = hand_evaluator(production, goals, ports)
+    ratios = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
+
+    def value(cards):
+        return reserve(cards) + build_premium(cards, goals, ratios)
+    return value

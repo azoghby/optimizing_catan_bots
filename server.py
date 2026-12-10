@@ -4,11 +4,21 @@ from pathlib import Path
 from flask import send_from_directory
 from catanatron.registry import REGISTRY
 from catanatron.web import create_app
-from winter import WinterPlayer
+from tempfile import TemporaryDirectory
+import sys
+
+from player import BotPlayer
+from versions import RELEASES, load_release
 
 root = Path(__file__).resolve().parent
 os.environ["DATABASE_URL"] = "sqlite:///" + str(root / "games.sqlite")
-REGISTRY.register("WINTER", WinterPlayer)
+release_cache = TemporaryDirectory(prefix="catan-releases-")
+sys.path.insert(0, release_cache.name)
+for label in RELEASES:
+    REGISTRY.register(label, load_release(release_cache.name, label))
+REGISTRY.register(BotPlayer.LABEL, BotPlayer)
+# Old saves store the unversioned registry key. Seat them with the latest bot.
+REGISTRY.register("WINTER", BotPlayer)
 app = create_app()
 dist = root / ".upstream/ui/dist"
 

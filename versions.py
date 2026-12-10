@@ -1,0 +1,41 @@
+"""Load isolated historical policies from immutable commits in the local repository."""
+from importlib import import_module
+from pathlib import Path
+import subprocess
+
+RELEASES = {
+    "v_1": "8627561597df63784061d32b3aab53c8cf8ca5e2",
+    "v_2": "c9f4ca6e58754c94ad0fb53bc5087f516afef118",
+    "v_3": "8ca0e2cf43539953aa430f7701729bab0e3634d9",
+    "v_4": "e1eff8a475e43838550d954e58019884291f8b75",
+    "v_5": "95e4d8bb39530ed0cbd5736d41a15208784b37e5",
+    "v_6": "7204a012b560ee6be7650c8ff2ec9b5f4448d7db",
+}
+
+
+def export_policy(directory, revision, name):
+    package = Path(directory, name)
+    package.mkdir()
+    (package / "__init__.py").touch()
+    names = subprocess.check_output(["git", "ls-tree", "--name-only", revision], text=True,
+                                    cwd=Path(__file__).parent).splitlines()
+    modules = [name[:-3] for name in names if name.endswith(".py")
+               and not name.startswith(("eval_", "test_")) and name not in ("server.py", "versions.py")]
+    for module in modules:
+        filename = module + ".py"
+        source = subprocess.check_output(["git", "show", f"{revision}:{filename}"],
+                                         cwd=Path(__file__).parent, text=True)
+        for dependency in modules:
+            source = source.replace(f"from {dependency} import", f"from .{dependency} import")
+        (package / filename).write_text(source)
+
+    if "player" not in modules:
+        (package / "player.py").write_text("from .winter import WinterPlayer as BotPlayer\n")
+
+
+def load_release(directory, label):
+    package = "_catan_" + label
+    export_policy(directory, RELEASES[label], package)
+    cls = import_module(package + ".player").BotPlayer
+    cls.LABEL = label
+    return cls
