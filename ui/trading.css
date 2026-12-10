@@ -8,3 +8,9 @@
 .trade-grid th:first-child {text-align:left;text-transform:capitalize}
 .trade-grid input {width:4em;padding:7px;font:inherit}
 @media(max-width:500px){.winter-hand span b{display:block}.winter-hand{font-size:12px}.state-summary{gap:2px}.actions-toolbar button,.actions-toolbar a{min-width:0;flex:1;font-size:11px;padding:4px}.actions-toolbar .MuiButton-startIcon{display:none}}
+.practice-controls {order:-1;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:4px 8px;color:#f6efde;font:13px/1.3 system-ui}
+.practice-controls select,.practice-controls button {font:inherit;padding:3px 6px}
+.practice-controls span {text-transform:lowercase}
+.practice-controls span:first-letter {text-transform:uppercase}
+.latest-piece .road,.latest-piece .node:before {outline:3px solid #fff9c5;box-shadow:0 0 0 5px #493724}
+.latest-piece .node:before {content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none}

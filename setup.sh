@@ -7,7 +7,10 @@ if [ ! -d .upstream ]; then
   git -C .upstream checkout --detach "$revision"
 fi
 test "$(git -C .upstream rev-parse HEAD)" = "$revision"
-for patch in catanatron.patch board.patch trades.patch; do
+for patch in catanatron.patch board.patch trades.patch practice.patch; do
+  if [ "$patch" = board.patch ] && git -C .upstream apply --reverse --check ../practice.patch 2>/dev/null; then
+    continue
+  fi
   if [ "$patch" = catanatron.patch ] && git -C .upstream apply --reverse --check ../trades.patch 2>/dev/null; then
     continue
   fi

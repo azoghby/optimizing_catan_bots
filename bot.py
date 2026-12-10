@@ -15,16 +15,42 @@ def choose(color, hand, board, actions, already_offered):
             for resource, probability in board.map.node_production[node].items():
                 production[resource] += probability * (2 if building == "CITY" else 1)
 
+    own = {node: building for node, (owner, building) in board.buildings.items() if owner == color}
+    network = set(own).union(*board.find_connected_components(color))
+    settlements = sum(b == "SETTLEMENT" for b in own.values())
+    cities = len(own) - settlements
+    resource_weight = dict(zip(RESOURCES, (1., 1., .85, 1.35, 1.23)))
+
     def site(node):
-        return sum(p / (1 + 4 * production[r]) for r, p in board.map.node_production[node].items())
+        return sum(resource_weight[r] * p / (1 + 6 * production[r]) for r, p in board.map.node_production[node].items())
 
     sites = board.buildable_node_ids(color)
-    goals = [CITY, DEVELOPMENT]
-    if sites:
-        goals.insert(0, SETTLEMENT)
-    def distance(cost):
-        return sum(max(0, n-h) / (.12 + production[r]) for n,h,r in zip(cost,hand,RESOURCES))
-    goal = min(goals, key=distance)
+    goals = [(DEVELOPMENT, 1.0)]
+    if settlements and cities < 4:
+        goals.append((CITY, 2.4))
+    if sites and settlements < 5:
+        goals.append((SETTLEMENT, 2.1))
+    elif settlements < 5 and board.board_buildable_ids and board.buildable_edges(color):
+        goals.append(((2, 2, 1, 1, 0), 1.8))
+
+    def time_per_value(option):
+        cost, benefit = option
+        return sum(max(0, n-h) / (.08 + production[r])
+                   for n,h,r in zip(cost,hand,RESOURCES)) / benefit
+    goal, _ = min(goals, key=time_per_value)
+
+    def road_value(edge):
+        # Only count land newly reached by this road. Look one more empty
+        # edge ahead, stopping at occupied intersections and existing roads.
+        value = 0.
+        for end in set(edge) - network - board.buildings.keys():
+            if end in board.board_buildable_ids:
+                value = max(value, site(end))
+            for node in board.buildable_subgraph[end]:
+                if (node not in network and node in board.board_buildable_ids
+                        and board.get_edge_color((end, node)) is None):
+                    value = max(value, .55 * site(node))
+        return value
 
     def utility(cards):
         return sum((2 * min(n, need) + sum(1 / k for k in range(1, n+1))) /
@@ -43,12 +69,16 @@ def choose(color, hand, board, actions, already_offered):
         if t in (T.BUILD_CITY, T.BUILD_SETTLEMENT):
             return (22 if t == T.BUILD_CITY else 21) + site(v)
         if t == T.BUILD_ROAD:
-            nearby = {n for end in v if end not in board.buildings for n in board.buildable_subgraph[end]}
-            return (1 if sites else 4) + max((site(n) for n in (nearby | set(v)) & board.board_buildable_ids), default=0)
+            expansion = road_value(v)
+            if sites or not expansion or settlements >= 5:
+                return expansion - 1
+            return 3 + expansion
         if t == T.MOVE_ROBBER:
             tile = board.map.land_tiles[v[0]]
-            owners = [board.buildings[n][0] for n in tile.nodes.values() if n in board.buildings]
-            return (6-abs(7-(tile.number or 7))) * (len(owners)-4*owners.count(color)) + bool(v[1])
+            pressure = sum((2 if board.buildings[n][1] == "CITY" else 1)
+                           * (-2 if board.buildings[n][0] == color else 1)
+                           for n in tile.nodes.values() if n in board.buildings)
+            return (6 - abs(7 - tile.number) if tile.number else 0) * pressure + 2 * bool(v[1])
         if t == T.ACCEPT_TRADE:
             return utility([h+i-j for h,i,j in zip(hand,v[:5],v[5:10])]) - utility(hand)
         if t == T.MARITIME_TRADE:
