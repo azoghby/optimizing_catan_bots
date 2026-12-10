@@ -1,0 +1,75 @@
+--- a/ui/src/pages/ActionsToolbar.tsx
++++ b/ui/src/pages/ActionsToolbar.tsx
+@@ -23,13 +23,14 @@
+ 
+ import Hidden from "../components/Hidden";
+ import Prompt from "../components/Prompt";
+-import TradeComposer, { Hand, bundleText } from "./TradeComposer";
++import Negotiation from "./Negotiation";
++import TradeComposer, { Hand } from "./TradeComposer";
+ import "./trading.css";
+ import ResourceSelector from "../components/ResourceSelector";
+ import DiscardPlannerDialog from "../components/DiscardPlannerDialog";
+ import { store } from "../store";
+ import ACTIONS from "../actions";
+-import type { GameAction, ResourceCard } from "../utils/api.types"; // Add GameState to the import, adjust path if needed
++import type { DomesticTrade, GameAction, ResourceCard } from "../utils/api.types"; // Add GameState to the import, adjust path if needed
+ import { getHumanColor, playerKey } from "../utils/stateUtils";
+ import { postAction } from "../utils/apiClient";
+ import { humanizeTradeAction } from "../utils/promptUtils";
+@@ -285,15 +286,14 @@
+   const setIsMovingRobber = useCallback(() => {
+     dispatch({ type: ACTIONS.SET_IS_MOVING_ROBBER });
+   }, [dispatch]);
+-  const replies = gameState.current_playable_actions.filter(a =>
++  const replies = gameState.current_playable_actions.filter((a): a is DomesticTrade =>
+     ["ACCEPT_TRADE","REJECT_TRADE","CONFIRM_TRADE","CANCEL_TRADE"].includes(a[1]));
+   if (replies.length) {
+-    const terms = replies.find(a => Array.isArray(a[2]))?.[2] as (number|string)[] | undefined;
+-    const responding = replies.some(a => a[1] === "REJECT_TRADE");
+-    return <>{terms && <span>You give {bundleText(terms.slice(responding ? 5 : 0, responding ? 10 : 5))}<br/>
+-      You get {bundleText(terms.slice(responding ? 0 : 5, responding ? 5 : 10))}</span>}
+-      {replies.map(a => <Button key={JSON.stringify(a)} onClick={carryOutAction(a)}>
+-        {a[1].split("_")[0]} {a[1] === "CONFIRM_TRADE" && a[2]?.[10]}</Button>)}</>;
++    return <Negotiation key={gameState.state_index} replies={replies} color={gameState.current_color}
++      proposer={gameState.colors[gameState.current_turn_index]}
++      counters={Object.fromEntries(gameState.colors.map((c,i) => [c, gameState.counteroffers?.[i]]))}
++      hand={RESOURCE_ORDER.map(r => gameState.player_state[`${key}_${r}_IN_HAND`])}
++      submit={action => carryOutAction(action)()} />;
+   }
+   const rollAction = carryOutAction([humanColor, "ROLL", null]);
+   const endTurnAction = carryOutAction([humanColor, "END_TURN", null]);
+--- a/ui/src/utils/api.types.ts
++++ b/ui/src/utils/api.types.ts
+@@ -52,7 +52,7 @@
+ ];
+ export type EndTurnAction = [Color, "END_TURN", null];
+ 
+-export type DomesticTrade = [Color, "OFFER_TRADE" | "ACCEPT_TRADE" | "REJECT_TRADE" | "CONFIRM_TRADE" | "CANCEL_TRADE", (number | Color)[] | null];
++export type DomesticTrade = [Color, "OFFER_TRADE" | "COUNTER_TRADE" | "ACCEPT_TRADE" | "REJECT_TRADE" | "CONFIRM_TRADE" | "CANCEL_TRADE", (number | Color)[] | null];
+ 
+ export type GameAction =
+   | DomesticTrade
+@@ -158,6 +158,7 @@
+   num_turns: number;
+   current_player_index: number;
+   current_turn_index: number;
++  counteroffers?: (number[] | null)[];
+   resource_freqdeck: number[];
+   development_listdeck: Record<string, number>;
+ };
+--- a/ui/src/utils/promptUtils.ts
++++ b/ui/src/utils/promptUtils.ts
+@@ -84,6 +84,12 @@
+       const label = humanizeTradeAction(action as MaritimeTradeAction);
+       return `${player} TRADED ${label}`;
+     }
++    case "COUNTER_TRADE": {
++      const terms = actionRecord[0][2]!;
++      const bundle = (offset: number) => ["wood", "brick", "sheep", "wheat", "ore"]
++        .flatMap((r,i) => terms[i+offset] ? [terms[i+offset] + " " + r] : []).join(" + ");
++      return action[0] + " countered: gives " + bundle(5) + " for " + bundle(0);
++    }
+     case "OFFER_TRADE":
+     case "ACCEPT_TRADE":
+     case "REJECT_TRADE":

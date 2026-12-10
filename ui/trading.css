@@ -14,3 +14,4 @@
 .practice-controls span:first-letter {text-transform:uppercase}
 .latest-piece .road,.latest-piece .node:before {outline:3px solid #fff9c5;box-shadow:0 0 0 5px #493724}
 .latest-piece .node:before {content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.trade-option {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ccc}

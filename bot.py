@@ -1,5 +1,5 @@
 """Winter's deterministic policy. All inputs belong to the acting seat."""
-from itertools import combinations_with_replacement
+from trade_policy import PublicSeat, TradeTable, hand_evaluator, propose, counteroffer
 
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
 
@@ -8,7 +8,7 @@ SETTLEMENT = (1, 1, 1, 1, 0)
 DEVELOPMENT = (0, 0, 1, 1, 1)
 
 
-def choose(color, hand, board, actions, already_offered):
+def choose(color, hand, board, actions, already_offered, trade_table=None):
     production = dict.fromkeys(RESOURCES, 0.)
     for node, (owner, building) in board.buildings.items():
         if owner == color:
@@ -64,6 +64,49 @@ def choose(color, hand, board, actions, already_offered):
             after[RESOURCES.index(r)] += 1
         return utility(after) - utility(hand)
 
+    if trade_table is None:
+        # Standalone policy callers may supply only the board. Use the public
+        # buildings as a conservative prior when hand counts aren't available.
+        owners = sorted({owner for owner, _ in board.buildings.values()}, key=lambda c: c.name)
+        trade_table = TradeTable(tuple(PublicSeat(c, 0, 3) for c in owners), None)
+
+    ports = board.get_player_port_resources(color)
+    trade_value = hand_evaluator(production, goals, ports)
+
+    winning_costs = []
+    if trade_table.own_points >= trade_table.target_points - 1:
+        if settlements and cities < 4:
+            winning_costs.append(CITY)
+        if sites and settlements < 5:
+            winning_costs.append(SETTLEMENT)
+
+    def bank_equivalent(pay, get):
+        exchanges = sum(n // (2 if r in ports else 3 if None in ports else 4)
+                        for n, r in zip(pay, RESOURCES))
+        return (exchanges >= sum(get) and trade_table.bank
+                and all(n <= stock for n, stock in zip(get, trade_table.bank)))
+
+    def response_gain(terms):
+        receive, pay = terms[:5], terms[5:10]
+        threat = trade_table.points(trade_table.turn_color)
+        if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
+            return -1
+        after = tuple(h+n-p for h,n,p in zip(hand, receive, pay))
+        return trade_value(after) - trade_value(tuple(hand)) - (
+            .8 if threat >= trade_table.target_points - 2 else .12)
+
+    def confirmation_gain(terms):
+        pay, receive, partner = terms[:5], terms[5:10], terms[-1]
+        threat = trade_table.points(partner)
+        after = tuple(h-p+n for h,p,n in zip(hand, pay, receive))
+        wins_now = any(all(n >= need for n,need in zip(after,cost)) for cost in winning_costs)
+        if wins_now:
+            return 100 - .02 * threat
+        if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
+            return -1
+        gain = trade_value(after) - trade_value(tuple(hand))
+        return gain - .02 * threat - .1
+
     def score(a):
         t, v = a.action_type, a.value
         if t in (T.BUILD_CITY, T.BUILD_SETTLEMENT):
@@ -80,7 +123,9 @@ def choose(color, hand, board, actions, already_offered):
                            for n in tile.nodes.values() if n in board.buildings)
             return (6 - abs(7 - tile.number) if tile.number else 0) * pressure + 2 * bool(v[1])
         if t == T.ACCEPT_TRADE:
-            return utility([h+i-j for h,i,j in zip(hand,v[:5],v[5:10])]) - utility(hand)
+            return response_gain(v)
+        if t == T.CONFIRM_TRADE:
+            return confirmation_gain(v)
         if t == T.MARITIME_TRADE:
             return change([r for r in v[:-1] if r], [v[-1]])
         if t == T.DISCARD_RESOURCE:
@@ -90,29 +135,25 @@ def choose(color, hand, board, actions, already_offered):
         if t == T.PLAY_MONOPOLY:
             return 12 + change([],[v])
         return {T.PLAY_KNIGHT_CARD:15, T.PLAY_ROAD_BUILDING:14, T.BUY_DEVELOPMENT_CARD:9,
-                T.CONFIRM_TRADE:8, T.ROLL:7}.get(t,0)
+                T.ROLL:7}.get(t,0)
 
     best = max(actions, key=score)
+    if best.action_type == T.REJECT_TRADE:
+        terms = counteroffer(best.value, hand, response_gain, board, color, trade_table)
+        if terms:
+            return Action(color, T.COUNTER_TRADE, terms)
     if not already_offered and any(a.action_type == T.END_TURN for a in actions) and score(best) < 4:
-        # Compare small bundles; compensate a partner for giving up extra cards.
-        sizes = (1, 2)
-        bundles = [b for n in sizes for b in combinations_with_replacement(range(5), n)]
-        available = [b for b in bundles if all(b.count(i) <= hand[i] for i in b)]
-        best_gain = max(.25, score(best))
-        offer = None
-        for give in available:
-            for want in bundles:
-                if set(give).intersection(want) or len(want) > len(give):
-                    continue
-                gain = change([RESOURCES[i] for i in give], [RESOURCES[i] for i in want])
-                # Prefer simpler offers for marginal gains. A sweetener can help
-                # when giving from a deep surplus and asking for scarce production.
-                surplus = min(hand[i] - goal[i] for i in give)
-                sweetener = .65 if len(give) > len(want) and surplus >= 3 else 0
-                value = gain + sweetener - .4 * (len(want) - 1)
-                if gain > .25 and value > best_gain:
-                    best_gain = value
-                    offer = tuple(give.count(i) for i in range(5)) + tuple(want.count(i) for i in range(5))
+        # If the bank already offers a profitable exchange, the domestic deal
+        # has to improve on it. Building and card play retain their priorities.
+        bank_gain = 0.
+        if best.action_type == T.MARITIME_TRADE:
+            cards = hand.copy()
+            for resource in best.value[:-1]:
+                if resource:
+                    cards[RESOURCES.index(resource)] -= 1
+            cards[RESOURCES.index(best.value[-1])] += 1
+            bank_gain = max(0., trade_value(tuple(cards)) - trade_value(tuple(hand)))
+        offer = propose(hand, trade_value, board, color, trade_table, bank_gain, winning_costs)
         if offer:
             return Action(color, T.OFFER_TRADE, offer)
     return best

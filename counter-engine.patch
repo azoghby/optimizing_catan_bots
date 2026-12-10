@@ -1,0 +1,190 @@
+--- a/catanatron/catanatron/apply_action.py
++++ b/catanatron/catanatron/apply_action.py
+@@ -109,10 +109,8 @@
+         action_record = apply_maritime_trade(state, action)
+     elif action.action_type == ActionType.OFFER_TRADE:
+         action_record = apply_offer_trade(state, action)
+-    elif action.action_type == ActionType.ACCEPT_TRADE:
+-        action_record = apply_accept_trade(state, action)
+-    elif action.action_type == ActionType.REJECT_TRADE:
+-        action_record = apply_reject_trade(state, action)
++    elif action.action_type in (ActionType.ACCEPT_TRADE, ActionType.REJECT_TRADE, ActionType.COUNTER_TRADE):
++        action_record = apply_trade_response(state, action)
+     elif action.action_type == ActionType.CONFIRM_TRADE:
+         action_record = apply_confirm_trade(state, action)
+     elif action.action_type == ActionType.CANCEL_TRADE:
+@@ -460,51 +458,26 @@
+     return ActionRecord(action=action, result=None)
+ 
+ 
+-def apply_accept_trade(state: State, action: Action):
+-    # add yourself to self.acceptees
+-    index = state.colors.index(action.color)
+-    new_acceptess = list(state.acceptees)
+-    new_acceptess[index] = True  # type: ignore
+-    state.acceptees = tuple(new_acceptess)
+-
+-    try:
+-        # keep going around table w/o asking yourself or players that have answered
+-        state.current_player_index = next(
+-            i
+-            for i, c in enumerate(state.colors)
+-            if i != state.current_turn_index and i > state.current_player_index
+-        )
+-        # .is_resolving_trade, .current_trade, .current_prompt, .acceptees stay the same
+-    except StopIteration:
+-        # by this action, there is at least 1 acceptee, so go to DECIDE_ACCEPTEES
+-        # .is_resolving_trade, .current_trade, .acceptees stay the same
++def apply_trade_response(state: State, action: Action):
++    seat = state.current_player_index
++    if action.action_type == ActionType.ACCEPT_TRADE:
++        state.acceptees = state.acceptees[:seat] + (True,) + state.acceptees[seat + 1:]
++    elif action.action_type == ActionType.COUNTER_TRADE:
++        terms = tuple(action.value)
++        state.counteroffers = state.counteroffers[:seat] + (terms,) + state.counteroffers[seat + 1:]
++
++    # Each non-proposer responds exactly once in seat order, always to the original offer.
++    for next_seat in range(seat + 1, len(state.colors)):
++        if next_seat != state.current_turn_index:
++            state.current_player_index = next_seat
++            break
++    else:
+         state.current_player_index = state.current_turn_index
+-        state.current_prompt = ActionPrompt.DECIDE_ACCEPTEES
+-
+-    return ActionRecord(action=action, result=None)
+-
+-
+-def apply_reject_trade(state: State, action: Action):
+-    try:
+-        # keep going around table w/o asking yourself or players that have answered
+-        state.current_player_index = next(
+-            i
+-            for i, c in enumerate(state.colors)
+-            if i != state.current_turn_index and i > state.current_player_index
+-        )
+-        # .is_resolving_trade, .current_trade, .current_prompt, .acceptees stay the same
+-    except StopIteration:
+-        # if no acceptees at this point, go back to PLAY_TURN
+-        if sum(state.acceptees) == 0:
++        if any(state.acceptees) or any(state.counteroffers):
++            state.current_prompt = ActionPrompt.DECIDE_ACCEPTEES
++        else:
+             reset_trading_state(state)
+-
+-            state.current_player_index = state.current_turn_index
+             state.current_prompt = ActionPrompt.PLAY_TURN
+-        else:
+-            # go to offering player with all the answers
+-            # .is_resolving_trade, .current_trade, .acceptees stay the same
+-            state.current_player_index = state.current_turn_index
+-            state.current_prompt = ActionPrompt.DECIDE_ACCEPTEES
+ 
+     return ActionRecord(action=action, result=None)
+ 
+@@ -613,3 +586,4 @@
+     state.is_resolving_trade = False
+     state.current_trade = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+     state.acceptees = tuple(False for _ in state.colors)
++    state.counteroffers = tuple(None for _ in state.colors)
+--- a/catanatron/catanatron/game.py
++++ b/catanatron/catanatron/game.py
+@@ -30,6 +30,15 @@
+             and player_has_rolled(state, action.color)
+             and is_valid_trade(action.value)
+             and all(n <= h for n, h in zip(action.value[:5], get_player_freqdeck(state, action.color)))
++        )
++
++    if action.action_type == ActionType.COUNTER_TRADE:
++        return (
++            state.current_prompt == ActionPrompt.DECIDE_TRADE
++            and state.current_color() == action.color
++            and is_valid_trade(action.value)
++            and tuple(action.value) != state.current_trade[:10]
++            and all(n <= h for n, h in zip(action.value[5:], get_player_freqdeck(state, action.color)))
+         )
+ 
+     return action in playable_actions
+--- a/catanatron/catanatron/models/actions.py
++++ b/catanatron/catanatron/models/actions.py
+@@ -103,15 +103,13 @@
+         # you should be able to accept for each of the "accepting players"
+         actions = [Action(color, ActionType.CANCEL_TRADE, None)]
+ 
+-        for other_color, accepted in zip(state.colors, state.acceptees):
+-            if accepted:
+-                actions.append(
+-                    Action(
+-                        color,
+-                        ActionType.CONFIRM_TRADE,
+-                        (*state.current_trade[:10], other_color),
+-                    )
+-                )
++        hand = get_player_freqdeck(state, color)
++        for partner, accepted, counter in zip(state.colors, state.acceptees, state.counteroffers):
++            # A counter binds only the seat that made it. The original proposer
++            # sees the affordable subset only when it is their decision again.
++            terms = state.current_trade[:10] if accepted else counter
++            if terms is not None and freqdeck_contains(hand, terms[:5]):
++                actions.append(Action(color, ActionType.CONFIRM_TRADE, (*terms, partner)))
+         return actions
+     else:
+         raise RuntimeError("Unknown ActionPrompt: " + str(action_prompt))
+--- a/catanatron/catanatron/models/enums.py
++++ b/catanatron/catanatron/models/enums.py
+@@ -97,6 +97,8 @@
+     # Values for all three is a 10-resource tuple, first 5 is offered freqdeck, last 5 is
+     #   receiving freqdeck.
+     OFFER_TRADE = "OFFER_TRADE"
++    # Counter terms use the original proposer's orientation, like OFFER_TRADE.
++    COUNTER_TRADE = "COUNTER_TRADE"
+     ACCEPT_TRADE = "ACCEPT_TRADE"
+     REJECT_TRADE = "REJECT_TRADE"
+     # CONFIRM_TRADE value is 11-tuple. first 10 as in OFFER_TRADE, last is color of accepting player
+--- a/catanatron/catanatron/serialization.py
++++ b/catanatron/catanatron/serialization.py
+@@ -257,6 +257,7 @@
+         "is_resolving_trade": s.is_resolving_trade,
+         "current_trade": list(s.current_trade),
+         "acceptees": list(s.acceptees),
++        "counteroffers": [list(t) if t is not None else None for t in s.counteroffers],
+     }
+ 
+ 
+@@ -328,6 +329,10 @@
+     s.is_resolving_trade = doc["is_resolving_trade"]
+     s.current_trade = tuple(doc["current_trade"])
+     s.acceptees = tuple(doc["acceptees"])
++    s.counteroffers = tuple(
++        tuple(terms) if terms is not None else None
++        for terms in doc.get("counteroffers", [None] * len(s.colors))
++    )
+ 
+     game = Game(players=[], initialize=False)
+     game.id = doc["game"]["id"]
+@@ -486,6 +491,8 @@
+             "current_color": state.current_color().value,
+             "current_playable_actions": [
+                 action_to_json(a) for a in game.playable_actions
++                if perspective is None or getattr(perspective, "value", perspective) == state.current_color().value
++                or not state.is_resolving_trade
+             ],
+             "current_discard_count": state.discard_counts[state.current_player_index],
+             "bot_colors": [p.color.value for p in state.players if p.is_bot],
+--- a/catanatron/catanatron/state.py
++++ b/catanatron/catanatron/state.py
+@@ -146,6 +146,7 @@
+             self.is_resolving_trade = False
+             self.current_trade: Tuple = (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+             self.acceptees = tuple(False for _ in self.colors)
++            self.counteroffers = tuple(None for _ in self.colors)
+ 
+     def current_player(self):
+         """Helper for accessing Player instance who should decide next"""
+@@ -200,5 +201,6 @@
+         state_copy.is_resolving_trade = self.is_resolving_trade
+         state_copy.current_trade = self.current_trade
+         state_copy.acceptees = self.acceptees
++        state_copy.counteroffers = self.counteroffers
+ 
+         return state_copy

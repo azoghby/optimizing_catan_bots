@@ -12,12 +12,13 @@ export function Hand({ counts }: { counts: number[] }) {
   </section>;
 }
 
-export default function TradeComposer({ hand, send }: { hand: number[]; send: (terms: number[]) => void }) {
+export default function TradeComposer({ hand, send, original }: { hand: number[]; send: (terms: number[]) => void; original?: number[] }) {
   const [open, setOpen] = useState(false);
   const [terms, setTerms] = useState<number[]>(Array(10).fill(0));
   const give = terms.slice(0,5);
   const ask = terms.slice(5);
   const valid = give.some(Boolean) && ask.some(Boolean) &&
+    (!original || terms.some((n,i) => n !== original[i])) &&
     give.every((n,i) => n <= hand[i] && !(n && ask[i]));
   function setCount(index: number, count: number, limit: number) {
     setTerms(previous => previous.map((n,i) => i === index ?
@@ -25,10 +26,11 @@ export default function TradeComposer({ hand, send }: { hand: number[]; send: (t
   }
   return <>
     <Button variant="contained" disabled={!hand.some(Boolean)} onClick={() => {
-      setTerms(Array(10).fill(0)); setOpen(true);
-    }}>Offer trade</Button>
+      setTerms(original ? original.map((n,i) => i < 5 ? Math.min(n,hand[i]) : n) : Array(10).fill(0));
+      setOpen(true);
+    }}>{original ? "Counteroffer" : "Offer trade"}</Button>
     <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" aria-labelledby="trade-title">
-      <DialogTitle id="trade-title">Offer a player trade</DialogTitle>
+      <DialogTitle id="trade-title">{original ? "Make a counteroffer" : "Offer a player trade"}</DialogTitle>
       <DialogContent>
         <table className="trade-grid"><thead><tr><th>Resource</th><th>In hand</th><th>You give</th><th>You get</th></tr></thead>
           <tbody>{resources.map((r,i) => <tr key={r}><th>{r.toLowerCase()}</th><td>{hand[i]}</td>
@@ -44,7 +46,7 @@ export default function TradeComposer({ hand, send }: { hand: number[]; send: (t
         <p>You give {bundleText(give) || "—"}<br/>You get {bundleText(ask) || "—"}</p>
       </DialogContent>
       <DialogActions><Button onClick={() => setOpen(false)}>Cancel</Button>
-        <Button disabled={!valid} variant="contained" onClick={() => {setOpen(false); send(terms);}}>Send offer</Button>
+        <Button disabled={!valid} variant="contained" onClick={() => {setOpen(false); send(terms);}}>{original ? "Send counteroffer" : "Send offer"}</Button>
       </DialogActions>
     </Dialog>
   </>;
