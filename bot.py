@@ -1,4 +1,6 @@
 """Winter's deterministic policy. All inputs belong to the acting seat."""
+from itertools import combinations_with_replacement
+
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
 
 CITY = (0, 0, 0, 2, 3)
@@ -62,12 +64,25 @@ def choose(color, hand, board, actions, already_offered):
 
     best = max(actions, key=score)
     if not already_offered and any(a.action_type == T.END_TURN for a in actions) and score(best) < 4:
-        choices = [(change([give],[want]), i,j) for i,give in enumerate(RESOURCES) if hand[i]
-                   for j,want in enumerate(RESOURCES) if i != j]
-        if choices:
-            gain,i,j = max(choices)
-            if gain > .25 and gain > score(best):
-                terms = [0]*10
-                terms[i] = terms[5+j] = 1
-                return Action(color,T.OFFER_TRADE,tuple(terms))
+        # Compare small bundles; compensate a partner for giving up extra cards.
+        sizes = (1, 2)
+        bundles = [b for n in sizes for b in combinations_with_replacement(range(5), n)]
+        available = [b for b in bundles if all(b.count(i) <= hand[i] for i in b)]
+        best_gain = max(.25, score(best))
+        offer = None
+        for give in available:
+            for want in bundles:
+                if set(give).intersection(want) or len(want) > len(give):
+                    continue
+                gain = change([RESOURCES[i] for i in give], [RESOURCES[i] for i in want])
+                # Prefer simpler offers for marginal gains. A sweetener can help
+                # when giving from a deep surplus and asking for scarce production.
+                surplus = min(hand[i] - goal[i] for i in give)
+                sweetener = .65 if len(give) > len(want) and surplus >= 3 else 0
+                value = gain + sweetener - .4 * (len(want) - 1)
+                if gain > .25 and value > best_gain:
+                    best_gain = value
+                    offer = tuple(give.count(i) for i in range(5)) + tuple(want.count(i) for i in range(5))
+        if offer:
+            return Action(color, T.OFFER_TRADE, offer)
     return best

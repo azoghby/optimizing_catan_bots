@@ -1,0 +1,10 @@
+.winter-hand {flex:1;min-width:0;text-align:center;font:14px/1.3 system-ui}
+.winter-hand strong {display:block;font-size:12px;color:#ecddc2;margin-bottom:4px}
+.winter-hand div {display:flex;justify-content:center;gap:clamp(3px,1vw,10px)}
+.winter-hand span {text-transform:capitalize;white-space:nowrap}
+.winter-hand b {font-size:17px}
+.trade-grid {width:100%;border-collapse:collapse;text-align:center}
+.trade-grid th,.trade-grid td {padding:6px 2px;border-bottom:1px solid #bbb}
+.trade-grid th:first-child {text-align:left;text-transform:capitalize}
+.trade-grid input {width:4em;padding:7px;font:inherit}
+@media(max-width:500px){.winter-hand span b{display:block}.winter-hand{font-size:12px}.state-summary{gap:2px}.actions-toolbar button,.actions-toolbar a{min-width:0;flex:1;font-size:11px;padding:4px}.actions-toolbar .MuiButton-startIcon{display:none}}

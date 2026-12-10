@@ -1,0 +1,59 @@
+--- a/ui/src/pages/ActionsToolbar.tsx
++++ b/ui/src/pages/ActionsToolbar.tsx
+@@ -23,7 +23,8 @@
+ 
+ import Hidden from "../components/Hidden";
+ import Prompt from "../components/Prompt";
+-import ResourceCards from "../components/ResourceCards";
++import TradeComposer, { Hand, bundleText } from "./TradeComposer";
++import "./trading.css";
+ import ResourceSelector from "../components/ResourceSelector";
+ import DiscardPlannerDialog from "../components/DiscardPlannerDialog";
+ import { store } from "../store";
+@@ -288,28 +289,19 @@
+     ["ACCEPT_TRADE","REJECT_TRADE","CONFIRM_TRADE","CANCEL_TRADE"].includes(a[1]));
+   if (replies.length) {
+     const terms = replies.find(a => Array.isArray(a[2]))?.[2] as (number|string)[] | undefined;
+-    const bundle = (offset: number) => RESOURCE_ORDER.flatMap((r,i) =>
+-      terms?.[offset+i] ? [terms[offset+i] + " " + r] : []).join(" + ");
+-    return <>{terms && <span>Offer: {bundle(0)} for {bundle(5)}</span>}
++    const responding = replies.some(a => a[1] === "REJECT_TRADE");
++    return <>{terms && <span>You give {bundleText(terms.slice(responding ? 5 : 0, responding ? 10 : 5))}<br/>
++      You get {bundleText(terms.slice(responding ? 0 : 5, responding ? 5 : 10))}</span>}
+       {replies.map(a => <Button key={JSON.stringify(a)} onClick={carryOutAction(a)}>
+         {a[1].split("_")[0]} {a[1] === "CONFIRM_TRADE" && a[2]?.[10]}</Button>)}</>;
+   }
+-  const offers = RESOURCE_ORDER.flatMap((give,i) =>
+-    gameState.player_state[`${key}_${give}_IN_HAND`] > 0 ?
+-    RESOURCE_ORDER.flatMap((want,j) => {
+-      if (i === j) return [];
+-      const terms = Array(10).fill(0);
+-      terms[i] = terms[5+j] = 1;
+-      return [{label: "Give " + give + " for " + want, disabled: false,
+-        onClick: carryOutAction([gameState.current_color,"OFFER_TRADE",terms])}];
+-    }) : []);
+   const rollAction = carryOutAction([humanColor, "ROLL", null]);
+   const endTurnAction = carryOutAction([humanColor, "END_TURN", null]);
+   return (
+     <>
+       {gameState.current_playable_actions.some(a => a[1] === "END_TURN") &&
+-        <OptionsButton menuListId="player-trades" icon={null} disabled={!offers.length}
+-          items={offers}>Offer trade</OptionsButton>}
++        <TradeComposer hand={RESOURCE_ORDER.map(r => gameState.player_state[`${key}_${r}_IN_HAND`])}
++          send={terms => carryOutAction([gameState.current_color, "OFFER_TRADE", terms])()} />}
+       <OptionsButton
+         disabled={playableDevCardTypes.size === 0 || isPlayingDevCard}
+         menuListId="use-menu-list"
+@@ -426,10 +418,8 @@
+           </Button>
+         </Hidden>
+         {humanColor && (
+-          <ResourceCards
+-            playerState={gameState.player_state}
+-            playerKey={playerKey(gameState, humanColor)}
+-          />
++          <Hand counts={RESOURCE_ORDER.map(r =>
++            gameState.player_state[`${playerKey(gameState, humanColor)}_${r}_IN_HAND`] ?? 0)} />
+         )}
+         <Hidden breakpoint={{ size: "lg", direction: "up" }}>
+           <Button
