@@ -1,0 +1,178 @@
+diff --git a/catanatron/catanatron/apply_action.py b/catanatron/catanatron/apply_action.py
+index 94dc923..c0acf3e 100644
+--- a/catanatron/catanatron/apply_action.py
++++ b/catanatron/catanatron/apply_action.py
+@@ -472,7 +472,7 @@ def apply_accept_trade(state: State, action: Action):
+         state.current_player_index = next(
+             i
+             for i, c in enumerate(state.colors)
+-            if c != action.color and i > state.current_player_index
++            if i != state.current_turn_index and i > state.current_player_index
+         )
+         # .is_resolving_trade, .current_trade, .current_prompt, .acceptees stay the same
+     except StopIteration:
+@@ -490,7 +490,7 @@ def apply_reject_trade(state: State, action: Action):
+         state.current_player_index = next(
+             i
+             for i, c in enumerate(state.colors)
+-            if c != action.color and i > state.current_player_index
++            if i != state.current_turn_index and i > state.current_player_index
+         )
+         # .is_resolving_trade, .current_trade, .current_prompt, .acceptees stay the same
+     except StopIteration:
+diff --git a/catanatron/catanatron/game.py b/catanatron/catanatron/game.py
+index 0fbc697..bb8d361 100644
+--- a/catanatron/catanatron/game.py
++++ b/catanatron/catanatron/game.py
+@@ -11,7 +11,7 @@ from catanatron.models.actions import generate_playable_actions
+ from catanatron.models.enums import Action, ActionPrompt, ActionRecord, ActionType
+ from catanatron.state import State
+ from catanatron.apply_action import apply_action
+-from catanatron.state_functions import player_key, player_has_rolled
++from catanatron.state_functions import get_player_freqdeck, player_key, player_has_rolled
+ from catanatron.models.map import CatanMap, NumberPlacement
+ from catanatron.models.player import Color, Player
+ from catanatron.observer import GameObserver
+@@ -29,6 +29,7 @@ def is_valid_action(playable_actions, state: State, action: Action) -> bool:
+             and state.current_prompt == ActionPrompt.PLAY_TURN
+             and player_has_rolled(state, action.color)
+             and is_valid_trade(action.value)
++            and all(n <= h for n, h in zip(action.value[:5], get_player_freqdeck(state, action.color)))
+         )
+ 
+     return action in playable_actions
+@@ -38,6 +39,8 @@ def is_valid_trade(action_value):
+     """Checks the value of a OFFER_TRADE does not
+     give away resources or trade matching resources.
+     """
++    if not isinstance(action_value, (list, tuple)) or len(action_value) != 10 or any(type(n) is not int or n < 0 for n in action_value):
++        return False
+     offering = action_value[:5]
+     asking = action_value[5:]
+     if sum(offering) == 0 or sum(asking) == 0:
+diff --git a/ui/src/configuration.ts b/ui/src/configuration.ts
+index 3f4f490..170f478 100644
+--- a/ui/src/configuration.ts
++++ b/ui/src/configuration.ts
+@@ -1,2 +1,2 @@
+ export const API_URL: string =
+-  import.meta.env.CTRON_API_URL || "http://localhost:5001";
++  import.meta.env.CTRON_API_URL || window.location.origin;
+diff --git a/ui/src/pages/ActionsToolbar.tsx b/ui/src/pages/ActionsToolbar.tsx
+index ddef735..4283820 100644
+--- a/ui/src/pages/ActionsToolbar.tsx
++++ b/ui/src/pages/ActionsToolbar.tsx
+@@ -284,10 +284,32 @@ function PlayButtons() {
+   const setIsMovingRobber = useCallback(() => {
+     dispatch({ type: ACTIONS.SET_IS_MOVING_ROBBER });
+   }, [dispatch]);
++  const replies = gameState.current_playable_actions.filter(a =>
++    ["ACCEPT_TRADE","REJECT_TRADE","CONFIRM_TRADE","CANCEL_TRADE"].includes(a[1]));
++  if (replies.length) {
++    const terms = replies.find(a => Array.isArray(a[2]))?.[2] as (number|string)[] | undefined;
++    const bundle = (offset: number) => RESOURCE_ORDER.flatMap((r,i) =>
++      terms?.[offset+i] ? [terms[offset+i] + " " + r] : []).join(" + ");
++    return <>{terms && <span>Offer: {bundle(0)} for {bundle(5)}</span>}
++      {replies.map(a => <Button key={JSON.stringify(a)} onClick={carryOutAction(a)}>
++        {a[1].split("_")[0]} {a[1] === "CONFIRM_TRADE" && a[2]?.[10]}</Button>)}</>;
++  }
++  const offers = RESOURCE_ORDER.flatMap((give,i) =>
++    gameState.player_state[`${key}_${give}_IN_HAND`] > 0 ?
++    RESOURCE_ORDER.flatMap((want,j) => {
++      if (i === j) return [];
++      const terms = Array(10).fill(0);
++      terms[i] = terms[5+j] = 1;
++      return [{label: "Give " + give + " for " + want, disabled: false,
++        onClick: carryOutAction([gameState.current_color,"OFFER_TRADE",terms])}];
++    }) : []);
+   const rollAction = carryOutAction([humanColor, "ROLL", null]);
+   const endTurnAction = carryOutAction([humanColor, "END_TURN", null]);
+   return (
+     <>
++      {gameState.current_playable_actions.some(a => a[1] === "END_TURN") &&
++        <OptionsButton menuListId="player-trades" icon={null} disabled={!offers.length}
++          items={offers}>Offer trade</OptionsButton>}
+       <OptionsButton
+         disabled={playableDevCardTypes.size === 0 || isPlayingDevCard}
+         menuListId="use-menu-list"
+diff --git a/ui/src/pages/HomePage.tsx b/ui/src/pages/HomePage.tsx
+index 7e3bd1b..cf3ced8 100644
+--- a/ui/src/pages/HomePage.tsx
++++ b/ui/src/pages/HomePage.tsx
+@@ -28,10 +28,10 @@ const PLAYER_COLORS = ["RED", "BLUE", "ORANGE", "WHITE"] as const;
+ export default function HomePage() {
+   const [loading, setLoading] = useState(false);
+   const [mapTemplate, setMapTemplate] = useState<MapTemplate>("BASE");
+-  const [vpsToWin, setVpsToWin] = useState(15);
+-  const [discardLimit, setDiscardLimit] = useState(9);
+-  const [friendlyRobber, setFriendlyRobber] = useState(true);
+-  const [players, setPlayers] = useState<PlayerKey[]>(["HUMAN", "CATANATRON"]);
++  const [vpsToWin, setVpsToWin] = useState(10);
++  const [discardLimit, setDiscardLimit] = useState(7);
++  const [friendlyRobber, setFriendlyRobber] = useState(false);
++  const [players, setPlayers] = useState<PlayerKey[]>(["HUMAN", "WINTER", "WINTER", "WINTER"]);
+   const [available, setAvailable] = useState<PlayerEntry[]>([]);
+   const navigate = useNavigate();
+ 
+@@ -99,7 +99,7 @@ export default function HomePage() {
+         <h1 className="logo">Catanatron</h1>
+         {!loading ? (
+           <div className="setup-card">
+-            <p className="setup-note">Open hands. Random discard choice.</p>
++            <p className="setup-note">Choose your seats and game rules.</p>
+ 
+             <div className="control-group">
+               <div className="control-header">
+diff --git a/ui/src/store.tsx b/ui/src/store.tsx
+index ffaa23f..430a7ea 100644
+--- a/ui/src/store.tsx
++++ b/ui/src/store.tsx
+@@ -25,7 +25,7 @@ type ReducerAction = {
+ 
+ const initialState: CatanState = {
+   gameState: null,
+-  perspective: null,
++  perspective: "RED",
+   // UI
+   isBuildingRoad: false,
+   isBuildingSettlement: false,
+diff --git a/ui/src/utils/api.types.ts b/ui/src/utils/api.types.ts
+index 6be1577..4f3c633 100644
+--- a/ui/src/utils/api.types.ts
++++ b/ui/src/utils/api.types.ts
+@@ -23,6 +23,7 @@ export type GameActionRecord =
+   | [PlayMonopolyAction, null]
+   | [PlayYearOfPlentyAction, null]
+   | [MaritimeTradeAction, null]
++  | [DomesticTrade, null]
+   | [EndTurnAction, null];
+ 
+ export type RollGameAction = [Color, "ROLL", null];
+@@ -51,7 +52,10 @@ export type MaritimeTradeAction = [
+ ];
+ export type EndTurnAction = [Color, "END_TURN", null];
+ 
++export type DomesticTrade = [Color, "OFFER_TRADE" | "ACCEPT_TRADE" | "REJECT_TRADE" | "CONFIRM_TRADE" | "CANCEL_TRADE", (number | Color)[] | null];
++
+ export type GameAction =
++  | DomesticTrade
+   | RollGameAction
+   | DiscardGameAction
+   | BuyDevelopmentCardAction
+diff --git a/ui/src/utils/promptUtils.ts b/ui/src/utils/promptUtils.ts
+index bb7bbd5..c03b824 100644
+--- a/ui/src/utils/promptUtils.ts
++++ b/ui/src/utils/promptUtils.ts
+@@ -84,6 +84,12 @@ export function humanizeActionRecord(
+       const label = humanizeTradeAction(action as MaritimeTradeAction);
+       return `${player} TRADED ${label}`;
+     }
++    case "OFFER_TRADE":
++    case "ACCEPT_TRADE":
++    case "REJECT_TRADE":
++    case "CONFIRM_TRADE":
++    case "CANCEL_TRADE":
++      return action[0] + " · " + action[1].replaceAll("_", " ");
+     case "END_TURN":
+       return `${player} ENDED TURN`;
+     default:

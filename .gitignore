@@ -1,0 +1,14 @@
+.upstream/
+.venv/
+venv/
+.env*
+*.pem
+*.key
+*credentials*.json
+*secret*.json
+__pycache__/
+*.py[cod]
+*.sqlite*
+node_modules/
+dist/
+.DS_Store
