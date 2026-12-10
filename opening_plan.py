@@ -54,6 +54,16 @@ class OpeningEconomy:
                 tile_supply[RESOURCES.index(tile.resource)] += 6 - abs(7 - tile.number)
         scarcity = np.clip((tile_supply.mean() + 2) / (tile_supply + 2), .7, 1.5)
         weights = np.array([1., .95, .95, 1.45, 1.72]) * (.8 + .2 * scarcity)
+        # Match the local-production component of the real return pick. Each
+        # row discounts resources the first settlement already produces.
+        local_weights = np.array([1.02, 1., .85, 1.35, 1.26]) * (
+            1 + .24 * (12 - tile_supply) / np.maximum(8, tile_supply))
+        new_numbers = ~numbers[:, None, :] & numbers[None, :, :]
+        self.local_return = (local_weights / (1 + 3.5 * rates)) @ rates.T
+        self.local_return += .09 * (new_numbers * pips).sum(axis=2) / 36
+        self.local_return += .013 * (rates[:, [0, 1, 3]] > 0).sum(axis=1)[None, :]
+        surplus = np.maximum(0, income - .08)
+        self.local_return += (surplus * (1 / exports - 1 / port_rates[:, None, :])).sum(axis=2)
         self.first = rates @ weights + .04 * (numbers * pips).sum(axis=-1) / 36
         self.pair = income @ weights + .055 * variety
 
@@ -118,21 +128,62 @@ class OpeningDraft:
         self.available = frozenset(board.board_buildable_ids)
         self.excludes = {n: frozenset(board.buildable_subgraph[n]) | {n} for n in self.available}
 
+    @cached_property
+    def scenarios(self):
+        # Infer each seat separately from its first public pick. Reconstruct the
+        # alternatives it actually had rather than judging it against taken sites.
+        order = self.snake[:len(self.snake)//2]
+        legal = set(self.board.map.land_nodes)
+        probabilities = {actor: np.array([.55, .25, .20]) for actor in order}
+        observed = set()
+        for node, (actor, _) in self.board.buildings.items():
+            if actor in observed:
+                break  # Only first picks reveal stand-alone preferences.
+            observed.add(actor)
+            scores = [first for first, _ in self.economy.styles]
+            regret = [max(first[n] for n in legal) - first[node] for first in scores]
+            weights = probabilities[actor] * np.exp(-np.array(regret) / .045)
+            probabilities[actor] = weights / weights.sum()
+            legal.difference_update({node, *self.board.buildable_subgraph[node]})
+        # Stratified deterministic samples. Different strides allow two rivals
+        # to value the same board differently within one simulated draft.
+        return [tuple(min(2, int(np.searchsorted(probabilities[actor].cumsum(),
+                           ((sample * (seat + 1) + 2 * seat) % 7 + .5) / 7)))
+                      for seat, actor in enumerate(order)) for sample in range(7)]
+
     def ranking(self, color, placed, style):
         first, pair = self.economy.styles[style]
-        return pair[placed[color]] if color in placed else first
+        if color not in placed:
+            return first
+        node = placed[color]
+        return self.economy.local_return[node] + .32 * pair[node]
 
-    def replies(self, start, remaining, placed, style, until_own=True):
+    def replies(self, start, remaining, placed, styles, until_own=True):
         for actor in self.snake[start:]:
             if until_own and actor == self.color:
                 break
             if not remaining:
                 break
-            scores = self.ranking(actor, placed, style)
+            scores = self.ranking(actor, placed, styles[self.snake.index(actor)])
             pick = max(remaining, key=lambda n: (scores[n], -n))
             placed[actor] = pick
             remaining = remaining - self.excludes[pick]
         return remaining
+
+    def return_options(self, node):
+        """Best surviving second settlement in each simulated intervening draft."""
+        seat = self.snake.index(self.color)
+        score = (self.economy.local_return[node] + .32 * (self.economy.pair[node]
+                 + .85 * self.economy.early_build_readiness(node, seat, len(self.snake)//2)))
+        options = []
+        for styles in self.scenarios:
+            available = self.replies(len(self.board.buildings) + 1,
+                                     self.available - self.excludes[node],
+                                     {**self.first, self.color: node}, styles)
+            if available:
+                pick = max(available, key=lambda n: (score[n], -n))
+                options.append((pick, score[pick]))
+        return options
 
     @cached_property
     def rival_expansions(self):
@@ -169,23 +220,17 @@ class OpeningDraft:
             return (self.economy.pair[first, node]
                     + .85 * self.economy.early_build_readiness(first, seat, len(self.snake) // 2)[node]
                     + .65 * self.expansion_denial(node))
-        potential = self.economy.pair[node] + .85 * self.economy.early_build_readiness(node, seat, len(self.snake) // 2)
-        values = []
-        for style in range(len(self.economy.styles)):
-            remaining = self.replies(len(self.board.buildings) + 1,
-                                     self.available - self.excludes[node],
-                                     {**self.first, self.color: node}, style)
-            if remaining:
-                values.append(max(potential[n] for n in remaining))
-        if not values:
+        options = self.return_options(node)
+        if not options:
             return self.economy.first[node]
-        # Credit stand-alone value because opponents may make different replies.
-        return .24 * self.economy.first[node] + sum(values) / len(values)
+        # Convert the real return-pick utility back to the first-pick scale.
+        return (.24 * self.economy.first[node]
+                + sum(value for _, value in options) / (.55 * len(options)))
 
     @cached_property
     def surviving_sites(self):
-        return [self.replies(len(self.board.buildings), self.available, self.first.copy(), style, False)
-                for style in range(len(self.economy.styles))]
+        return [self.replies(len(self.board.buildings), self.available, self.first.copy(), styles, False)
+                for styles in self.scenarios]
 
     def road_score(self, edge, land):
         # The opening road always touches a settlement. Its next road must

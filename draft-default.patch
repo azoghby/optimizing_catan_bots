@@ -1,0 +1,9 @@
+--- a/ui/src/pages/HomePage.tsx
++++ b/ui/src/pages/HomePage.tsx
+@@ -32,5 +32,5 @@
+   const [discardLimit, setDiscardLimit] = useState(7);
+   const [friendlyRobber, setFriendlyRobber] = useState(false);
+-  const [players, setPlayers] = useState<PlayerKey[]>(["HUMAN", "V_7", "V_7", "V_7"]);
++  const [players, setPlayers] = useState<PlayerKey[]>(["HUMAN", "V_9", "V_9", "V_9"]);
+   const [available, setAvailable] = useState<PlayerEntry[]>([]);
+   const navigate = useNavigate();

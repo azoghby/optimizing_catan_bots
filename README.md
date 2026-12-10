@@ -1,16 +1,16 @@
 # optimizing_catan_bots
 
-Run `./setup.sh` once online with Git, uv, Node and npm installed. Then run `./play.sh` and open http://127.0.0.1:5071. Leave the terminal running while playing. The default table seats you as Red with three v_7 bots, a base map, seven-card discard threshold and a ten-point target.
+Run `./setup.sh` once online with Git, uv, Node and npm installed. Then run `./play.sh` and open http://127.0.0.1:5071. Leave the terminal running while playing. The default table seats you as Red with three v_9 bots, a base map, seven-card discard threshold and a ten-point target.
 
 Click Start, then click an outlined intersection and an adjoining dashed road when your setup turn arrives. Use Offer trade after rolling to enter quantities for each resource you give and request. Each other seat can accept, decline, or send a counteroffer. Choose Counteroffer to edit the deal from your own perspective. The proposer can select an original acceptance, pick one of the revised deals, or cancel. Cards move only when the proposer confirms. The separate Trade menu handles banks and ports. Games are saved to games.sqlite. Bookmark the game URL to resume after restarting.
 
-Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_8 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
+Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_9 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
 
 Bot pace is saved in this browser. Slow waits three seconds before each bot action. Manual waits for Next bot move. The latest move appears beside the pace control, and a ring or outline marks the latest settlement, city, or road until the next action.
 
 ### Bot versions
 
-Choose a version independently for every bot seat at game creation. The browser defaults to v_7. Older implementations load from the local Git history, so use a full clone for offline access to the version menu. Existing saves with the old unversioned bot key resume with the current bot.
+Choose a version independently for every bot seat at game creation. The browser defaults to v_9. Older implementations load from the local Git history, so use a full clone for offline access to the version menu. Existing saves with the old unversioned bot key resume with the current bot.
 
 | Version | Strategy introduced |
 | --- | --- |
@@ -22,6 +22,7 @@ Choose a version independently for every bot seat at game creation. The browser 
 | v_6 | Snake-draft forecasts, resource-card memory, and same-turn build search |
 | v_7 | Trade sequencing, discard planning, and tactical card and build choices |
 | v_8 | City investment timing and last-pick expansion denial |
+| v_9 | First settlements selected for forecast return picks against individually modeled rivals |
 
 Git tags use the same names. The board-only presentation update between v_1 and v_2 used the v_1 strategy.
 
@@ -90,7 +91,7 @@ The offline web action API completed a 466-action, 66-turn game with three v_7 b
 
 ### v_7 held-out match results
 
-Against frozen v_6, v_7 won 598/1,200 games (49.8%, paired bootstrap 95% interval 47.4–52.2%). It won 71/300 with one seat, 307/600 with two seats and 220/300 with three seats. All games finished. The 284,524 measured decisions averaged 2.29 ms with p95 below 9.80 ms. With a separate population that always refuses domestic trades after the proposer builds a city or settlement, v_7 won 252/480 (52.5%, interval 48.8–56.2%). All games finished. Neither comparison establishes an overall strength gain. v_7 is the default for its verified tactical behavior. v_6 remains selectable for a faster opening forecast.
+Against frozen v_6, v_7 won 598/1,200 games (49.8%, paired bootstrap 95% interval 47.4–52.2%). It won 71/300 with one seat, 307/600 with two seats and 220/300 with three seats. All games finished. The 284,524 measured decisions averaged 2.29 ms with p95 below 9.80 ms. With a separate population that always refuses domestic trades after the proposer builds a city or settlement, v_7 won 252/480 (52.5%, interval 48.8–56.2%). All games finished. Neither comparison establishes an overall strength gain. v_7 became the default for its verified tactical behavior. v_6 remains selectable for a faster opening forecast.
 
 ### v_8 and DandyDrew’s game decisions
 
@@ -108,6 +109,23 @@ export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 
 Across 3,475 opportunities to buy a development card in 100 frozen-v_7 games, replaying each choice with the new purchase rule deferred 190 purchases and initiated 18 that v_7 passed up. The purchase change alone won 196/400 games in an initial comparison and 400/800 on separate boards. On another 200 drafts, the cutoff rule changed 23 final placements. These are measurements of when the decisions change. Strength is measured separately in complete games.
 
-The combined v_8 policy won 333/700 against v_7 (47.6%, paired bootstrap 95% interval 44.9–50.4%). One v_8 seat won 35/175, two won 169/350, and three won 129/175. All games finished. Decisions averaged 2.58 ms, with p95 under 10.45 ms. On 60 additional boards against Catanatron’s value-function opponent, v_8 won 109/120 and v_7 won 110/120. The browser keeps v_7 as the default. Choose v_8 to play the experimental policy. A separate offline web API game with three v_8 seats and a scripted v_7 human seat finished in 74 turns, including 28 completed domestic trades.
+The combined v_8 policy won 333/700 against v_7 (47.6%, paired bootstrap 95% interval 44.9–50.4%). One v_8 seat won 35/175, two won 169/350, and three won 129/175. All games finished. Decisions averaged 2.58 ms, with p95 under 10.45 ms. On 60 additional boards against Catanatron’s value-function opponent, v_8 won 109/120 and v_7 won 110/120. At the v_8 release, v_7 remained the default. A separate offline web API game with three v_8 seats and a scripted v_7 human seat finished in 74 turns, including 28 completed domestic trades.
 
 The cutoff check in `eval_last_pick.py` isolates the placement decision. On 400 boards, the rule changed the pick on 50. We played each alternative to completion with the same three continuation seeds per board and identical policies for subsequent moves. The last drafter won 34/150 with the cutoff and 27/150 with the original pick. Those 150 pairs share only 50 starting boards, so this small difference is exploratory.
+
+### v_9 opening pairs
+
+For every legal first pick, the bot plays through the intervening placements seven ways. Each rival has its own mix of preferences for production, ore and wheat, or balanced development. A visible first settlement changes that rival’s mix according to what else was available then. On the way back, simulated rivals value resources that complement their first settlement. Each pick removes that intersection and its neighbors. The acting bot scores the best remaining partner in each scenario and recalculates from the real board when its turn arrives.
+
+On board seed 3, the strongest stand-alone score was intersection 15 (wood 6, sheep 5, wood 9). The bot chose 23 (brick 9, ore 6, ore 2). Five scenarios predicted 21 on the return (wood 4, sheep 8, wheat 3), and the other two predicted different fallbacks. In four-seat v_9 self-play it actually took 21, covering all five resources.
+
+We recorded forecasts before observing the intervening moves on 200 frozen v_8 boards, using the same first settlement and opponent moves for both predictors. The fourth seat was excluded because it picks twice in succession. On the 600 remaining return picks, the most frequently predicted site matched the actual choice 376 times for v_9 and 214 for v_8. That forecast site was still legal 443 and 390 times respectively. The samples measure prediction against this bot population.
+
+```sh
+export PYTHONPATH="$PWD/.upstream/catanatron" PYTHONHASHSEED=0
+.venv/bin/python eval_return_draft.py --start 225000 --seeds 200
+.venv/bin/python eval_strategy.py --candidate v_9 --baseline v_8 --start 228000 --seeds 250
+.venv/bin/python eval_strategy.py --candidate v_9 --baseline v_7 --start 227000 --seeds 200
+```
+
+All 900 held-out games finished. v_9 won 251/500 against v_8 (50.2%, paired bootstrap 95% interval 46.4–54.2%) and 188/400 against v_7 (47.0%, interval 42.8–51.5%). The default selects the requested draft behavior. An overall win-rate gain remains unproven. On 20 fresh boards, median CPU time for the first pick was 61 ms for v_9 versus 46 ms for v_8. An offline web API game with one scripted human seat and three v_9 bots finished in 74 turns.

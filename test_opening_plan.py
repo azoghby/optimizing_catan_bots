@@ -17,13 +17,15 @@ class OpeningSearch(unittest.TestCase):
         self.seats = tuple(PublicSeat(c, 0, 0) for c in self.game.state.colors)
         self.draft = OpeningDraft(self.board, self.game.state.colors[0], self.seats)
 
-    def test_reliable_wheat_and_sheep_pair_beats_a_third_wheat_hex(self):
-        game = Game([SimplePlayer(c) for c in Color], seed=2)
+    def test_first_pick_values_the_likely_return_and_fallbacks(self):
+        game = Game([SimplePlayer(c) for c in Color], seed=3)
         seats = tuple(PublicSeat(c, 0, 0) for c in game.state.colors)
         land = LandPlan(seats[0].color, [0] * 5, game.state.board,
                         TradeTable(seats, seats[0].color, initial=True), Counter())
-        self.assertEqual(max(sorted(land.draft.available), key=land.site), 19)
-        self.assertEqual(max(sorted(land.draft.available), key=land.opening_site), 21)
+        self.assertEqual(max(sorted(land.draft.available), key=land.site), 15)
+        self.assertEqual(max(sorted(land.draft.available), key=land.opening_site), 23)
+        picks = Counter(n for n, _ in land.draft.return_options(23))
+        self.assertEqual(picks, {21: 5, 3: 1, 13: 1})
 
     def test_snake_replies_remove_an_attractive_return_pick(self):
         d = self.draft
@@ -31,7 +33,7 @@ class OpeningSearch(unittest.TestCase):
         scores = d.economy.pair[18]
         immediate = max(remaining, key=lambda n: scores[n])
         self.assertEqual(immediate, 8)
-        for style in range(len(d.economy.styles)):
+        for style in d.scenarios:
             after = d.replies(1, remaining, {d.color: 18}, style)
             self.assertNotIn(immediate, after)
             self.assertTrue(after < remaining)
@@ -69,4 +71,4 @@ class OpeningSearch(unittest.TestCase):
         d = OpeningDraft(self.board, color, self.seats)
         node = min(d.available)
         remaining = d.available - d.excludes[node]
-        self.assertEqual(d.replies(4, remaining, {**d.first, color:node}, 0), remaining)
+        self.assertEqual(d.replies(4, remaining, {**d.first, color:node}, d.scenarios[0]), remaining)
