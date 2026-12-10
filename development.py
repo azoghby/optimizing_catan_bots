@@ -1,0 +1,153 @@
+"""Decide when to buy development cards and when to spend each playable card."""
+from catanatron.models.enums import ActionType as T, RESOURCES
+
+from land_strategy import CITY, DEVELOPMENT, SETTLEMENT
+CARD_ACTIONS = {T.BUY_DEVELOPMENT_CARD, T.PLAY_KNIGHT_CARD, T.PLAY_ROAD_BUILDING,
+                T.PLAY_YEAR_OF_PLENTY, T.PLAY_MONOPOLY}
+
+
+def deficit(hand, cost):
+    return sum(max(0, n - h) for n, h in zip(cost, hand))
+
+
+def development_scores(color, hand, board, actions, table, production, goals,
+                       road_value, road_distance):
+    """Compare only legal cards. A negative score means keep the card or its purchase cost."""
+    cards = [a for a in actions if a.action_type in CARD_ACTIONS]
+    if not cards:
+        return {}
+
+    own = next((s for s in table.seats if s.color == color), None)
+    others = [s for s in table.seats if s.color != color]
+    remaining = table.target_points - table.own_points
+    before_roll = any(a.action_type == T.ROLL for a in actions)
+    holder = next((s for s in table.seats if s.has_army), None)
+    owns_army = holder is not None and holder.color == color
+    army_gap = max(3, holder.knights + 1 if holder else 3) - (own.knights if own else 0)
+    build_costs = {tuple(cost) for cost, _ in goals if tuple(cost) in (CITY, SETTLEMENT)}
+    initial_gaps = {tuple(cost): deficit(hand, cost) for cost, _ in goals}
+    rates = tuple(production[r] for r in RESOURCES)
+
+    def windfall(after):
+        # A card matters most when it converts into a legal point this turn.
+        # Check every feasible goal because the best build can change after a draw.
+        best = 0.
+        for cost, gap in initial_gaps.items():
+            if gap == 0 or deficit(after, cost) > 0:
+                continue
+            if cost in build_costs:
+                value = 100 if remaining <= 1 else 9 if cost == CITY else 8
+            elif cost == DEVELOPMENT:
+                value = 2.
+            else:
+                value = 4.
+            best = max(best, value)
+        return best
+
+    def buying():
+        after = tuple(h - n for h, n in zip(hand, DEVELOPMENT))
+        score = 5. + min(3, max(0, sum(hand) - 7))
+        if remaining <= 1:
+            score += 6  # Every unrevealed VP is a possible immediate win.
+        if not owns_army and army_gap <= 2 and table.own_knights_in_hand < army_gap:
+            score += 2.
+        for cost in build_costs:
+            missing = initial_gaps[cost]
+            if missing <= 1 and deficit(after, cost) > missing:
+                # Hold a nearly complete build when the last card has a
+                # credible source. Remote ore with no income can take ages.
+                income = max((r for h, n, r in zip(hand, cost, rates) if h < n), default=1.)
+                if income >= .075:
+                    score -= 8.
+                    break
+        return score
+
+    def knight():
+        if army_gap == 1 and not owns_army:
+            return 105 if remaining <= 2 else 19
+        tile = board.map.land_tiles[board.robber_coordinate]
+        block = sum(2 if kind == "CITY" else 1 for node in tile.nodes.values()
+                    for owner, kind in [board.buildings.get(node, (None, None))]
+                    if owner == color)
+        pips = 6 - abs(7 - tile.number) if tile.number else 0
+        if block and pips >= 2:
+            return 10 + min(5, block * pips * .5)
+        # With several knights, spending one now starts the one-per-turn clock.
+        # With one available knight, keep it for defense if the army is secured.
+        if before_roll:
+            return 0.
+        threat = max((table.threat(s.color) for s in others if s.hand_size), default=0)
+        steal = any(s.hand_size for s in others)
+        return ((4 if not owns_army and army_gap <= 3 else -3)
+                + 2 * steal + 3 * (table.own_knights_in_hand > 1)
+                + 3 * (threat >= table.target_points - 2))
+
+    def roads():
+        edges = board.buildable_edges(color)
+        if any(road_distance(edge) is not None for edge in edges):
+            return 105 if remaining <= 2 else 18
+        if before_roll:
+            return 0.
+        expansion = max((road_value(edge) for edge in edges), default=0.)
+        if expansion <= 0:
+            return -1.
+        return 6 + min(5., 10 * expansion) + 3 * (deficit(hand, SETTLEMENT) <= 1)
+
+    monopoly_available = any(a.action_type == T.PLAY_MONOPOLY for a in cards)
+    ports = board.get_player_port_resources(color) if monopoly_available else set()
+
+    def monopoly_trade_payoff(after, resource_index):
+        # A known haul can fund immediate port conversions. Reserve cards
+        # needed for the build itself before counting the tradeable surplus.
+        resource = RESOURCES[resource_index]
+        rate = 2 if resource in ports else 3 if None in ports else 4
+        best = 0.
+        for cost in build_costs:
+            gap = deficit(after, cost)
+            if gap == 0:
+                continue
+            needed = [max(0, n - h) for n, h in zip(cost, after)]
+            if table.bank and any(n > b for n, b in zip(needed, table.bank)):
+                continue
+            if hand[resource_index] - cost[resource_index] >= rate * gap:
+                continue
+            if after[resource_index] - cost[resource_index] >= rate * gap:
+                best = max(best, 95 if remaining <= 1 else 6)
+        return best
+
+    scores = {}
+    for action in cards:
+        t = action.action_type
+        if t == T.BUY_DEVELOPMENT_CARD:
+            score = buying()
+        elif t == T.PLAY_KNIGHT_CARD:
+            score = knight()
+        elif t == T.PLAY_ROAD_BUILDING:
+            score = roads()
+        elif before_roll:
+            # The roll supplies information for free and a seven could
+            # otherwise discard part of the windfall.
+            score = -1.
+        elif t == T.PLAY_MONOPOLY:
+            i = RESOURCES.index(action.value)
+            # Estimate the haul from observed gains, spending, and public hand
+            # sizes. The browser does not display exact per-resource bank counts.
+            take = sum(s.holdings[i] for s in others if s.holdings)
+            after = list(hand)
+            after[i] += int(take)
+            score = -1.
+            if take:
+                payoff = max(windfall(after), monopoly_trade_payoff(after, i))
+                score = (2.3 * min(8, take) - 7.6 + payoff
+                         + min(take, 3) / (2 + 9 * rates[i] + hand[i]))
+        else:
+            after = list(hand)
+            for resource in action.value:
+                after[RESOURCES.index(resource)] += 1
+            payoff = windfall(after)
+            scarcity = sum(1 / (.5 + 3 * rates[i] + hand[i])
+                           for i, resource in enumerate(RESOURCES)
+                           for _ in range(after[i] - hand[i]))
+            score = payoff + .25 * scarcity if payoff else -1.
+        scores[action] = score
+    return scores

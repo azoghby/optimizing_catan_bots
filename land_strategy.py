@@ -1,0 +1,223 @@
+"""Value Catan building sites, expansion paths and the next affordable build."""
+from functools import cached_property, lru_cache
+
+from catanatron.models.enums import ActionType as T, RESOURCES
+
+CITY = (0, 0, 0, 2, 3)
+SETTLEMENT = (1, 1, 1, 1, 0)
+DEVELOPMENT = (0, 0, 1, 1, 1)
+ROAD_SETTLEMENT = (2, 2, 1, 1, 0)
+ROAD = (1, 1, 0, 0, 0)
+
+
+@lru_cache(maxsize=32)
+def terrain_weights(game_map):
+    pips = dict.fromkeys(RESOURCES, 0)
+    for tile in game_map.land_tiles.values():
+        if tile.resource:
+            pips[tile.resource] += 6 - abs(7 - tile.number)
+    # A bottleneck on this island makes a reliable source more valuable.
+    return {r: weight * (1 + .24 * (12 - pips[r]) / max(8, pips[r]))
+            for r, weight in zip(RESOURCES, (1.02, 1., .85, 1.35, 1.26))}
+
+
+class LandPlan:
+    def __init__(self, color, hand, board, table, production):
+        self.color = color
+        self.hand = hand
+        self.board = board
+        self.table = table
+        self.production = production
+        self.own = {n: kind for n, (c, kind) in board.buildings.items() if c == color}
+        self.settlements = sum(b == "SETTLEMENT" for b in self.own.values())
+        self.cities = len(self.own) - self.settlements
+        self.ports = board.get_player_port_resources(color)
+        self.sites = board.buildable_node_ids(color)
+        self._site_values = {}
+        self._road_awards = {}
+        self.initial = getattr(table, "initial", False)
+
+    @cached_property
+    def network(self):
+        return set(self.own).union(*self.board.find_connected_components(self.color))
+
+    @cached_property
+    def rival_sites(self):
+        return {n for s in self.table.seats if s.color != self.color
+                for n in self.board.buildable_node_ids(s.color)}
+
+    @cached_property
+    def dice(self):
+        return {t.number for n in self.own for t in self.board.map.adjacent_tiles[n] if t.resource}
+
+    def port_gain(self, node):
+        rates = self.board.map.node_production[node]
+        for resource, nodes in self.board.map.port_nodes.items():
+            if node not in nodes or resource in self.ports:
+                continue
+            # Discount the first copy: it is more likely to go into a build.
+            surplus = {r: max(0., self.production[r] + rates[r] - .08) for r in RESOURCES}
+            if resource:
+                old_rate = 3 if None in self.ports else 4
+                return surplus[resource] * (1 / 2 - 1 / old_rate)
+            return sum(n / 12 for r, n in surplus.items() if r not in self.ports)
+        return 0.
+
+    def site(self, node):
+        if node not in self._site_values:
+            rates = self.board.map.node_production[node]
+            weights = terrain_weights(self.board.map)
+            value = sum(weights[r] * p / (1 + 3.5 * self.production[r]) for r, p in rates.items())
+            numbers = {t.number for t in self.board.map.adjacent_tiles[node] if t.resource}
+            value += .09 * sum(6 - abs(7 - n) for n in numbers - self.dice) / 36
+            self._site_values[node] = value + self.port_gain(node)
+        return self._site_values[node]
+
+    def opening_site(self, node):
+        value = self.site(node)
+        if self.own:
+            # The second settlement pays out each adjacent resource immediately.
+            adjacent = {t.resource for t in self.board.map.adjacent_tiles[node]}
+            return value + .013 * len(adjacent.intersection(("WOOD", "BRICK", "WHEAT")))
+        others_before_next = 2 * (len(self.table.seats) - 1 - len(self.board.buildings))
+        # A late first picker can plan around a complementary second site.
+        # Earlier seats need several alternatives to survive the snake order.
+        rates = self.board.map.node_production[node]
+        excluded = set(self.board.buildable_subgraph[node]) | {node}
+        available = sorted((self.site(n) - .45 * sum(min(p, rates[r]) for r, p in
+                            self.board.map.node_production[n].items())
+                            for n in self.board.board_buildable_ids - excluded), reverse=True)
+        if available:
+            value += .28 * available[min(len(available) - 1, max(0, others_before_next))]
+        return value
+
+    def contested(self, node):
+        # Settling on either the target or a neighboring intersection can cut it off.
+        return node in self.rival_sites or any(n in self.rival_sites
+                                              for n in self.board.buildable_subgraph[node])
+
+    def road_value(self, edge):
+        best = 0.
+        for end in set(edge) - self.network - self.board.buildings.keys():
+            if end in self.board.board_buildable_ids:
+                best = max(best, self.site(end) * (.78 if self.contested(end) else 1))
+            for nxt in self.board.buildable_subgraph[end]:
+                if (nxt in self.network or nxt not in self.board.board_buildable_ids
+                        or self.board.get_edge_color((end, nxt)) is not None):
+                    continue
+                survival = .56
+                if self.contested(nxt):
+                    survival *= .55
+                if self.initial:
+                    # More settlement placements remain after an early first road.
+                    remaining = 2 * len(self.table.seats) - len(self.board.buildings)
+                    survival /= 1 + remaining * self.site(nxt) * .13
+                best = max(best, survival * self.site(nxt))
+        return best
+
+    @cached_property
+    def roads_used(self):
+        return sum(c == self.color for c in self.board.roads.values()) // 2
+
+    @cached_property
+    def race(self):
+        points = max([self.table.own_points] +
+                     [s.points for s in self.table.seats if s.color != self.color])
+        return points >= self.table.target_points - 3
+
+    def road_distance(self, edge):
+        """How many further roads to capture the award: zero, one, or unknown."""
+        board = self.board
+        target = max(5, board.road_length + 1)
+        current = board.road_lengths.get(self.color, 0)
+        if (board.road_color == self.color or self.roads_used + 2 < target
+                or (current + 2 < target and not all(n in self.network for n in edge))):
+            return None
+        if edge not in self._road_awards:
+            trial = board.copy()
+            trial.build_road(self.color, edge)
+            distance = None
+            if trial.road_color == self.color:
+                distance = 0
+            elif (self.roads_used < 14 and trial.road_lengths[self.color] == target - 1
+                  and trial.road_lengths[self.color] > current):
+                for following in trial.buildable_edges(self.color):
+                    attempt = trial.copy()
+                    attempt.build_road(self.color, following)
+                    if attempt.road_color == self.color:
+                        distance = 1
+                        break
+            self._road_awards[edge] = distance
+        return self._road_awards[edge]
+
+    def road_award(self, edge):
+        return 2 if self.road_distance(edge) == 0 else 0
+
+    def expansion_cost(self):
+        """Only include settlement paths that connect to an open intersection."""
+        if self.roads_used >= 15:
+            return None
+        reachable_in_two = False
+        for edge in self.board.buildable_edges(self.color):
+            for end in set(edge) - self.network - self.board.buildings.keys():
+                if end in self.board.board_buildable_ids:
+                    return ROAD_SETTLEMENT
+                if not reachable_in_two and self.roads_used < 14:
+                    reachable_in_two = any(
+                        n in self.board.board_buildable_ids and n not in self.network
+                        and self.board.get_edge_color((end, n)) is None
+                        for n in self.board.buildable_subgraph[end])
+        return (3, 3, 1, 1, 0) if reachable_in_two else None
+
+    @cached_property
+    def goals(self):
+        options = [(DEVELOPMENT, 1.)]
+        if self.settlements and self.cities < 4:
+            site_yield = max(sum(self.board.map.node_production[n].values()) for n, b in self.own.items() if b == "SETTLEMENT")
+            options.append((CITY, 2.25 + (.25 if self.race else .8 * site_yield)))
+        if self.settlements < 5:
+            if self.sites:
+                urgency = .22 if any(self.contested(n) for n in self.sites) else 0
+                options.append((SETTLEMENT, 2.1 + urgency))
+            else:
+                cost = self.expansion_cost()
+                if cost:
+                    options.append((cost, 1.65 if self.race else 1.8))
+        return options
+
+    @cached_property
+    def goal(self):
+        def turns_per_benefit(option):
+            cost, benefit = option
+            # Multiple missing resources accumulate in parallel.
+            waits = [max(0, n-h) / (.09 + self.production[r])
+                     for n, h, r in zip(cost, self.hand, RESOURCES)]
+            return (.8 + max(waits) + .35 * sum(waits)) / benefit
+        return min(self.goals, key=turns_per_benefit)[0]
+
+    def score(self, action, free_road=False):
+        kind, node = action.action_type, action.value
+        if kind == T.BUILD_ROAD:
+            value = self.road_value(node)
+            if self.initial:
+                return value
+            distance = self.road_distance(node)
+            if distance == 0:
+                award = 2
+                return 100 if self.table.own_points + award >= self.table.target_points else 26
+            if distance == 1 and (free_road or self.race or self.hand[0] >= 2 and self.hand[1] >= 2):
+                return 10 + value
+            if not value or self.sites or self.settlements == 5:
+                return -1 + value
+            if self.goal == CITY and sum(self.hand) <= 7:
+                return -.5 + value
+            return 3 + value
+        if self.initial:
+            return self.opening_site(node)
+        win = self.table.own_points + 1 >= self.table.target_points
+        if kind == T.BUILD_CITY:
+            # Upgrading an existing settlement doesn't acquire its port again.
+            base = 21 + 5 * (self.site(node) - self.port_gain(node))
+        else:
+            base = 20.5 + 5 * self.site(node) + 1.75 * self.contested(node)
+        return base + (100 if win else 0)

@@ -18,6 +18,17 @@ class PublicSeat:
     points: int
     hand_size: int
     recent_cards: tuple = ()
+    holdings: tuple = ()
+    knights: int = 0
+    road_length: int = 0
+    has_army: bool = False
+    has_road: bool = False
+    dev_count: int = 0
+    race_bonus: float = 0.
+
+    @property
+    def threat(self):
+        return self.points + self.race_bonus
 
 
 @dataclass(frozen=True)
@@ -28,6 +39,11 @@ class TradeTable:
     own_points: int = 0
     target_points: int = 10
     bank: tuple = ()
+    own_knights_in_hand: int = 0
+    initial: bool = False
+
+    def threat(self, color):
+        return next((seat.threat for seat in self.seats if seat.color == color), 0.)
 
     def points(self, color):
         return next((seat.points for seat in self.seats if seat.color == color), 0)
@@ -56,6 +72,16 @@ def hand_evaluator(production, goals, ports):
     return value
 
 
+def expected_hand(observed, size, production_prior):
+    """Reserve probability mass for unobserved cards and interrupted payouts."""
+    observed = observed or (0,) * 5
+    confidence = .9 * min(1., size / max(sum(observed), 1))
+    unseen = size - confidence * sum(observed)
+    total_rate = sum(production_prior)
+    return tuple(confidence * n + unseen * r / total_rate
+                 for n, r in zip(observed, production_prior))
+
+
 def _partner_estimates(board, own_color, table):
     # Expected holdings are estimates from visible buildings, never card identities.
     rates = {s.color: [.04] * 5 for s in table.seats if s.color != own_color}
@@ -71,12 +97,7 @@ def _partner_estimates(board, own_color, table):
         rate = rates[seat.color]
         # Neutral prior for unknown cards. Public pickups and spending give a
         # much stronger signal than terrain alone in the turns after a roll.
-        observed = seat.recent_cards or (0,) * 5
-        known = sum(observed)
-        confidence = min(.9, seat.hand_size / max(known, 1))
-        unseen = seat.hand_size - confidence * known
-        holdings = [confidence * n + unseen * r / sum(rate)
-                    for n, r in zip(observed, rate)]
+        holdings = seat.holdings or expected_hand(seat.recent_cards, seat.hand_size, rate)
         prices = [demand / (.35 + r + .45 * h) for demand,r,h in zip(BASE_DEMAND,rate,holdings)]
         # Estimate reservation prices with a possible build in mind. Use the
         # fractional public estimate directly and soften the effect because an
@@ -123,14 +144,14 @@ def propose(hand, value, board, color, table, alternative_gain, winning_costs=()
             wins_now = any(all(n >= needed for n, needed in zip(after, cost)) for cost in winning_costs)
             likelihood = 0.
             for seat, holdings, intake, payout in partners:
-                if (seat.points >= table.target_points - 1 and not wins_now) or seat.hand_size < len(want):
+                if (seat.threat >= table.target_points - 1 and not wins_now) or seat.hand_size < len(want):
                     continue
                 # A hard-to-source requested bundle, or a deal lopsided in our
                 # favor, is unlikely to clear. Prefer an attainable next build.
                 supply = min(1., *(holdings[i] / want.count(i) for i in want))
                 balance = sum(intake[i] for i in give) / sum(payout[i] for i in want)
                 willingness = min(1., max(0., (balance - .5) / .8))
-                race = .65 if seat.points >= table.target_points - 2 and not wins_now else 1.
+                race = .65 if seat.threat >= table.target_points - 2 and not wins_now else 1.
                 likelihood = max(likelihood, supply * willingness * race)
             score = (gain - alternative_gain) * likelihood / (1 + .24 * (len(want) - 1))
             if likelihood >= .55 and score > best_score:
@@ -164,7 +185,7 @@ def counteroffer(original, hand, response_gain, board, color, table):
     if not proposer:
         return None
     seat, holdings, intake, payout = proposer
-    if seat.points >= table.target_points - 1:
+    if seat.threat >= table.target_points - 1:
         return None
 
     # Their initial offer is direct evidence: they hold the offered cards and

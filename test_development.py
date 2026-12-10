@@ -1,0 +1,101 @@
+"""Paired card-timing positions; inputs contain only information visible to this seat."""
+from types import SimpleNamespace
+import unittest
+
+from catanatron import Color
+from catanatron.models.enums import Action, ActionType as T, RESOURCES
+from development import CITY, DEVELOPMENT, SETTLEMENT, development_scores
+
+
+class DevelopmentTiming(unittest.TestCase):
+    def setUp(self):
+        self.color, opponent = tuple(Color)[:2]
+        own = SimpleNamespace(color=self.color, knights=0, has_army=False, hand_size=5)
+        rival = SimpleNamespace(color=opponent, knights=0, has_army=False, hand_size=6, holdings=(0,)*5)
+        self.table = SimpleNamespace(target_points=10, own_points=4, own_knights_in_hand=1,
+                                     seats=[own, rival], bank=[19]*5, threat=lambda _: 4.)
+        self.hand = [0, 0, 0, 2, 1]
+        tile = SimpleNamespace(number=8, nodes={0: 0})
+        self.board = SimpleNamespace(buildable_edges=lambda c: [(1, 2)],
+                                     get_player_port_resources=lambda c: set(),
+                                     robber_coordinate=0, buildings={},
+                                     map=SimpleNamespace(land_tiles={0: tile}))
+        self.goals = [(CITY, 2.4), (DEVELOPMENT, 1.), (SETTLEMENT, 2.)]
+        self.rates = dict.fromkeys(RESOURCES, .1)
+
+    def score(self, kind, value=None, *, before_roll=False, road=0., distance=None):
+        action = Action(self.color, kind, value)
+        actions = [action, Action(self.color, T.ROLL if before_roll else T.END_TURN, None)]
+        return development_scores(self.color, self.hand, self.board, actions,
+                                  self.table, self.rates, self.goals,
+                                  lambda _: road, lambda _: distance)[action]
+
+    def test_monopoly_before_and_after_opponents_spend(self):
+        self.table.seats[1].holdings = (1, 0, 1, 0, 4)  # Ore from public rolls.
+        self.assertGreater(self.score(T.PLAY_MONOPOLY, "ORE"), 7)
+        self.table.seats[1].holdings = (1, 0, 1, 0, 1)  # Rival spent three ore on a city.
+        self.assertLess(self.score(T.PLAY_MONOPOLY, "ORE"), 0)
+
+    def test_monopoly_can_fund_winning_port_trade(self):
+        self.hand = [0, 0, 0, 2, 2]
+        self.table.own_points = 9
+        self.table.seats[1].holdings = (2, 1, 0, 1, 0)
+        self.assertLess(self.score(T.PLAY_MONOPOLY, "WOOD"), 0)
+        self.board.get_player_port_resources = lambda _: {"WOOD"}
+        self.assertGreater(self.score(T.PLAY_MONOPOLY, "WOOD"), 90)
+
+    def test_plenty_fills_city_and_waits_for_dice(self):
+        self.assertGreater(self.score(T.PLAY_YEAR_OF_PLENTY, ("ORE", "ORE")), 7)
+        self.assertLess(self.score(T.PLAY_YEAR_OF_PLENTY, ("ORE", "WOOD")), 0)
+        self.assertLess(self.score(T.PLAY_YEAR_OF_PLENTY, ("ORE", "ORE"), before_roll=True), 7)
+
+    def test_roll_before_knight_unless_blocked(self):
+        self.assertLess(self.score(T.PLAY_KNIGHT_CARD, before_roll=True), 7)
+        self.board.buildings[0] = (self.color, "CITY")
+        self.assertGreater(self.score(T.PLAY_KNIGHT_CARD, before_roll=True), 7)
+
+    def test_army_uses_own_hidden_points_for_win(self):
+        self.table.seats[0].knights = 2
+        self.table.own_points = 8
+        self.assertGreaterEqual(self.score(T.PLAY_KNIGHT_CARD, before_roll=True), 100)
+        self.table.seats[1].has_army = True
+        self.table.seats[1].knights = 3
+        self.assertLess(self.score(T.PLAY_KNIGHT_CARD, before_roll=True), 7)
+
+    def test_road_building_waits_for_expansion_or_award(self):
+        self.assertLess(self.score(T.PLAY_ROAD_BUILDING), 0)
+        self.assertGreater(self.score(T.PLAY_ROAD_BUILDING, road=.3), 7)
+        self.table.own_points = 8
+        self.assertGreaterEqual(self.score(T.PLAY_ROAD_BUILDING, distance=1), 100)
+
+    def test_dev_purchase_preserves_close_city(self):
+        self.hand = [0, 0, 1, 2, 2]
+        self.assertLess(self.score(T.BUY_DEVELOPMENT_CARD), 0)
+        self.rates["ORE"] = 0.  # Saving for ore without a source can stall development.
+        self.assertGreater(self.score(T.BUY_DEVELOPMENT_CARD), 0)
+
+
+class DevelopmentEndgame(unittest.TestCase):
+    def test_plenty_supplies_final_city_in_engine(self):
+        from catanatron.state_functions import player_key
+        from test_trades import opening, set_hand, decide
+
+        game = opening()
+        color = game.state.current_color()
+        key = player_key(game.state, color)
+        for field, value in (("VICTORY_POINTS", 8), ("ACTUAL_VICTORY_POINTS", 9),
+                             ("VICTORY_POINT_IN_HAND", 1), ("YEAR_OF_PLENTY_IN_HAND", 1),
+                             ("YEAR_OF_PLENTY_OWNED_AT_START", True)):
+            game.state.player_state[f"{key}_{field}"] = value
+        set_hand(game, color, (0, 0, 0, 2, 1))
+        plenty = decide(game)
+        self.assertEqual((plenty.action_type, plenty.value), (T.PLAY_YEAR_OF_PLENTY, ("ORE", "ORE")))
+        game.execute(plenty)
+        city = decide(game)
+        self.assertEqual(city.action_type, T.BUILD_CITY)
+        game.execute(city)
+        self.assertEqual(game.winning_color(), color)
+
+
+if __name__ == "__main__":
+    unittest.main()
