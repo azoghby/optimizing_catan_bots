@@ -63,9 +63,28 @@ def development_scores(color, hand, board, actions, table, production, goals,
         # This credits clustered payouts and surplus that a port can convert.
         if build_costs and sum(hand) <= 9 and len(table.seats) >= 2:
             forecast = RoundForecast(board, color, len(table.seats))
-            loss = max(forecast.chance(hand, cost) - forecast.chance(after, cost)
-                       for cost in build_costs)
-            return score - (14 if remaining <= 1 else 12) * loss
+            # A city doubles one particular settlement. Early in a slow race,
+            # price the cards that upgrade can produce over the next six rounds.
+            # Discount the occupied hex since the robber may move again.
+            city_income = 0.
+            if CITY in build_costs and remaining > 2:
+                blocked = board.map.land_tiles[board.robber_coordinate]
+                for node, (owner, kind) in board.buildings.items():
+                    if owner == color and kind == "SETTLEMENT":
+                        income = sum((6 - abs(7 - t.number)) / 36
+                                     * (.5 if t is blocked else 1.)
+                                     for t in board.map.adjacent_tiles[node] if t.resource)
+                        city_income = max(city_income, income)
+            leader = max((table.threat(s.color) for s in others), default=0)
+            horizon = min(6, remaining, max(1, table.target_points - leader)) * len(table.seats)
+            losses = []
+            for cost in build_costs:
+                delay = forecast.chance(hand, cost) - forecast.chance(after, cost)
+                weight = 14 if remaining <= 1 else 12
+                if cost == CITY and remaining > 2:
+                    weight = 8 + 2 * horizon * city_income
+                losses.append(weight * delay)
+            return score - max(losses)
         for cost in build_costs:
             missing = initial_gaps[cost]
             if missing <= 1 and deficit(after, cost) > missing:

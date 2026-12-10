@@ -105,6 +105,20 @@ class DevelopmentTiming(unittest.TestCase):
         self.table.own_points = 8
         self.assertGreaterEqual(self.score(T.PLAY_ROAD_BUILDING, distance=1), 100)
 
+    def test_city_site_and_race_pace_change_development_purchase(self):
+        self.hand = [0, 0, 1, 2, 2]
+        self.table.seats.extend(SimpleNamespace(color=c, knights=0, has_army=False)
+                                for c in tuple(Color)[2:])
+        self.board.buildings[0] = (self.color, "SETTLEMENT")
+        site = [SimpleNamespace(number=4, resource="ORE")]
+        self.board.map.adjacent_tiles = {0: site}
+        self.assertGreater(self.score(T.BUY_DEVELOPMENT_CARD), 0)
+        site.extend((SimpleNamespace(number=8, resource="WOOD"),
+                     SimpleNamespace(number=9, resource="BRICK")))
+        self.assertLess(self.score(T.BUY_DEVELOPMENT_CARD), 0)
+        self.table.threat = lambda _: 9
+        self.assertGreater(self.score(T.BUY_DEVELOPMENT_CARD), 0)
+
     def test_dev_purchase_preserves_close_city(self):
         self.hand = [0, 0, 1, 2, 2]
         self.board.buildings[0] = (self.color, "SETTLEMENT")

@@ -134,11 +134,41 @@ class OpeningDraft:
             remaining = remaining - self.excludes[pick]
         return remaining
 
+    @cached_property
+    def rival_expansions(self):
+        """Third settlements reachable now or after one public road."""
+        routes = []
+        for rival in self.first:
+            if rival == self.color:
+                continue
+            values = {}
+            for edge in self.board.buildable_edges(rival):
+                for end in self.available.intersection(edge):
+                    values[end] = .7 * self.economy.first[end]
+            for site in self.board.buildable_node_ids(rival):
+                values[site] = self.economy.first[site]
+            routes.append(values)
+        return routes
+
+    def expansion_denial(self, node):
+        # At the last pick the rivals' starting roads are already on the board.
+        # Credit a cutoff only to the extent it beats their best surviving site.
+        if len(self.board.buildings) + 1 != len(self.snake):
+            return 0.
+        loss = 0.
+        for values in self.rival_expansions:
+            best = max(values.values(), default=0.)
+            fallback = max((v for n, v in values.items() if n not in self.excludes[node]), default=0.)
+            loss = max(loss, best - fallback)
+        return loss
+
     def site_score(self, node):
         seat = self.snake.index(self.color)
         if self.color in self.first:
             first = self.first[self.color]
-            return self.economy.pair[first, node] + .85 * self.economy.early_build_readiness(first, seat, len(self.snake) // 2)[node]
+            return (self.economy.pair[first, node]
+                    + .85 * self.economy.early_build_readiness(first, seat, len(self.snake) // 2)[node]
+                    + .65 * self.expansion_denial(node))
         potential = self.economy.pair[node] + .85 * self.economy.early_build_readiness(node, seat, len(self.snake) // 2)
         values = []
         for style in range(len(self.economy.styles)):

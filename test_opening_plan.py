@@ -50,6 +50,18 @@ class OpeningSearch(unittest.TestCase):
         self.assertGreater(fourth[8], first[8])
         self.assertTrue((fourth >= first - 1e-12).all())
 
+    def test_last_pick_changes_when_rival_points_its_road_elsewhere(self):
+        from player import BotPlayer
+        for rival_road, expected in (((10, 11), 29), ((11, 12), 20)):
+            with self.subTest(rival_road=rival_road):
+                game = Game([BotPlayer(c) for c in Color], seed=5)
+                setup = (8, (8, 9), 18, (16, 18), 21, (16, 21), 5, (0, 5),
+                         23, (22, 23), 11, rival_road, 2, (1, 2))
+                for target in setup:
+                    game.execute(next(a for a in game.playable_actions if a.value == target))
+                choice = game.state.current_player().decide(game, game.playable_actions)
+                self.assertEqual(choice.value, expected)
+
     def test_swing_seat_has_no_intervening_rivals(self):
         for _ in range(6):
             self.game.execute(self.game.playable_actions[0])

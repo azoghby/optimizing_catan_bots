@@ -104,7 +104,7 @@ def public_pickups(board, colors, recent_actions, from_setup=False):
 
 
 class BotPlayer(Player):
-    LABEL = "v_7"
+    LABEL = "v_8"
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
