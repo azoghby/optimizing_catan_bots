@@ -1,6 +1,10 @@
 """Decide when to buy development cards and when to spend each playable card."""
+from collections import Counter
+from math import comb
+
 from catanatron.models.enums import ActionType as T, RESOURCES
 
+from production_forecast import RoundForecast
 from land_strategy import CITY, DEVELOPMENT, SETTLEMENT
 CARD_ACTIONS = {T.BUY_DEVELOPMENT_CARD, T.PLAY_KNIGHT_CARD, T.PLAY_ROAD_BUILDING,
                 T.PLAY_YEAR_OF_PLENTY, T.PLAY_MONOPOLY}
@@ -47,10 +51,21 @@ def development_scores(color, hand, board, actions, table, production, goals,
     def buying():
         after = tuple(h - n for h, n in zip(hand, DEVELOPMENT))
         score = 5. + min(3, max(0, sum(hand) - 7))
+        unseen = getattr(table, "unseen_development", ()) or (14, 5, 2, 2, 2)
+        count = max(1, sum(unseen))
         if remaining <= 1:
-            score += 6  # Every unrevealed VP is a possible immediate win.
+            score += 30 * unseen[1] / count
+        if not owns_army and army_gap == 1 and not table.own_knights_in_hand:
+            score += 4 * unseen[0] / count
         if not owns_army and army_gap <= 2 and table.own_knights_in_hand < army_gap:
             score += 2.
+        # Compare the identical dice futures with and without the purchase.
+        # This credits clustered payouts and surplus that a port can convert.
+        if build_costs and sum(hand) <= 9 and len(table.seats) >= 2:
+            forecast = RoundForecast(board, color, len(table.seats))
+            loss = max(forecast.chance(hand, cost) - forecast.chance(after, cost)
+                       for cost in build_costs)
+            return score - (14 if remaining <= 1 else 12) * loss
         for cost in build_costs:
             missing = initial_gaps[cost]
             if missing <= 1 and deficit(after, cost) > missing:
@@ -65,6 +80,18 @@ def development_scores(color, hand, board, actions, table, production, goals,
     def knight():
         if army_gap == 1 and not owns_army:
             return 105 if remaining <= 2 else 19
+        if owns_army:
+            # A tie leaves the award with its holder. The rival can overtake
+            # on its very next turn only with a ready knight and a tied count.
+            unseen = getattr(table, "unseen_development", ()) or (14, 5, 2, 2, 2)
+            total = sum(unseen)
+            for rival in others:
+                draws = min(total, getattr(rival, "dev_count", 0))
+                if rival.knights != holder.knights or not draws:
+                    continue
+                no_knight = comb(total - unseen[0], draws) / comb(total, draws)
+                if no_knight < .56:
+                    return 18 if table.threat(rival.color) >= table.target_points - 2 else 11
         tile = board.map.land_tiles[board.robber_coordinate]
         block = sum(2 if kind == "CITY" else 1 for node in tile.nodes.values()
                     for owner, kind in [board.buildings.get(node, (None, None))]
@@ -132,14 +159,21 @@ def development_scores(color, hand, board, actions, table, production, goals,
             i = RESOURCES.index(action.value)
             # Estimate the haul from observed gains, spending, and public hand
             # sizes. The browser does not display exact per-resource bank counts.
-            take = sum(s.holdings[i] for s in others if s.holdings)
-            after = list(hand)
-            after[i] += int(take)
-            score = -1.
-            if take:
-                payoff = max(windfall(after), monopoly_trade_payoff(after, i))
-                score = (2.3 * min(8, take) - 7.6 + payoff
-                         + min(take, 3) / (2 + 9 * rates[i] + hand[i]))
+            worlds = getattr(table, "monopoly_worlds", ())
+            if worlds:
+                outcomes = Counter(world[i] for world in worlds)
+            else:
+                estimated = sum(s.holdings[i] for s in others if s.holdings)
+                outcomes = {estimated: 1}
+            score = 0.
+            for take, frequency in outcomes.items():
+                after = list(hand)
+                after[i] += int(take)
+                payoff = max(windfall(after), monopoly_trade_payoff(after, i)) if take else 0.
+                gain = (2.3 * min(8, take) - 7.6 + payoff
+                        + min(take, 3) / (2 + 9 * rates[i] + hand[i]))
+                score += frequency * gain
+            score /= sum(outcomes.values())
         else:
             after = list(hand)
             for resource in action.value:

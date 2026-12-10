@@ -62,6 +62,21 @@ class DevelopmentTiming(unittest.TestCase):
         self.table.seats[1].knights = 3
         self.assertLess(self.score(T.PLAY_KNIGHT_CARD, before_roll=True), 7)
 
+    def test_defend_largest_army_when_tied_rival_could_pass(self):
+        own, rival = self.table.seats
+        own.has_army, own.knights = True, 3
+        rival.knights, rival.dev_count = 3, 1
+        self.assertGreater(self.score(T.PLAY_KNIGHT_CARD), 7)
+        rival.dev_count = 0
+        self.assertLess(self.score(T.PLAY_KNIGHT_CARD), 0)
+
+    def test_monopoly_uses_uncertainty_about_a_winning_city(self):
+        self.table.own_points = 9
+        self.table.monopoly_worlds = ((0,0,0,0,0), (0,0,0,0,2))
+        self.assertGreater(self.score(T.PLAY_MONOPOLY, "ORE"), 20)
+        self.table.monopoly_worlds = ((0,0,0,0,1), (0,0,0,0,1))
+        self.assertLess(self.score(T.PLAY_MONOPOLY, "ORE"), 0)
+
     def test_road_building_waits_for_expansion_or_award(self):
         self.assertLess(self.score(T.PLAY_ROAD_BUILDING), 0)
         self.assertGreater(self.score(T.PLAY_ROAD_BUILDING, road=.3), 7)
@@ -70,12 +85,41 @@ class DevelopmentTiming(unittest.TestCase):
 
     def test_dev_purchase_preserves_close_city(self):
         self.hand = [0, 0, 1, 2, 2]
+        self.board.buildings[0] = (self.color, "SETTLEMENT")
+        self.board.map.adjacent_tiles = {0: [SimpleNamespace(number=n, resource="ORE")
+                                            for n in (6, 8)]}
         self.assertLess(self.score(T.BUY_DEVELOPMENT_CARD), 0)
+        self.board.map.adjacent_tiles[0] = []
         self.rates["ORE"] = 0.  # Saving for ore without a source can stall development.
         self.assertGreater(self.score(T.BUY_DEVELOPMENT_CARD), 0)
 
 
 class DevelopmentEndgame(unittest.TestCase):
+    def test_plenty_funds_two_point_road_finish(self):
+        from catanatron.state_functions import player_key
+        from test_trades import opening, set_hand, set_public_points, decide
+
+        game = opening()
+        color = game.state.current_color()
+        key = player_key(game.state, color)
+        for edge in ((13,34), (33,34)):
+            game.state.board.build_road(color, edge)
+        set_public_points(game, color, 8)
+        game.state.player_state[f"{key}_YEAR_OF_PLENTY_IN_HAND"] = 1
+        game.state.player_state[f"{key}_YEAR_OF_PLENTY_OWNED_AT_START"] = True
+        set_hand(game, color, (3,1,1,1,2))
+        moves = []
+        for _ in range(6):
+            action = decide(game)
+            moves.append(action.action_type)
+            game.execute(action)
+            if game.winning_color() is not None:
+                break
+        self.assertEqual(game.winning_color(), color)
+        self.assertIn(T.PLAY_YEAR_OF_PLENTY, moves)
+        self.assertEqual(moves.count(T.BUILD_ROAD), 2)
+        self.assertEqual(game.state.board.road_color, color)
+
     def test_plenty_supplies_final_city_in_engine(self):
         from catanatron.state_functions import player_key
         from test_trades import opening, set_hand, decide

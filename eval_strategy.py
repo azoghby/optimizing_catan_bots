@@ -13,25 +13,36 @@ from time import perf_counter_ns
 from catanatron import Color, Game
 from winter import WinterPlayer
 
-BASELINE = "e1eff8a475e43838550d954e58019884291f8b75"
+BASELINE = "95e4d8bb39530ed0cbd5736d41a15208784b37e5"
 
 
-def export_baseline(directory):
-    package = Path(directory, "baseline")
+def export_baseline(directory, revision=BASELINE, name="baseline"):
+    package = Path(directory, name)
     package.mkdir()
     (package / "__init__.py").touch()
-    for module in ("bot", "trade_policy", "winter"):
+    names = subprocess.check_output(["git", "ls-tree", "--name-only", revision], text=True,
+                                    cwd=Path(__file__).parent).splitlines()
+    modules = [name[:-3] for name in names if name.endswith(".py")
+               and not name.startswith(("eval_", "test_")) and name != "server.py"]
+    for module in modules:
         filename = module + ".py"
-        source = subprocess.check_output(["git", "show", f"{BASELINE}:{filename}"],
+        source = subprocess.check_output(["git", "show", f"{revision}:{filename}"],
                                          cwd=Path(__file__).parent, text=True)
-        for dependency in ("bot", "trade_policy"):
+        for dependency in modules:
             source = source.replace(f"from {dependency} import", f"from .{dependency} import")
         (package / filename).write_text(source)
 
 
 def play_pair(task):
-    from baseline.winter import WinterPlayer as Previous
-    seed, mixed = task
+    seed, mixed, opponent, frozen_candidate = task
+    if frozen_candidate:
+        from candidate.winter import WinterPlayer as Current
+    else:
+        Current = WinterPlayer
+    if opponent == "value":
+        from catanatron.players.value import ValueFunctionPlayer as Previous
+    else:
+        from baseline.winter import WinterPlayer as Previous
     colors = list(Color)
     # Complementary assignments give each policy exactly one turn in each
     # seat across the pair, even on asymmetric tables.
@@ -40,9 +51,14 @@ def play_pair(task):
     timing = Counter()
     for current in (first, set(colors) - first):
         size = len(current)
-        game = Game([(WinterPlayer if c in current else Previous)(c) for c in colors], seed=seed)
+        game = Game([(Current if c in current else Previous)(c) for c in colors], seed=seed)
 
         def decide(player, position, actions):
+            if opponent == "value" and player.color not in current:
+                # Upstream's simulations advance the supplied RNG. Decouple
+                # hypothetical dice from the real game stream for this opponent.
+                position = position.copy()
+                position.random = position.state.random = random.Random(len(position.state.action_records))
             start = perf_counter_ns()
             action = player.decide(position, actions)
             if player.color in current:
@@ -64,14 +80,20 @@ def main():
     p.add_argument("--start", type=int, default=73000)
     p.add_argument("--seeds", type=int, default=80)
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--opponent", choices=("frozen", "value"), default="frozen")
+    p.add_argument("--baseline", default=BASELINE)
+    p.add_argument("--candidate", help="evaluate this committed policy instead of the working tree")
     a = p.parse_args()
     if a.seeds < 2 or a.workers < 1:
         p.error("use at least two boards and one worker")
     with TemporaryDirectory() as temp:
-        export_baseline(temp)
+        if a.opponent == "frozen":
+            export_baseline(temp, a.baseline)
+        if a.candidate:
+            export_baseline(temp, a.candidate, "candidate")
         sys.path.insert(0, temp)
         with ProcessPoolExecutor(a.workers) as pool:
-            pairs = list(pool.map(play_pair, [(a.start+i, i % 2 == 1) for i in range(a.seeds)]))
+            pairs = list(pool.map(play_pair, [(a.start+i, i % 2 == 1, a.opponent, bool(a.candidate)) for i in range(a.seeds)]))
         sys.path.remove(temp)
 
     total = sum((r for r, _ in pairs), Counter())

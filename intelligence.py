@@ -1,4 +1,7 @@
 """Assess visible production, races and robber choices from an acting seat's view."""
+from dataclasses import dataclass
+from functools import cached_property
+
 from catanatron.models.enums import RESOURCES, ActionType
 
 
@@ -21,6 +24,87 @@ def race_bonus(seat, rates, army_target, road_target, can_settle):
     return min(2.6, cards + road + build + min(.25, .2 * sum(rates)))
 
 
+@dataclass(frozen=True)
+class BuildForecast:
+    """Public routes to the rival's next point and mean production per roll."""
+    routes: tuple
+    rates: tuple
+    ratios: tuple
+    hand: tuple
+
+    def delay(self, hand, cost):
+        # Compare fractional hands to a cost after production and maritime
+        # exchanges. Interpolate between whole table rounds. The inputs are
+        # expectations, so this is a relative delay rather than a deadline.
+        previous = None
+        for horizon in (0, 4, 12, 28):
+            missing = spare = 0.
+            for h, r, target, ratio in zip(hand, self.rates, cost, self.ratios):
+                surplus = h + horizon * r - target
+                if surplus < 0:
+                    missing -= surplus
+                else:
+                    spare += surplus / ratio
+            gap = missing - spare
+            if gap <= 0:
+                if previous is None:
+                    return 0.
+                prev_time, prev_gap = previous
+                return prev_time + (horizon - prev_time) * prev_gap / (prev_gap - gap)
+            previous = horizon, gap
+        return 28 + min(24, gap / max(.03, sum(self.rates) / 4))
+
+    def progress(self, hand):
+        # Pick the point route again after a trade; it can unlock a different
+        # build altogether. A two-point award has extra value when in reach.
+        return max((points / (1 + self.delay(hand, cost) / 6)
+                    for cost, points in self.routes), default=0.)
+
+    @cached_property
+    def readiness(self):
+        return self.progress(self.hand)
+
+    def trade_acceleration(self, gets, pays):
+        # A submitted offer or acceptance implies the partner can pay. If our
+        # estimated hand disagrees, update it while preserving the hand size.
+        total = sum(self.hand)
+        remaining = max(0., total - sum(pays))
+        free_cards = [max(0., h - n) for h, n in zip(self.hand, pays)]
+        weight = sum(free_cards)
+        surplus = [h * remaining / weight if weight else 0. for h in free_cards]
+        before = [h + p for h, p in zip(surplus, pays)]
+        after = [h + g for h, g in zip(surplus, gets)]
+        return max(0., self.progress(after) - self.progress(before))
+
+
+def build_forecast(board, seat, rates, road_target):
+    houses = cities = 0
+    for owner, kind in board.buildings.values():
+        if owner == seat.color:
+            if kind == "CITY":
+                cities += 1
+            else:
+                houses += 1
+    routes = []
+    if houses and cities < 4:
+        routes.append(((0, 0, 0, 2, 3), 1))
+    if houses < 5 and board.buildable_node_ids(seat.color):
+        routes.append(((1, 1, 1, 1, 0), 1))
+    # Only credit a next-road capture if a legal edge can take the title.
+    if not seat.has_road and seat.road_length >= road_target - 1:
+        road_count = sum(owner == seat.color for owner in board.roads.values()) // 2
+        if road_count < 15:
+            for edge in board.buildable_edges(seat.color):
+                trial = board.copy()
+                trial.build_road(seat.color, edge)
+                if trial.road_color == seat.color:
+                    routes.append(((1, 1, 0, 0, 0), 2))
+                    break
+    ports = board.get_player_port_resources(seat.color)
+    ratios = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
+    return BuildForecast(tuple(routes), tuple(rates), ratios, seat.holdings)
+
+
 def robber_scores(board, color, table, goal, hand, actions):
     seats = {s.color: s for s in table.seats}
     colors = set(seats) | {owner for owner, _ in board.buildings.values()} | {color}
@@ -29,6 +113,8 @@ def robber_scores(board, color, table, goal, hand, actions):
     danger = {c: table.threat(c) for c in colors}
     strongest = max((danger[c] for c in colors if c != color), default=0.)
     weights = {c: max(.35, 1. - .13 * (strongest - d)) for c, d in danger.items()}
+    payout_values = {}
+
     def block(coord):
         tile = board.map.land_tiles[coord]
         if not tile.resource:
@@ -51,6 +137,16 @@ def robber_scores(board, color, table, goal, hand, actions):
             dependence = demand / (.65 + 4 * alternative + imports)
             if tile.resource in ports[c]:
                 dependence += .25
+            forecast = getattr(seats.get(c), "forecast", None)
+            if forecast and forecast.routes:
+                # What is a payout of this particular tile worth to the
+                # player it feeds? Blocking their last ore can stall a city.
+                key = c, i, count
+                if key not in payout_values:
+                    after = list(forecast.hand)
+                    after[i] += count
+                    payout_values[key] = forecast.progress(after) - forecast.readiness
+                dependence *= 1 + .8 * payout_values[key]
             sign = -1.5 if c == color else weights[c]
             total += sign * count * pips * dependence
         return total

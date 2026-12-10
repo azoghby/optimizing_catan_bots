@@ -1,6 +1,7 @@
 """Reproducible expansion and award decisions on the seed-one board."""
 import unittest
 from collections import Counter
+from dataclasses import replace
 
 from catanatron.models.enums import Action, ActionType as T
 
@@ -51,6 +52,14 @@ class LandPositions(unittest.TestCase):
         self.assertGreaterEqual(plan.score(Action(self.player, T.BUILD_ROAD, last)), 100)
         self.board.build_road(self.player, last)
         self.assertEqual(self.board.road_color, self.player)
+
+    def test_public_deck_count_removes_impossible_purchase_goal(self):
+        plan = self.plan()
+        plan.table = replace(plan.table, unseen_development=(0, 1, 0, 0, 0),
+                             seats=tuple(replace(s, dev_count=int(s.color == self.rival))
+                                         for s in plan.table.seats))
+        self.assertNotIn((0, 0, 1, 1, 1), dict(plan.goals))
+        self.assertIn((0, 0, 0, 2, 3), dict(plan.goals))
 
     def test_specialized_port_rewards_matching_surplus(self):
         plan = self.plan()

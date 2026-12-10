@@ -25,6 +25,8 @@ class PublicSeat:
     has_road: bool = False
     dev_count: int = 0
     race_bonus: float = 0.
+    forecast: object = None
+    hand_worlds: tuple = ()
 
     @property
     def threat(self):
@@ -41,9 +43,19 @@ class TradeTable:
     bank: tuple = ()
     own_knights_in_hand: int = 0
     initial: bool = False
+    unseen_development: tuple = ()
+    monopoly_worlds: tuple = ()
+    discard_limit: int = 7
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
+
+    def trade_risk(self, partner, gets, pays):
+        seat = next((s for s in self.seats if s.color == partner), None)
+        if not seat or not seat.forecast or seat.threat < self.target_points - 4:
+            return 0.
+        danger = max(0., seat.threat - (self.target_points - 5))
+        return danger * seat.forecast.trade_acceleration(gets, pays)
 
     def points(self, color):
         return next((seat.points for seat in self.seats if seat.color == color), 0)
@@ -219,4 +231,22 @@ def counteroffer(original, hand, response_gain, board, color, table):
         rank = min(gain, 4.) * min(balance, 1.4)
         if rank > best_score:
             best, best_score = terms, rank
+    return best
+
+
+def build_premium(hand, goals, ratios):
+    """Extra value for a funded point plan, allowing whole bank/port exchanges."""
+    best = 0.
+    for cost, benefit in goals:
+        if benefit <= 1:
+            continue
+        imports = exports = 0
+        for held, need, ratio in zip(hand, cost, ratios):
+            extra = held - need
+            if extra < 0:
+                imports -= extra
+            else:
+                exports += extra // ratio
+        if exports >= imports:
+            best = max(best, benefit - .3 * imports)
     return best

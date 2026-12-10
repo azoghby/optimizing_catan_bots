@@ -3,6 +3,8 @@ from functools import cached_property, lru_cache
 
 from catanatron.models.enums import ActionType as T, RESOURCES
 
+from opening_plan import OpeningDraft
+
 CITY = (0, 0, 0, 2, 3)
 SETTLEMENT = (1, 1, 1, 1, 0)
 DEVELOPMENT = (0, 0, 1, 1, 1)
@@ -73,23 +75,20 @@ class LandPlan:
             self._site_values[node] = value + self.port_gain(node)
         return self._site_values[node]
 
+    @cached_property
+    def draft(self):
+        return OpeningDraft(self.board, self.color, self.table.seats)
+
     def opening_site(self, node):
-        value = self.site(node)
+        # Anchor the forecast to the immediate production we can secure. As
+        # additional seats pick before us, their replies become less certain.
+        local = self.site(node)
         if self.own:
-            # The second settlement pays out each adjacent resource immediately.
-            adjacent = {t.resource for t in self.board.map.adjacent_tiles[node]}
-            return value + .013 * len(adjacent.intersection(("WOOD", "BRICK", "WHEAT")))
-        others_before_next = 2 * (len(self.table.seats) - 1 - len(self.board.buildings))
-        # A late first picker can plan around a complementary second site.
-        # Earlier seats need several alternatives to survive the snake order.
-        rates = self.board.map.node_production[node]
-        excluded = set(self.board.buildable_subgraph[node]) | {node}
-        available = sorted((self.site(n) - .45 * sum(min(p, rates[r]) for r, p in
-                            self.board.map.node_production[n].items())
-                            for n in self.board.board_buildable_ids - excluded), reverse=True)
-        if available:
-            value += .28 * available[min(len(available) - 1, max(0, others_before_next))]
-        return value
+            resources = {t.resource for t in self.board.map.adjacent_tiles[node]}
+            local += .013 * len(resources.intersection(("WOOD", "BRICK", "WHEAT")))
+            return local + .32 * self.draft.site_score(node)
+        picks = max(0, 2 * (len(self.table.seats) - 1 - len(self.board.buildings)))
+        return local + self.draft.site_score(node) / (1.5 + .35 * picks)
 
     def contested(self, node):
         # Settling on either the target or a neighboring intersection can cut it off.
@@ -171,7 +170,10 @@ class LandPlan:
 
     @cached_property
     def goals(self):
-        options = [(DEVELOPMENT, 1.)]
+        unseen = self.table.unseen_development
+        rival_cards = sum(s.dev_count for s in self.table.seats if s.color != self.color)
+        deck_available = not unseen or sum(unseen) > rival_cards
+        options = [(DEVELOPMENT, 1.)] if deck_available else []
         if self.settlements and self.cities < 4:
             site_yield = max(sum(self.board.map.node_production[n].values()) for n, b in self.own.items() if b == "SETTLEMENT")
             options.append((CITY, 2.25 + (.25 if self.race else .8 * site_yield)))
@@ -183,7 +185,13 @@ class LandPlan:
                 cost = self.expansion_cost()
                 if cost:
                     options.append((cost, 1.65 if self.race else 1.8))
-        return options
+        if not deck_available and self.roads_used < 15:
+            distances = (self.road_distance(edge) for edge in self.board.buildable_edges(self.color))
+            roads = min((d + 1 for d in distances if d is not None), default=0)
+            if roads:
+                options.append(((roads, roads, 0, 0, 0), 2.5))
+        # With no feasible build, hand valuation still prices useful reserves.
+        return options or [((0, 0, 0, 0, 0), 1.)]
 
     @cached_property
     def goal(self):
@@ -200,7 +208,7 @@ class LandPlan:
         if kind == T.BUILD_ROAD:
             value = self.road_value(node)
             if self.initial:
-                return value
+                return value + .14 * self.draft.road_score(node, self)
             distance = self.road_distance(node)
             if distance == 0:
                 award = 2
