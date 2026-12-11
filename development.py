@@ -55,6 +55,20 @@ def development_scores(color, hand, board, actions, table, production, goals,
         count = max(1, sum(unseen))
         if remaining <= 1:
             score += 30 * unseen[1] / count
+        # If another seat could finish before we play again, a VP drawn now
+        # can beat saving for a future build. Count only immediately payable
+        # draws and use sampling without replacement for a two-point finish.
+        imminent = any(getattr(s, "points", 0) >= table.target_points - 2 and
+                       table.threat(s.color) >= table.target_points - .65 for s in others)
+        if imminent and remaining in (1, 2) and unseen[1] >= remaining:
+            draws = min(hand[i] for i in (2, 3, 4))
+            undealt = count - sum(getattr(s, "dev_count", 0) for s in others)
+            draws = min(draws, undealt)
+            if draws >= remaining:
+                total_ways = comb(count, draws)
+                miss = sum(comb(unseen[1], k) * comb(count - unseen[1], draws - k)
+                           for k in range(remaining))
+                score += 36 * (1 - miss / total_ways)
         if not owns_army and army_gap == 1 and not table.own_knights_in_hand:
             score += 4 * unseen[0] / count
         if not owns_army and army_gap <= 2 and table.own_knights_in_hand < army_gap:
@@ -116,8 +130,9 @@ def development_scores(color, hand, board, actions, table, production, goals,
                     for owner, kind in [board.buildings.get(node, (None, None))]
                     if owner == color)
         pips = 6 - abs(7 - tile.number) if tile.number else 0
-        if block and pips >= 2:
-            return 10 + min(5, block * pips * .5)
+        blocked_pips = block * pips
+        if blocked_pips >= 4 or (block and pips >= 2 and table.own_knights_in_hand > 1):
+            return 10 + min(5, blocked_pips * .5)
         # With several knights, spending one now starts the one-per-turn clock.
         # With one available knight, keep it for defense if the army is secured.
         if before_roll:
@@ -141,7 +156,17 @@ def development_scores(color, hand, board, actions, table, production, goals,
         alternatives = [pressure(t) for coord, t in board.map.land_tiles.items()
                         if coord != board.robber_coordinate]
         blockade = min(4., max(-10., .95 * (max(alternatives, default=0.) - pressure(tile))))
-        return ((4 if not owns_army and army_gap <= 3 else -3)
+        # Reserve our last knight when another block would shut down a city.
+        # A live army race instead rewards starting the one-card-per-turn clock.
+        needs_cover = any(
+            (6 - abs(7 - t.number)) * sum(2 for n in t.nodes.values()
+                if board.buildings.get(n) == (color, "CITY")) >= 8
+            for t in board.map.land_tiles.values() if t.number and t is not tile)
+        progressing_army = not holder and any(s.knights >= 2 and getattr(s, "dev_count", 0)
+                                               for s in others)
+        reserve = (12 if needs_cover and table.own_knights_in_hand == 1 and not progressing_army
+                   and threat < table.target_points - 2 else 0)
+        return ((4 if not owns_army and army_gap <= 3 else -3) - reserve
                 + blockade + 2 * steal + 3 * (table.own_knights_in_hand > 1)
                 + 3 * (threat >= table.target_points - 2))
 

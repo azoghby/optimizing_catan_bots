@@ -7,7 +7,7 @@ ports, and Longest Road. Every decision replans from the observed position.
 from dataclasses import dataclass
 
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
-from land_strategy import CITY, ROAD, SETTLEMENT
+from land_strategy import CITY, ROAD, ROAD_SETTLEMENT, SETTLEMENT
 
 BUILD_COSTS = {T.BUILD_CITY: CITY, T.BUILD_SETTLEMENT: SETTLEMENT, T.BUILD_ROAD: ROAD}
 MAX_BUILDS = 4
@@ -157,7 +157,13 @@ def search_builds(land, actions, default_action, draw=None):
 
     def value(pos):
         spent = count - sum(pos.hand)
-        return (16 * pos.points_gained + pos.income * (11 if remaining <= 2 else 22)
+        followup = 0.
+        if pos.points_gained == 1 and pos.first.action_type in (T.BUILD_CITY, T.BUILD_SETTLEMENT):
+            followup = land.followup_chance(pos.first.action_type, pos.first.value)
+        exposure = 0.
+        if pos.board.road_color == color and land.board.road_color != color:
+            exposure = land.road_retake(pos.board)
+        return (16 * pos.points_gained + 8 * followup - 20 * exposure + pos.income * (11 if remaining <= 2 else 22)
                 - .65 * spent + .1 * (pos.first == default_action))
 
     for depth in range(MAX_BUILDS):
@@ -297,6 +303,26 @@ def road_finish(land, actions):
             return result
 
 
+def contested_plenty_expansion(land, actions):
+    """A road can give a ready Year of Plenty a site to fund immediately."""
+    if land.sites or land.settlements >= 5:
+        return
+    needs = [r for r, cost, held in zip(RESOURCES, ROAD_SETTLEMENT, land.hand)
+             for _ in range(max(0, cost - held))]
+    if not 1 <= len(needs) <= 2:
+        return
+    draws = [a.value for a in actions if a.action_type == T.PLAY_YEAR_OF_PLENTY]
+    if not any(all(draw.count(r) >= needs.count(r) for r in needs) for draw in draws):
+        return
+    # A rival can occupy the site before our next turn. Choose among roads
+    # that enter such a site now, preserving the existing site valuation.
+    targets = [(land.site(node), a) for a in actions if a.action_type == T.BUILD_ROAD
+               for node in a.value if node in land.board.board_buildable_ids
+               and node not in land.network and land.contested(node)]
+    if targets:
+        return max(targets, key=lambda pair: pair[0])[1]
+
+
 def tactical_action(land, actions, default_action):
     if land.table.free_roads:
         if land.table.own_points >= land.table.target_points - 2:
@@ -307,7 +333,12 @@ def tactical_action(land, actions, default_action):
     if not any(a.action_type == T.END_TURN for a in actions):
         return default_action
     best, wins = search_builds(land, actions, default_action)
-    if wins or land.table.target_points - land.table.own_points > 2:
+    if wins:
+        return best
+    if land.table.target_points - land.table.own_points > 2:
+        if (land.table.own_points >= 4 and best.action_type in (T.END_TURN, T.BUY_DEVELOPMENT_CARD)
+                and any(a.action_type == T.PLAY_YEAR_OF_PLENTY for a in actions)):
+            return contested_plenty_expansion(land, actions) or best
         return best
 
     # A deterministic draw can be the first step of a road/port/build line.

@@ -126,14 +126,14 @@ class OpeningEconomy:
         )
 
 
-    def early_build_readiness(self, first, seat, players):
+    def early_build_readiness(self, first, seat, players, paid_roads=1):
         """Value each return site at the first three opportunities to build."""
-        key = (first, seat, players)
+        key = (first, seat, players, paid_roads)
         if key in self.tempo_rows:
             return self.tempo_rows[key]
         score = np.zeros(len(self.first))
         ratios = np.minimum(self.port_rates[first], self.port_rates)
-        goals = (((0, 0, 0, 2, 3), 1.), ((2, 2, 1, 1, 0), .90), ((0, 0, 1, 1, 1), .38))
+        goals = (((0, 0, 0, 2, 3), 1.), ((1 + paid_roads, 1 + paid_roads, 1, 1, 0), .90), ((0, 0, 1, 1, 1), .38))
         for turn, weight in ((seat, .42), (seat + players, .36), (seat + 2 * players, .22)):
             income = self.futures[:, turn]
             hand = income[:, first:first + 1] + income + self.starting
@@ -143,7 +143,10 @@ class OpeningEconomy:
                 shortage = np.maximum(-balance, 0).sum(axis=-1)
                 exports = (np.maximum(balance, 0) // ratios).sum(axis=-1)
                 missing = np.maximum(0, shortage - exports)
-                readiness = np.maximum(readiness, value / (1 + missing))
+                # A complete build can be made against a table refusing every
+                # domestic offer. Fractional progress still values flexible pairs.
+                ready = value / (1 + missing) + .18 * value * (missing == 0)
+                readiness = np.maximum(readiness, ready)
             score += weight * readiness.mean(axis=0)
         self.tempo_rows[key] = score
         return score
@@ -250,12 +253,33 @@ class OpeningDraft:
             loss = max(loss, best - fallback)
         return loss
 
+    def expansion_roads(self, node):
+        """Paid roads needed after choosing a return site and its free road.
+
+        Price a second paid road when all direct corridors are closed. The
+        forecast is capped at two; future setup picks can still close a site.
+        """
+        board = self.board
+        sites = self.available - self.excludes[node]
+        if sites.intersection(board.buildable_node_ids(self.color)):
+            return 0
+        if any(sites.intersection(edge) for edge in board.buildable_edges(self.color)):
+            return 1
+        for middle in board.buildable_subgraph[node]:
+            if middle in board.buildings or board.get_edge_color((node, middle)):
+                continue
+            if any(end in sites and not board.get_edge_color((middle, end))
+                   for end in board.buildable_subgraph[middle]):
+                return 1
+        return 2
+
     def site_score(self, node):
         seat = self.snake.index(self.color)
         if self.color in self.first:
             first = self.first[self.color]
             return (self.economy.pair[first, node]
-                    + .85 * self.economy.early_build_readiness(first, seat, len(self.snake) // 2)[node]
+                    + .85 * self.economy.early_build_readiness(
+                        first, seat, len(self.snake) // 2, self.expansion_roads(node))[node]
                     + .65 * self.expansion_denial(node))
         options = self.return_options(node)
         if not options:

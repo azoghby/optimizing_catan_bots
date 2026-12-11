@@ -5,7 +5,7 @@ from turn_search import tactical_action
 from development import development_scores
 from intelligence import robber_scores
 from land_strategy import CITY, SETTLEMENT, LandPlan
-from trade_policy import PublicSeat, TradeTable, trade_evaluator, propose, counteroffer
+from trade_policy import PublicSeat, TradeTable, trade_evaluator, propose, counteroffer, contested_trade_cost
 
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
 
@@ -103,14 +103,20 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         return (exchanges >= sum(get) and trade_table.bank
                 and all(n <= stock for n, stock in zip(get, trade_table.bank)))
 
+    site_cost = (contested_trade_cost(board, color, trade_table)
+                 if any(a.action_type == T.REJECT_TRADE for a in actions) else None)
+
     def response_gain(terms):
         receive, pay = terms[:5], terms[5:10]
         threat = trade_table.threat(trade_table.turn_color)
         if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
             return -1
         after = tuple(h+n-p for h,n,p in zip(hand, receive, pay))
-        return trade_value(after) - trade_value(tuple(hand)) - (
-            .8 if threat >= trade_table.target_points - 2 else .12) - trade_table.trade_risk(trade_table.turn_color, pay, receive)
+        risk = trade_table.trade_risk(trade_table.turn_color, pay, receive)
+        if site_cost:
+            risk += site_cost(pay, receive)
+        margin = .8 if threat >= trade_table.target_points - 2 else .12
+        return trade_value(after) - trade_value(tuple(hand)) - margin - risk
 
     def confirmation_gain(terms):
         pay, receive, partner = terms[:5], terms[5:10], terms[-1]

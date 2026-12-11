@@ -4,6 +4,7 @@ from functools import cached_property, lru_cache
 from catanatron.models.enums import ActionType as T, RESOURCES
 
 from opening_plan import OpeningDraft
+from production_forecast import RoundForecast
 
 CITY = (0, 0, 0, 2, 3)
 SETTLEMENT = (1, 1, 1, 1, 0)
@@ -37,6 +38,8 @@ class LandPlan:
         self.sites = board.buildable_node_ids(color)
         self._site_values = {}
         self._road_awards = {}
+        self._retake_risks = {}
+        self._followups = {}
         self.initial = getattr(table, "initial", False)
 
     @cached_property
@@ -106,6 +109,80 @@ class LandPlan:
     def building_gain(self, kind, node):
         income = self.site(node) - (self.port_gain(node) if kind == T.BUILD_CITY else 0)
         return income - .85 * sum(self.blocked_income.get(t, 0.) for t in self.board.map.adjacent_tiles[node])
+
+    @cached_property
+    def competing_builds(self):
+        # A single wheat can commit this turn to either project. Forecast the
+        # next purchase only when both are legal and they cannot both be paid.
+        return (not self.initial and 4 <= self.table.own_points <= self.table.target_points - 3
+                and self.sites and 0 < self.settlements < 5 and self.cities < 4
+                and all(h >= max(c, s) for h, c, s in zip(self.hand, CITY, SETTLEMENT))
+                and any(h < c + s for h, c, s in zip(self.hand, CITY, SETTLEMENT)))
+
+    def followup_chance(self, kind, node):
+        if not self.competing_builds:
+            return 0.
+        key = kind, node
+        if key not in self._followups:
+            board = self.board.copy()
+            if kind == T.BUILD_CITY:
+                board.build_city(self.color, node)
+                cost, next_cost = CITY, SETTLEMENT
+                # A rival settling on or beside every available site can
+                # prevent the follow-up even if the required cards arrive.
+                access = .4 if all(self.contested(n) for n in self.sites) else 1.
+            else:
+                board.build_settlement(self.color, node)
+                cost, next_cost, access = SETTLEMENT, CITY, 1.
+            hand = tuple(h - n for h, n in zip(self.hand, cost))
+            rolls = max(1, len(self.table.seats))
+            self._followups[key] = access * RoundForecast(board, self.color, rolls).chance(hand, next_cost)
+        return self._followups[key]
+
+    def road_retake(self, board):
+        """Estimate whether a rival can pay for a legal one- or two-road reply."""
+        roads = frozenset(e for e, c in board.roads.items() if c == self.color and e[0] < e[1])
+        blockers = frozenset(n for n, (c, _) in board.buildings.items() if c == self.color)
+        key = board.road_length, roads, blockers
+        if key in self._retake_risks:
+            return self._retake_risks[key]
+        worst = 0.
+        for rival in self.table.seats:
+            if rival.color == self.color or rival.hand_size < 2 or not rival.holdings:
+                continue
+            used = sum(c == rival.color for c in board.roads.values()) // 2
+            if used + 2 <= board.road_length or used >= 15:
+                continue
+            material = min(rival.holdings[:2])
+            if material <= 0:
+                continue
+            seconds = []
+            # Joined components can add several edges to the trail in one
+            # move. Check every first edge before spending a bounded second layer.
+            for edge in sorted(board.buildable_edges(rival.color)):
+                trial = board.copy()
+                trial.build_road(rival.color, edge)
+                if trial.road_color == rival.color:
+                    worst = max(worst, min(1., material))
+                    break
+                if used == 14 or material <= 1.:
+                    continue
+                network = set().union(*trial.find_connected_components(rival.color))
+                length = trial.road_lengths[rival.color]
+                for following in trial.buildable_edges(rival.color):
+                    joins = all(n in network for n in following)
+                    if joins or length >= board.road_length:
+                        seconds.append((joins, length, following, trial))
+            else:
+                seconds.sort(key=lambda x: (-x[0], -x[1], x[2]))
+                for _, _, edge, trial in seconds[:64]:
+                    attempt = trial.copy()
+                    attempt.build_road(rival.color, edge)
+                    if attempt.road_color == rival.color:
+                        worst = max(worst, min(1., material - 1.))
+                        break
+        self._retake_risks[key] = worst
+        return worst
 
     def opening_site(self, node):
         # Anchor the forecast to the immediate production we can secure. As
@@ -240,7 +317,11 @@ class LandPlan:
             distance = self.road_distance(node)
             if distance == 0:
                 award = 2
-                return 100 if self.table.own_points + award >= self.table.target_points else 26
+                if self.table.own_points + award >= self.table.target_points:
+                    return 100
+                trial = self.board.copy()
+                trial.build_road(self.color, node)
+                return 26 - 10 * self.road_retake(trial) + value
             if distance == 1 and (free_road or self.race or self.hand[0] >= 2 and self.hand[1] >= 2):
                 return 10 + value
             if not value or self.sites or self.settlements == 5:
@@ -256,4 +337,4 @@ class LandPlan:
             base = 21 + 5 * self.building_gain(kind, node)
         else:
             base = 20.5 + 5 * self.building_gain(kind, node) + 1.75 * self.contested(node)
-        return base + (100 if win else 0)
+        return base + 3 * self.followup_chance(kind, node) + (100 if win else 0)

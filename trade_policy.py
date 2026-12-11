@@ -269,3 +269,78 @@ def trade_evaluator(production, goals, ports):
     def value(cards):
         return reserve(cards) + build_premium(cards, goals, ratios)
     return value
+
+
+def contested_trade_cost(board, observer, table):
+    """Cost of financing the active player's settlement before our next turn."""
+    partner = next((s for s in table.seats if s.color == table.turn_color), None)
+    if not partner or partner.color == observer or not partner.holdings:
+        return lambda gets, pays: 0.
+
+    def sites(color):
+        if sum(owner == color and kind == "SETTLEMENT"
+               for owner, kind in board.buildings.values()) >= 5:
+            return {}
+        lengths = {}
+        if sum(owner == color for owner in board.roads.values()) < 30:
+            for edge in board.buildable_edges(color):
+                for node in edge:
+                    if node in board.board_buildable_ids:
+                        lengths[node] = 1
+        lengths.update(dict.fromkeys(board.buildable_node_ids(color), 0))
+        return lengths
+
+    own = sites(observer)
+    rival = sites(partner.color)
+    income = {r: 0. for r in RESOURCES}
+    for node, (owner, kind) in board.buildings.items():
+        if owner == observer:
+            for r, p in board.map.node_production[node].items():
+                income[r] += p * (2 if kind == "CITY" else 1)
+    # Value the best site the observer loses relative to what remains. The
+    # rival can take it directly or settle next door under the distance rule.
+    values = {n: sum(p / (1 + 5 * income[r]) for r, p in board.map.node_production[n].items())
+              / (1 + .45 * roads) for n, roads in own.items()}
+    rival_values = {n: sum(board.map.node_production[n].values()) / (1 + .45 * roads)
+                    for n, roads in rival.items()}
+    best_rival = max(rival_values.values(), default=0.)
+    penalties = {}
+    for node, roads in rival.items():
+        blocked = {node, *board.buildable_subgraph[node]}
+        lost = max((v for n, v in values.items() if n in blocked), default=0.)
+        remains = max((v for n, v in values.items() if n not in blocked), default=0.)
+        penalty = 12 * max(0., lost - .65 * remains)
+        # Strong alternatives make a deliberate cutoff less likely.
+        if best_rival > 0:
+            penalty *= min(1., rival_values[node] / best_rival)
+        if penalty > 0:
+            penalties[roads] = max(penalties.get(roads, 0.), penalty)
+    if not penalties:
+        return lambda gets, pays: 0.
+    ports = board.get_player_port_resources(partner.color)
+    ratios = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
+
+    def penalty(gets, pays):
+        # Condition the public mean on the active player being able to supply
+        # the terms. Preserve its public hand size while doing so.
+        rest = [max(0., n - offer) for n, offer in zip(partner.holdings, pays)]
+        amount = sum(rest)
+        free = partner.hand_size - sum(pays)
+        if free < 0:
+            return 0.
+        before = [offer + free * n / amount if amount else offer
+                  for n, offer in zip(rest, pays)]
+        after = [n + take - give for n, take, give in zip(before, gets, pays)]
+
+        def readiness(hand, roads):
+            recipe = (1 + roads, 1 + roads, 1, 1, 0)
+            if sum(hand) + 1e-6 < sum(recipe):
+                return 0.
+            balance = [held - need for held, need in zip(hand, recipe)]
+            shortage = sum(max(0., -n) for n in balance)
+            exports = sum(int((max(0., n) + 1e-6) / ratio) for n, ratio in zip(balance, ratios))
+            return max(0., 1 - max(0., shortage - exports))
+
+        return max((cost * max(0., readiness(after, roads) - readiness(before, roads))
+                    for roads, cost in penalties.items()), default=0.)
+    return penalty
