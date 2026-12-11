@@ -4,6 +4,7 @@ import type { GameState } from "../utils/api.types";
 import { humanizeActionRecord } from "../utils/promptUtils";
 import { bundleText } from "./TradeComposer";
 
+import TableScores from "./TableScores";
 import MoveBookmarks from "./MoveBookmarks";
 
 const delays = { Normal: 300, Slow: 3000, Manual: 0 };
@@ -51,6 +52,7 @@ export default function PracticeControls({state, update}: {state: GameState; upd
   }, [advance, active, failed, pace]);
 
   return <section className="practice-controls" aria-label="Practice controls">
+    <TableScores state={state} />
     <label>Bot pace <select value={pace} onChange={e => {
       const next = e.target.value as Pace;
       localStorage.setItem("winter-pace", next);
