@@ -26,3 +26,23 @@
 @media (min-width:1200px) {
   .practice-controls { margin-right:280px }
 }
+
+/* Keep the island distinct from the controls and the active player's pieces. */
+main .board-container {background:#397c9d}
+.board .tile:is(.wood,.brick,.sheep,.wheat,.ore,.desert) {
+  background-image:var(--tile-art) !important;
+  background-size:100% 100%;
+}
+.board .tile-face .number-token {
+  background:#fff2cf; color:#322716; border:1px solid #8a7047;
+  box-shadow:0 2px 3px #33241180; width:1.85em; height:1.85em;
+}
+.board .tile-face .number-token-red {color:#a22b21}
+.board .tile-face > span {background:#fff3dbea;color:#30251a;font-size:clamp(9px,.8vw,12px)}
+.board .port span {background:#fff3d9;color:#382a19;border:1px solid #876f49}
+.board .tile:is(.wood,.brick,.sheep,.wheat,.ore,.desert) { background-blend-mode:soft-light }
+.board .tile.wood { --terrain:#60875b }
+.board .tile.sheep { --terrain:#a9cc70 }
+.board .tile.wheat { --terrain:#e9bf59 }
+.board .tile.brick { --terrain:#d58d68 }
+.board .tile.ore { --terrain:#98a2af }

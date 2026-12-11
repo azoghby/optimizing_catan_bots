@@ -1,0 +1,110 @@
+diff --git a/ui/src/pages/ZoomableBoard.tsx b/ui/src/pages/ZoomableBoard.tsx
+index d018ef7..94dd61d 100644
+--- a/ui/src/pages/ZoomableBoard.tsx
++++ b/ui/src/pages/ZoomableBoard.tsx
+@@ -1,7 +1,7 @@
+ import { useCallback, useContext, useEffect, useState } from "react";
+ import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
+ import memoize from "fast-memoize";
+-import { useMediaQuery, useTheme } from "@mui/material";
++import { Button, Dialog, DialogActions, DialogContent, DialogTitle, useMediaQuery, useTheme } from "@mui/material";
+ 
+ import useWindowSize from "../utils/useWindowSize";
+ 
+@@ -13,7 +13,7 @@ import type { CatanState } from "../store";
+ import { useParams } from "react-router-dom";
+ import ACTIONS from "../actions";
+ import Board from "./Board";
+-import type { GameAction, TileCoordinate } from "../utils/api.types";
++import type { GameAction, MoveRobberAction, TileCoordinate } from "../utils/api.types";
+ 
+ /**
+  * Returns object representing actions to be taken if click on node.
+@@ -122,28 +122,30 @@ export default function ZoomableBoard({ replayMode }: ZoomableBoardProps) {
+     }),
+     []
+   );
+-  const handleTileClick = useCallback(
+-    memoize((coordinate: TileCoordinate) => {
+-      console.log("Clicked Tile ", coordinate);
+-      if (state.isMovingRobber) {
+-        // Find the "MOVE_ROBBER" action in current_playable_actions that
+-        // corresponds to the tile coordinate selected by the user
+-        const matchingAction = gameState.current_playable_actions.find(
+-          (action) =>
+-            action[1] === "MOVE_ROBBER" &&
+-            action[2][0].every(
+-              (val: number, index: number) => val === coordinate[index],
+-            ),
+-        );
+-        if (matchingAction) {
+-          postAction(gameId, matchingAction).then((gameState) => {
+-            dispatch({ type: ACTIONS.SET_GAME_STATE, data: gameState });
+-          });
+-        }
+-      }
+-    }),
+-    [state.isMovingRobber]
+-  );
++  const [victims, setVictims] = useState<MoveRobberAction[]>([]);
++  const [sending, setSending] = useState(false);
++  const [failed, setFailed] = useState(false);
++  const canMove = !replayMode && state.isMovingRobber && isPlayersTurn(gameState);
++  function handleTileClick(coordinate: TileCoordinate) {
++    if (!gameState || !canMove || sending) return;
++    const matches = gameState.current_playable_actions.filter((a): a is MoveRobberAction =>
++      a[1] === "MOVE_ROBBER" && a[2][0].every((v, i) => v === coordinate[i]));
++    setFailed(false);
++    setVictims(matches);
++  }
++  async function steal(action: MoveRobberAction) {
++    if (sending || !canMove) return;
++    setSending(true);
++    try {
++      const data = await postAction(gameState!.game.id, action);
++      setVictims([]);
++      dispatch({ type: ACTIONS.SET_GAME_STATE, data });
++    } catch {
++      setFailed(true);
++    } finally {
++      setSending(false);
++    }
++  }
+ 
+   const nodeActions = replayMode ? {} : buildNodeActions(state);
+   const edgeActions = replayMode ? {} : buildEdgeActions(state);
+@@ -164,6 +166,7 @@ export default function ZoomableBoard({ replayMode }: ZoomableBoardProps) {
+   if (!width || !height) return;
+ 
+   return (
++    <>
+     <TransformWrapper>
+       <div className="board-container">
+         <TransformComponent>
+@@ -185,5 +188,16 @@ export default function ZoomableBoard({ replayMode }: ZoomableBoardProps) {
+         </TransformComponent>
+       </div>
+     </TransformWrapper>
++    <Dialog open={canMove && victims.length > 0} onClose={() => !sending && setVictims([])}
++      aria-labelledby="robber-title">
++      <DialogTitle id="robber-title">{victims[0]?.[2][1] ? "Who do you want to rob?" : "Move the robber here?"}</DialogTitle>
++      <DialogContent>
++        {victims.map(action => <Button key={action[2][1] ?? "none"} disabled={sending}
++          onClick={() => steal(action)}>{action[2][1] ? "Steal from " + action[2][1] : "Move without stealing"}</Button>)}
++        {failed && <p role="alert">Couldn’t save the move. Reload to check the board.</p>}
++      </DialogContent>
++      <DialogActions><Button disabled={sending} onClick={() => setVictims([])}>Choose another hex</Button></DialogActions>
++    </Dialog>
++    </>
+   );
+ }
+--- a/ui/src/pages/Tile.tsx
++++ b/ui/src/pages/Tile.tsx
+@@ -179,6 +179,7 @@
+         width: w,
+         height: h,
+         backgroundImage: `url("${resourceTile}")`,
++        ["--tile-art" as string]: `url("${resourceTile}")`,
+         backgroundSize: "contain",
+       }}
+       onClick={onClick}

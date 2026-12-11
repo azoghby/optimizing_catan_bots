@@ -7,7 +7,7 @@ if [ ! -d .upstream ]; then
   git -C .upstream checkout --detach "$revision"
 fi
 test "$(git -C .upstream rev-parse HEAD)" = "$revision"
-for patch in catanatron.patch board.patch trades.patch practice.patch counter-engine.patch counter-ui.patch versions-ui.patch draft-default.patch; do
+for patch in catanatron.patch board.patch trades.patch practice.patch counter-engine.patch counter-ui.patch versions-ui.patch draft-default.patch robber-choice.patch; do
   if [ "$patch" = versions-ui.patch ] && git -C .upstream apply --reverse --check ../draft-default.patch 2>/dev/null; then
     continue
   fi
