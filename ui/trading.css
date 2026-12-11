@@ -54,3 +54,12 @@ main .board-container {background:#397c9d}
 .table-scores tbody th {text-align:left;color:#dedfda;font-weight:500;white-space:nowrap}
 .table-scores thead i {display:inline-block;width:.65em;height:.65em;border-radius:50%;margin-right:4px}
 .table-scores .your-vp {color:#ffdf8e;font-weight:800;font-size:18px}
+
+main:has(.board-container) {padding-left:0}
+main:has(.board-container) .board-container {flex:1 1 0;min-height:0;margin:0}
+main .practice-controls {margin-inline:0}
+@media(min-width:1200px){main:has(.board-container){padding-right:280px}}
+.left-drawer .panel-head {display:flex;align-items:center;justify-content:space-between;padding:8px 12px;color:#fff}
+.left-drawer .panel-head button {color:#fff}
+.left-drawer .panel-seat {display:block;padding:6px 10px 0;color:#eee;text-transform:capitalize}
+.left-drawer .log {min-height:7rem;padding:6px 10px}
