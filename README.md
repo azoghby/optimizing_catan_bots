@@ -4,7 +4,7 @@ Run `./setup.sh` once online with Git, uv, Node and npm installed. Then run `./p
 
 Click Start, then click an outlined intersection and an adjoining dashed road when your setup turn arrives. Use Offer trade after rolling to enter quantities for each resource you give and request. Each other seat can accept, decline, or send a counteroffer. Choose Counteroffer to edit the deal from your own perspective. The proposer can select an original acceptance, pick one of the revised deals, or cancel. Cards move only when the proposer confirms. The separate Trade menu handles banks and ports. Games are saved to games.sqlite. Bookmark the game URL to resume after restarting.
 
-Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_11 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
+Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_12 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
 
 Bot pace is saved in this browser. Slow waits three seconds before each bot action. Manual waits for Next bot move. The latest move appears beside the pace control, and a ring or outline marks the latest settlement, city, or road until the next action.
 
@@ -25,6 +25,7 @@ Choose a version independently for every bot seat at game creation. The browser 
 | v_9 | First settlements selected for forecast return picks against individually modeled rivals |
 | v_10 | Coastal opening pairs scored by what their exports can fund |
 | v_11 | League-selected, moderate development buying and expansion-resource valuation |
+| v_12 | Confirmed finishing sequences, observed trade responses and calibrated opponent threat |
 
 Git tags use the same names. The board-only presentation update between v_1 and v_2 used the v_1 strategy.
 
@@ -163,3 +164,7 @@ export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 ```
 
 Across all league and follow-up matches, all 6,656 games finished. The full-strength offspring tied v_9 (512/1,024) and won 528/1,024 against v_10. The knight-reserve alternative won 235/480 against v_10 and 254/480 against v_9. v_11 won 274/512 against v_10 (53.5%, board-paired 95% interval 50.2–56.8%) and 394/768 in the independent replication (51.3%, 48.3–54.2%). Against v_9 it won 267/512 (52.1%, 48.8–55.5%). Against v_7 under the cautious-trading condition it won 162/320 (50.6%, 45.9–55.6%). These are mixed-table seat-group win shares. In the two v_10 runs a lone v_11 won 77/320 (24.1%, equal-strength expectation 25%). The browser still defaults to v_9.
+
+### v_12 practice opponent
+
+At game creation, select v_12 for each bot seat to play the newest policy. It searches for funded finishes, adjusts offers to each partner's observed replies and estimates hidden victory points from public card history. The [decision studies](DECISION_STUDIES.md) give reproducible positions, held-out results and full-game comparisons. The [DandyDrew exam](EXPERT_EXAM.md) replays opening picks, road directions, a port trade and a first-city decision on the recorded boards.
