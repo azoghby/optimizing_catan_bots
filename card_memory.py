@@ -60,6 +60,8 @@ class HandMemory:
         self.worlds = [{color: [0] * 5 for color in state.colors}]
         # A reproducible belief sampler, independent of the game's private RNG.
         self.rng = Random(257 + state.colors.index(observer))
+        self.trade_responses = {color: [0., 0.] for color in state.colors}
+        self.offered_terms = None
         self.buildings = {}
         self.initial_houses = dict.fromkeys(state.colors, 0)
         self.initial_roads = 2 * len(state.colors)
@@ -154,6 +156,23 @@ class HandMemory:
 
     def update(self, action, personal_steal=None):
         c, kind, value = action.color, action.action_type, action.value
+        if kind == T.OFFER_TRADE:
+            self.offered_terms = value[:10]
+        elif kind in (T.ACCEPT_TRADE, T.COUNTER_TRADE, T.REJECT_TRADE) and self.offered_terms:
+            # A refusal is evidence about willingness only when the responder
+            # plausibly held what was asked. Use this observer's pre-reply worlds.
+            give, ask = self.offered_terms[:5], self.offered_terms[5:]
+            if sum(give) <= sum(ask):
+                success, failure = self.trade_responses[c]
+                if kind == T.ACCEPT_TRADE:
+                    success += 1
+                else:
+                    credit = .35 if kind == T.COUNTER_TRADE else 0.
+                    affordable = sum(all(h >= n for h, n in zip(w[c], ask))
+                                     for w in self.worlds) / len(self.worlds)
+                    success += credit
+                    failure += (1 - credit) * affordable
+                self.trade_responses[c] = [success, failure]
         if kind == T.PLAY_ROAD_BUILDING:
             self.free_roads = 2
         elif kind == T.END_TURN:

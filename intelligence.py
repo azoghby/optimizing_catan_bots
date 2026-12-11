@@ -14,12 +14,26 @@ def production_rates(board, colors):
     return rates
 
 
-def race_bonus(seat, rates, army_target, road_target, can_settle):
+def expected_hidden_points(seat, bought_recently, played_cards, target_points):
+    # Fitted on both quick-playing and card-holding opponents. Each pair
+    # gives the share of held cards that are points before/after two plays.
+    shares = {
+        (False, False): (.52, .87), (False, True): (.29, .41),
+        (True, False): (.27, .72), (True, True): (.26, .50),
+    }
+    share = shares[seat.dev_count > 1, bought_recently][played_cards >= 2]
+    return min(max(0, target_points - 1 - seat.points), share * seat.dev_count)
+
+
+def race_bonus(seat, rates, army_target, road_target, can_settle, hidden=None):
     # Fractional point equivalents. An unplayed card can be a hidden point or
     # the next knight, but cannot simultaneously do both.
-    cards = .21 * seat.dev_count
+    cards = .21 * seat.dev_count if hidden is None else hidden
     if not seat.has_army and seat.knights + 1 >= army_target and seat.dev_count:
-        cards += .85
+        # A card counted as a hidden point cannot also be the next knight.
+        # Keep the historical fallback for callers without a hand estimate.
+        non_point = 1. if hidden is None else 1. - (hidden / seat.dev_count) ** seat.dev_count
+        cards += .85 * non_point
     road = .65 if not seat.has_road and road_target - 1 <= seat.road_length and seat.hand_size >= 2 else 0.
     build = min(.45, .055 * seat.hand_size) + (.1 if can_settle else 0.)
     return min(2.6, cards + road + build + min(.25, .2 * sum(rates)))

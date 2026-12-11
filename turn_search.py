@@ -201,8 +201,108 @@ def search_builds(land, actions, default_action, draw=None):
         frontier = following[:8]
     return best, False
 
+def expansion_finish(land, actions):
+    """Fund the whole shortest road-to-settlement route in one plan."""
+    if land.settlements >= 5 or land.sites or land.table.own_points + 1 < land.table.target_points:
+        return
+    board, color = land.board, land.color
+    card = next((a for a in actions if a.action_type == T.PLAY_ROAD_BUILDING), None)
+    free = 2 if card else land.table.free_roads
+    ports = land.ports
+    rates = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
+    production = tuple(land.production[r] for r in RESOURCES)
+    frontier = {n: None for n in land.network}
+    seen = set(frontier)
+    for distance in range(1, 16 - land.roads_used):
+        paid = max(0, distance - free)
+        cost = (1 + paid, 1 + paid, 1, 1, 0)
+        payment = fund(cost, land.hand, land.table.bank or (0,)*5, rates, production)
+        if not payment:
+            return
+        following = {}
+        for node, first_edge in frontier.items():
+            for end in sorted(board.buildable_subgraph[node]):
+                if end in seen or end in board.buildings or board.get_edge_color((node, end)):
+                    continue
+                seen.add(end)
+                edge = first_edge or tuple(sorted((node, end)))
+                if end in board.board_buildable_ids:
+                    move = (card or (Action(color, T.MARITIME_TRADE, payment[2])
+                            if payment[2] and not free else Action(color, T.BUILD_ROAD, edge)))
+                    if move in actions:
+                        return move
+                following[end] = edge
+        if not following:
+            return
+        frontier = following
+
+
+def road_finish(land, actions):
+    """Find an affordable trail taking Longest Road before committing any cards."""
+    board, color = land.board, land.color
+    if board.road_color == color:
+        return
+    target = max(5, board.road_length + 1)
+    card = next((a for a in actions if a.action_type == T.PLAY_ROAD_BUILDING), None)
+    free = 2 if card else land.table.free_roads
+    lower = max(1, target - land.roads_used)
+    upper = min(5, 15 - land.roads_used, free + sum(land.hand) // 2)
+    if upper < lower:
+        return
+    ports = board.get_player_port_resources(color)
+    rates = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
+    production = tuple(land.production[r] for r in RESOURCES)
+    legal = set(actions)
+    # Keep a separate budget from the city/settlement beam. An award often
+    # requires crossing a low-value intermediate edge to join two old roads.
+    budget = 1000
+    for length in range(lower, upper + 1):
+        paid = max(0, length - free)
+        payment = fund((paid, paid, 0, 0, 0), land.hand, land.table.bank or (0,)*5,
+                       rates, production)
+        if payment is None:
+            break
+        trade = Action(color, T.MARITIME_TRADE, payment[2]) if payment[2] else None
+        first = card or (None if free else trade)
+        if first and first not in legal:
+            continue
+        seen = set()
+        def extend(pos, placed, move):
+            nonlocal budget
+            children = []
+            for edge in sorted(pos.buildable_edges(color)):
+                path = placed | {edge}
+                if path in seen:
+                    continue
+                seen.add(path)
+                if not budget:
+                    break
+                budget -= 1
+                step = move or Action(color, T.BUILD_ROAD, edge)
+                if step not in legal:
+                    continue
+                trial = pos.copy()
+                trial.build_road(color, edge)
+                if trial.road_color == color:
+                    return step
+                if len(path) < length:
+                    children.append((trial, path, step))
+            children.sort(key=lambda c: c[0].road_lengths[color], reverse=True)
+            for child in children:
+                result = extend(*child)
+                if result:
+                    return result
+        result = extend(board, frozenset(), first)
+        if result or not budget:
+            return result
+
+
 def tactical_action(land, actions, default_action):
     if land.table.free_roads:
+        if land.table.own_points >= land.table.target_points - 2:
+            win = expansion_finish(land, actions) or road_finish(land, actions)
+            if win:
+                return win
         return search_builds(land, actions, default_action)[0]
     if not any(a.action_type == T.END_TURN for a in actions):
         return default_action
@@ -217,4 +317,4 @@ def tactical_action(land, actions, default_action):
         _, finishes = search_builds(land, actions, best, draw)
         if finishes:
             return draw
-    return best
+    return expansion_finish(land, actions) or road_finish(land, actions) or best

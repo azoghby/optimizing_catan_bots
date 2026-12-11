@@ -6,7 +6,7 @@ from catanatron import Color, Game
 from catanatron.models.enums import Action, ActionType as T
 from catanatron.models.player import SimplePlayer
 
-from intelligence import BuildForecast, race_bonus, robber_scores
+from intelligence import BuildForecast, expected_hidden_points, race_bonus, robber_scores
 from trade_policy import PublicSeat, TradeTable, expected_hand
 
 
@@ -17,6 +17,15 @@ class IntelligenceTests(unittest.TestCase):
         self.actor, self.rival, self.third, _ = list(Color)
         self.goal = (0, 0, 0, 2, 3)
         self.hand = [0, 0, 0, 2, 2]
+
+    def test_held_card_age_changes_threat_without_revealing_its_identity(self):
+        seat = PublicSeat(self.rival, 7, 0, dev_count=1)
+        old = expected_hidden_points(seat, False, 2, 10)
+        fresh = expected_hidden_points(seat, True, 2, 10)
+        self.assertGreater(old, fresh)
+        self.assertLess(old, 1)
+        # A seat still playing at nine public points cannot hold a tenth.
+        self.assertEqual(expected_hidden_points(replace(seat, points=9), False, 2, 10), 0.)
 
     def best(self, seats, moves):
         actions = [Action(self.actor, T.MOVE_ROBBER, move) for move in moves]

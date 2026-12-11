@@ -27,6 +27,7 @@ class PublicSeat:
     race_bonus: float = 0.
     forecast: object = None
     hand_worlds: tuple = ()
+    trade_responses: tuple = (0., 0.)
 
     @property
     def threat(self):
@@ -166,6 +167,12 @@ def propose(hand, value, board, color, table, alternative_gain, winning_costs=()
                 balance = sum(intake[i] for i in give) / sum(payout[i] for i in want)
                 willingness = min(1., max(0., (balance - .5) / .8))
                 race = .65 if seat.threat >= table.target_points - 2 and not wins_now else 1.
+                if len(give) <= len(want):
+                    # Prior of three willing and three unwilling replies.
+                    # This adjustment applies to ordinary terms, not premiums.
+                    willing, unwilling = seat.trade_responses
+                    receptivity = min(1.25, 2 * (3 + willing) / (6 + willing + unwilling))
+                    willingness = min(1., willingness * receptivity)
                 likelihood = max(likelihood, supply * willingness * race)
             score = (gain - alternative_gain) * likelihood / (1 + .24 * (len(want) - 1))
             if likelihood >= .55 and score > best_score:

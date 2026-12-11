@@ -8,7 +8,7 @@ from catanatron.state_functions import (
 )
 from bot import choose
 from card_memory import HandMemory
-from intelligence import build_forecast, production_rates, race_bonus
+from intelligence import expected_hidden_points, build_forecast, production_rates, race_bonus
 from trade_policy import PublicSeat, TradeTable, expected_hand
 
 
@@ -104,7 +104,7 @@ def public_pickups(board, colors, recent_actions, from_setup=False):
 
 
 class BotPlayer(Player):
-    LABEL = "v_11"
+    LABEL = "v_12"
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
@@ -139,6 +139,7 @@ class BotPlayer(Player):
         pickups = public_pickups(state.board, state.colors, recent_actions, from_setup)
         own_hand = get_player_freqdeck(state, self.color)
         sizes = {c: player_num_resource_cards(state, c) for c in state.colors}
+        responses = {}
         means = {}
         worlds = ()
         seat_worlds = {}
@@ -147,6 +148,7 @@ class BotPlayer(Player):
             if memory is None or not memory.matches(game):
                 memory = self._hand_memory = HandMemory(game, self.color)
             memory.read(game)
+            responses = memory.trade_responses
             tactical_hands = any(a.action_type in (ActionType.MOVE_ROBBER, ActionType.PLAY_MONOPOLY)
                                  for a in playable_actions)
             means, worlds, seat_worlds = memory.posterior(own_hand, sizes, tactical_hands)
@@ -167,15 +169,21 @@ class BotPlayer(Player):
                                     state.player_state[f"{key}_HAS_ARMY"],
                                     state.player_state[f"{key}_HAS_ROAD"],
                                     get_dev_cards_in_hand(state, color),
-                                    hand_worlds=seat_worlds.get(color, ())))
+                                    hand_worlds=seat_worlds.get(color, ()),
+                                    trade_responses=tuple(responses.get(color, (0., 0.)))))
         army_target = next((s.knights + 1 for s in seats if s.has_army), 3)
         road_target = next((s.road_length + 1 for s in seats if s.has_road), 5)
+        recent_buyers = {a.color for a in recent_actions if a.action_type == ActionType.BUY_DEVELOPMENT_CARD}
         evaluated = []
         consider_block = playable_actions[0].action_type == ActionType.MOVE_ROBBER
         for s in seats:
             rate = rates[s.color]
+            hidden = None
+            if s.color != self.color and s.dev_count:
+                hidden = expected_hidden_points(s, s.color in recent_buyers,
+                                                get_played_dev_cards(state, s.color), game.vps_to_win)
             bonus = race_bonus(s, rate, army_target, road_target,
-                               bool(state.board.buildable_node_ids(s.color)))
+                               bool(state.board.buildable_node_ids(s.color)), hidden)
             forecast = None
             if consider_block or s.points + bonus >= game.vps_to_win - 4:
                 forecast = build_forecast(state.board, s, rate, road_target)
