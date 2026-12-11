@@ -4,7 +4,7 @@ Run `./setup.sh` once online with Git, uv, Node and npm installed. Then run `./p
 
 Click Start, then click an outlined intersection and an adjoining dashed road when your setup turn arrives. Use Offer trade after rolling to enter quantities for each resource you give and request. Each other seat can accept, decline, or send a counteroffer. Choose Counteroffer to edit the deal from your own perspective. The proposer can select an original acceptance, pick one of the revised deals, or cancel. Cards move only when the proposer confirms. The separate Trade menu handles banks and ports. Games are saved to games.sqlite. Bookmark the game URL to resume after restarting.
 
-Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_10 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
+Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_11 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
 
 Bot pace is saved in this browser. Slow waits three seconds before each bot action. Manual waits for Next bot move. The latest move appears beside the pace control, and a ring or outline marks the latest settlement, city, or road until the next action.
 
@@ -24,6 +24,7 @@ Choose a version independently for every bot seat at game creation. The browser 
 | v_8 | City investment timing and last-pick expansion denial |
 | v_9 | First settlements selected for forecast return picks against individually modeled rivals |
 | v_10 | Coastal opening pairs scored by what their exports can fund |
+| v_11 | League-selected, moderate development buying and expansion-resource valuation |
 
 Git tags use the same names. The board-only presentation update between v_1 and v_2 used the v_1 strategy.
 
@@ -142,3 +143,23 @@ We tuned the port weight in simulation using 80 paired boards (235000–235079).
 On seed 14, the first pick has ore 6, wheat 9 and brick 10. At pick eight v_10 takes wood 10 and ore 8 on a 3:1 port, passing up wheat 4, sheep 6 and wood 2 inland. Remove only that port and it takes the inland site. This counterfactual is covered by `test_opening_plan.py`.
 
 On fresh boards 240000–240159 the final policy won 159/320 against frozen v_9 (49.7%, paired bootstrap 95% interval 48.4–50.9%). All games finished. Measured decisions averaged 1.38 ms with p95 under 4.90 ms. v_9 remains the default and v_10 is selectable.
+
+### Evolutionary self-play league
+
+Run `PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python eval_league.py` for the 3,584-game league. Each entrant starts from frozen v_10. Mutations change either the incentive to buy development cards or the resources valued at building sites. Four distinct bots play every qualifier board four times, rotating through all seats. The best two advance on total wins. Their head-to-head uses fresh boards, including one-against-three tables. An offspring inherits the winning parent's trait and the strongest compatible trait from the other family. The next match selects between that parent and the offspring. Finally the selected bot plays both frozen versions on separate held-out boards. Win shares are expected to average 50% across the balanced head-to-head schedule; uncertainty intervals resample boards within lineup groups.
+
+In the four-way qualifier, the card-buying variant won 162/512 games, expansion 125, ore 114 and city-saving 111. Card buying beat expansion 261–251, then the offspring beat its card-buying parent 258–254. Neither playoff margin established superiority. The aggressive candidates also changed decisions covered by the focused position tests, including when to hold for a productive city. Two lower-risk follow-ups used quarter-sized adjustments or limited the extra card-buying incentive to seats without a knight in reserve or Largest Army.
+
+The quarter-sized offspring became selectable as v_11. Against v_10 it raised the development purchase score from 5.0 to 5.75 and moved the five terrain weights slightly toward wood and brick. Across 4,086 legal purchase decisions replayed from 100 v_10 games, it bought in 161 additional positions, including 64 previously used for offers and 63 previously used to end the turn. All 74 existing tests passed. A scripted human seat and three v_11 seats completed a 77-turn offline web API game with 26 confirmed trades and all four playable development card types.
+
+To reproduce its primary comparisons after setup:
+
+```sh
+export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
+.venv/bin/python eval_strategy.py --candidate v_11 --baseline v_10 --start 259000 --seeds 256
+.venv/bin/python eval_strategy.py --candidate v_11 --baseline v_9 --start 260000 --seeds 256
+.venv/bin/python eval_strategy.py --candidate v_11 --baseline v_10 --start 265000 --seeds 384
+.venv/bin/python eval_strategy.py --candidate v_11 --baseline v_7 --cautious-table --start 266000 --seeds 160
+```
+
+Across all league and follow-up matches, all 6,656 games finished. The full-strength offspring tied v_9 (512/1,024) and won 528/1,024 against v_10. The knight-reserve alternative won 235/480 against v_10 and 254/480 against v_9. v_11 won 274/512 against v_10 (53.5%, board-paired 95% interval 50.2–56.8%) and 394/768 in the independent replication (51.3%, 48.3–54.2%). Against v_9 it won 267/512 (52.1%, 48.8–55.5%). Against v_7 under the cautious-trading condition it won 162/320 (50.6%, 45.9–55.6%). These are mixed-table seat-group win shares. In the two v_10 runs a lone v_11 won 77/320 (24.1%, equal-strength expectation 25%). The browser still defaults to v_9.

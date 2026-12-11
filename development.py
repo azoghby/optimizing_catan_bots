@@ -50,7 +50,7 @@ def development_scores(color, hand, board, actions, table, production, goals,
 
     def buying():
         after = tuple(h - n for h, n in zip(hand, DEVELOPMENT))
-        score = 5. + min(3, max(0, sum(hand) - 7))
+        score = 5.75 + min(3, max(0, sum(hand) - 7))
         unseen = getattr(table, "unseen_development", ()) or (14, 5, 2, 2, 2)
         count = max(1, sum(unseen))
         if remaining <= 1:

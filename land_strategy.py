@@ -20,7 +20,7 @@ def terrain_weights(game_map):
             pips[tile.resource] += 6 - abs(7 - tile.number)
     # A bottleneck on this island makes a reliable source more valuable.
     return {r: weight * (1 + .24 * (12 - pips[r]) / max(8, pips[r]))
-            for r, weight in zip(RESOURCES, (1.02, 1., .85, 1.35, 1.26))}
+            for r, weight in zip(RESOURCES, (1.103, 1.08, 0.875, 1.325, 1.225))}
 
 
 class LandPlan:
