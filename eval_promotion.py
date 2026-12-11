@@ -26,16 +26,16 @@ TABLES = (
 def play(task):
     from eval_trade_styles import styled_decision
 
-    seed, position = task
+    seed, position, tables = task
     colors = list(Color)
-    group = position % len(TABLES)
+    group = position % len(tables)
     # The engine shuffles colors into starting seats. Rotate the physical
     # opening pick so every table has exactly equal exposure to each seat.
     order = Game([Player(c) for c in colors], seed=seed).state.colors
-    seat = (position // len(TABLES)) % len(colors)
+    seat = (position // len(tables)) % len(colors)
     hero = order[seat]
-    table = TABLES[group]
-    offset = position // (len(TABLES) * len(colors)) % len(table)
+    table = tables[group]
+    offset = position // (len(tables) * len(colors)) % len(table)
     opponents = {order[(seat + i + 1) % 4]: table[(offset+i) % len(table)] for i in range(3)}
     winners = []
     timing = Counter()
@@ -71,11 +71,16 @@ def main():
     parser.add_argument("--start", type=int, default=306000)
     parser.add_argument("--boards", type=int, default=600)
     parser.add_argument("--workers", type=int, default=6)
+    parser.add_argument("--ordinary-opponents", metavar="VERSION",
+                        help="seat three copies of this ordinary policy for a separate paired test")
     args = parser.parse_args()
+    tables = (((args.ordinary_opponents, "normal"),) * 3,) if args.ordinary_opponents else TABLES
+    if args.league and args.ordinary_opponents:
+        parser.error("choose either a four-way league or ordinary opponents")
     if args.boards < 12 or args.boards % 12 or args.workers < 1:
         parser.error("use a positive multiple of 12 boards and at least one worker")
     with TemporaryDirectory() as d:
-        for version in sorted({v for table in TABLES for v, _ in table}):
+        for version in sorted({v for table in tables for v, _ in table}):
             export_policy(d, version, "frozen_" + version)
         export_policy(d, args.reference, "reference")
         export_policy(d, args.candidate, "candidate")
@@ -85,9 +90,9 @@ def main():
                 from eval_league import stage
                 stage(pool, args.start, args.boards, ("candidate", "frozen_v_9", "frozen_v_10", "frozen_v_11"))
                 return
-            rows = list(pool.map(play, [(args.start+i, i) for i in range(args.boards)]))
+            rows = list(pool.map(play, [(args.start+i, i, tables) for i in range(args.boards)]))
     groups = []
-    for i, table in enumerate(TABLES):
+    for i, table in enumerate(tables):
         pairs = [wins for group, wins, _ in rows if group == i]
         groups.append([b-a for a,b in pairs])
         print(table, "reference and candidate wins", list(map(sum, zip(*pairs))), "/", len(pairs))
