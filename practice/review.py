@@ -82,9 +82,14 @@ def main():
                 print("No saved moves yet. During a practice game, click Bookmark this move.")
             for mark in bookmarks:
                 print(mark.game_id, mark.move)
+                if mark.note:
+                    print(mark.note)
             return
-        if not Bookmark.query.filter_by(game_id=args.game, move=args.move).first():
+        mark = Bookmark.query.filter_by(game_id=args.game, move=args.move).first()
+        if not mark:
             parser.error("unknown bookmark")
+        if mark.note:
+            print(mark.note)
         end = get_game_state(args.game)
         if end.winning_color() is None:
             parser.error("finish the game before reviewing seat-private decisions")

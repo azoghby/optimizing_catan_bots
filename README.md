@@ -32,7 +32,7 @@ Git tags use the same names. The board-only presentation update between v_1 and 
 
 ### Practice against v_13 and review moves
 
-Open http://127.0.0.1:5071 after running `./play.sh`. Select Human and three v_13 seats. Slow or Manual bot pace makes it easier to mark an exact decision. Click **Bookmark this move** after the move you want to keep. Under **Saved moves**, **Before** and **After** open that exact board in a new read-only tab. The bookmark and game stay in the local SQLite database across restarts.
+Open http://127.0.0.1:5071 after running `./play.sh`. Select Human and three v_13 seats. Slow or Manual bot pace makes it easier to mark an exact decision. Click **Bookmark this move** after the move you want to keep. Under **Saved moves**, **Before** and **After** open that exact board in a new read-only tab. Use **Add note** beside a saved move and click **Save note**. You can edit the note later. Notes appear alongside the game ID and move number in `./review.sh`. The bookmark and game stay in the local SQLite database across restarts.
 
 After the game, use the terminal to inspect the acting seat's hand, its estimates of other hands when available, the recorded move and legal alternatives. Run from the project directory:
 

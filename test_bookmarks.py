@@ -20,6 +20,20 @@ class BookmarkTests(unittest.TestCase):
         self.url = "/api/games/" + self.game_id
         self.bookmarks = self.url + "/bookmarks"
 
+    def test_note_persists_and_is_listed_by_review(self):
+        self.client.post(self.url + "/actions", json={})
+        self.client.put(self.bookmarks + "/1")
+        endpoint = self.bookmarks + "/1/note"
+        note = "Why brick?\nI would save for a city."
+        self.assertEqual(self.client.put(endpoint, json={"note": note}).status_code, 204)
+        self.client.put(self.bookmarks + "/1")
+        self.assertEqual(self.client.get(self.bookmarks + "?include=notes").json, [{"move": 1, "note": note}])
+        with patch.object(review, "app", self.app), patch("sys.argv", ["review"]), contextlib.redirect_stdout(StringIO()) as out:
+            review.main()
+        self.assertIn(note, out.getvalue())
+        self.assertEqual(self.client.put(endpoint, json={"note": ""}).status_code, 204)
+        self.assertEqual(self.client.get(self.bookmarks + "?include=notes").json[0]["note"], "")
+
     def test_bookmark_and_replay_without_mutating_saved_game(self):
         self.assertEqual(self.client.put(self.bookmarks + "/1").status_code, 404)
         self.client.post(self.url + "/actions", json={})

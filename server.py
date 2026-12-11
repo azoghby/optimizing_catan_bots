@@ -7,7 +7,7 @@ from catanatron.web import create_app
 from tempfile import TemporaryDirectory
 import sys
 
-from practice.bookmarks import routes as bookmark_routes
+from practice.bookmarks import routes as bookmark_routes, upgrade_bookmarks
 from player import BotPlayer
 from versions import RELEASES, load_release
 
@@ -25,6 +25,8 @@ dist = root / ".upstream/ui/dist"
 
 def create_practice_app(config=None):
     app = create_app(config)
+    with app.app_context():
+        upgrade_bookmarks()
     app.register_blueprint(bookmark_routes)
 
     @app.get("/")
