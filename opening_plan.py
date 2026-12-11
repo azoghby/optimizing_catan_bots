@@ -5,6 +5,23 @@ import numpy as np
 from catanatron.models.enums import RESOURCES
 
 
+def build_capacity(income, ratios, recipe):
+    """Repeatable build bundles per 36 rolls, after paying their export costs."""
+    production = 36 * income
+    low = np.zeros(production.shape[:-1])
+    high = production.sum(axis=-1) / sum(recipe)
+    for _ in range(10):
+        middle = (low + high) / 2
+        balance = production - middle[..., None] * recipe
+        funded = (np.maximum(balance, 0) / ratios).sum(axis=-1) >= np.maximum(-balance, 0).sum(axis=-1)
+        low = np.where(funded, middle, low)
+        high = np.where(funded, high, middle)
+    return low
+
+
+PORT_CAPACITY_WEIGHT = 0.12
+
+
 class OpeningEconomy:
     """Precompute both settlements' production and the starting hand for each ordered pair."""
 
@@ -77,6 +94,26 @@ class OpeningEconomy:
             shortage = np.maximum(0, -balance).sum(axis=-1)
             exchange = (np.maximum(0, balance) / exports).sum(axis=-1)
             self.pair += weight * np.exp(-.9 * np.maximum(0, shortage - exchange))
+
+        # Compare the same pair with its ports and with ordinary bank access.
+        # A wheat port can only export wheat left after the chosen builds.
+        recipes = ((0, 0, 1, 3, 4), (2, 2, 1, 1, 0))
+        with_port = np.maximum.reduce([build_capacity(income, exports, cost) for cost in recipes])
+        with_bank = np.maximum.reduce([build_capacity(income, 4, cost) for cost in recipes])
+        port_gain = with_port - with_bank
+        # A plausible first city can turn concentration into an export engine.
+        # Discount this branch by the opening hand's projected city shortfall.
+        city_balance = starting[None, :, :] + 12 * income - (0, 0, 0, 2, 3)
+        imports = np.maximum(0, -city_balance).sum(axis=-1)
+        exports_available = (np.maximum(0, city_balance) / exports).sum(axis=-1)
+        city_weight = .5 * np.exp(-np.maximum(0, imports - exports_available))
+        upgrade = np.where((self.first[:, None] >= self.first[None, :])[..., None],
+                           rates[:, None, :], rates[None, :, :])
+        upgraded = income + upgrade
+        city_ports = np.maximum.reduce([build_capacity(upgraded, exports, cost) for cost in recipes])
+        city_bank = np.maximum.reduce([build_capacity(upgraded, 4, cost) for cost in recipes])
+        self.pair += PORT_CAPACITY_WEIGHT * ((1 - city_weight) * port_gain
+                                             + city_weight * (city_ports - city_bank))
 
         # Alternate opponent models for uncertain future picks. Some players
         # maximize raw pips; others favor the ore/wheat/dev-card economy.

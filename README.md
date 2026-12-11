@@ -4,7 +4,7 @@ Run `./setup.sh` once online with Git, uv, Node and npm installed. Then run `./p
 
 Click Start, then click an outlined intersection and an adjoining dashed road when your setup turn arrives. Use Offer trade after rolling to enter quantities for each resource you give and request. Each other seat can accept, decline, or send a counteroffer. Choose Counteroffer to edit the deal from your own perspective. The proposer can select an original acceptance, pick one of the revised deals, or cancel. Cards move only when the proposer confirms. The separate Trade menu handles banks and ports. Games are saved to games.sqlite. Bookmark the game URL to resume after restarting.
 
-Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_9 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
+Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_10 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
 
 Bot pace is saved in this browser. Slow waits three seconds before each bot action. Manual waits for Next bot move. The latest move appears beside the pace control, and a ring or outline marks the latest settlement, city, or road until the next action.
 
@@ -23,6 +23,7 @@ Choose a version independently for every bot seat at game creation. The browser 
 | v_7 | Trade sequencing, discard planning, and tactical card and build choices |
 | v_8 | City investment timing and last-pick expansion denial |
 | v_9 | First settlements selected for forecast return picks against individually modeled rivals |
+| v_10 | Coastal opening pairs scored by what their exports can fund |
 
 Git tags use the same names. The board-only presentation update between v_1 and v_2 used the v_1 strategy.
 
@@ -129,3 +130,15 @@ export PYTHONPATH="$PWD/.upstream/catanatron" PYTHONHASHSEED=0
 ```
 
 All 900 held-out games finished. v_9 won 251/500 against v_8 (50.2%, paired bootstrap 95% interval 46.4–54.2%) and 188/400 against v_7 (47.0%, interval 42.8–51.5%). The default selects the requested draft behavior. An overall win-rate gain remains unproven. On 20 fresh boards, median CPU time for the first pick was 61 ms for v_9 versus 46 ms for v_8. An offline web API game with one scripted human seat and three v_9 bots finished in 74 turns.
+
+### v_10 coastal openings
+
+Two captioned DandyDrew videos informed this experiment. In his world-final analysis Drew compares an inland wood/brick pick, a double-sheep 3:1 port, and the ore port actually selected. He favors the double sheep for development purchases and the effect on a rival's army prospects. He also explains why doubling the first settlement makes the actual ore port viable. In his wheat-pile game he describes prioritizing a first city and using the wheat port to keep buying development cards while retaining sheep. [World-final comparison, 9:20–12:18](https://www.youtube.com/watch?v=FL58dDpb4As&t=560s) · [Wheat-pile game, 5:08–6:30](https://www.youtube.com/watch?v=i4XBuR22FdM&t=308s)
+
+The editable policy in `opening_plan.py` estimates how many city-plus-development or road-plus-settlement bundles the pair can sustain per 36 rolls. It reserves the recipe's resources before exporting surplus. It also considers upgrading the stronger settlement, discounted according to the projected shortfall for a first city. This compares the pair's specific port rates with ordinary bank rates. It is a steady-income approximation; robber targeting, negotiated deals and contested expansions can change the outcome.
+
+We tuned the port weight in simulation using 80 paired boards (235000–235079). Of three weights tested before adding the projected-city branch, 0.12 performed best and preserved the existing draft regression positions. This is expert-informed heuristic tuning with simulated games. The videos supplied decision examples, not a move-by-move imitation dataset.
+
+On seed 14, the first pick has ore 6, wheat 9 and brick 10. At pick eight v_10 takes wood 10 and ore 8 on a 3:1 port, passing up wheat 4, sheep 6 and wood 2 inland. Remove only that port and it takes the inland site. This counterfactual is covered by `test_opening_plan.py`.
+
+On fresh boards 240000–240159 the final policy won 159/320 against frozen v_9 (49.7%, paired bootstrap 95% interval 48.4–50.9%). All games finished. Measured decisions averaged 1.38 ms with p95 under 4.90 ms. v_9 remains the default and v_10 is selectable.

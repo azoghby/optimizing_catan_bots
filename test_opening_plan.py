@@ -64,6 +64,21 @@ class OpeningSearch(unittest.TestCase):
                 choice = game.state.current_player().decide(game, game.playable_actions)
                 self.assertEqual(choice.value, expected)
 
+    def test_last_pick_trades_five_resource_coverage_for_a_working_port(self):
+        from player import BotPlayer
+        for port_available, expected in ((True, 29), (False, 23)):
+            with self.subTest(port_available=port_available):
+                game = Game([BotPlayer(c) for c in Color], seed=14)
+                if not port_available:
+                    game.state.board.map.port_nodes[None] = (
+                        game.state.board.map.port_nodes[None] - {28, 29})
+                setup = (18, (16, 18), 11, (10, 11), 21, (16, 21), 8, (7, 8),
+                         5, (0, 5), 15, (14, 15), 20, (0, 20))
+                for target in setup:
+                    game.execute(next(a for a in game.playable_actions if a.value == target))
+                self.assertEqual(game.state.current_player().decide(game, game.playable_actions).value,
+                                 expected)
+
     def test_swing_seat_has_no_intervening_rivals(self):
         for _ in range(6):
             self.game.execute(self.game.playable_actions[0])
