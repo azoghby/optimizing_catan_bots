@@ -1,0 +1,105 @@
+--- a/bot.py
++++ b/bot.py
+@@ -34,7 +34,7 @@
+
+     if robber:
+         for move, risk in finish_risk(board, color, trade_table, robber).items():
+-            robber[move] -= 28 * risk
++            robber[move] -= 105 * risk
+
+     free_road = not trade_table.initial and all(a.action_type == T.BUILD_ROAD for a in actions)
+
+--- a/player.py
++++ b/player.py
+@@ -190,7 +190,7 @@
+                 # Replace generic credit for an unseen hand / near-road with
+                 # credit for what its mix can actually buy on this board.
+                 bonus += .70 * (forecast.readiness - min(.65, .08 * s.hand_size))
+-            evaluated.append(replace(s, race_bonus=bonus, forecast=forecast))
++            evaluated.append(replace(s, race_bonus=bonus, forecast=forecast, expected_vp=hidden))
+         seats = tuple(evaluated)
+         composition = (("KNIGHT", 14), ("VICTORY_POINT", 5), ("ROAD_BUILDING", 2),
+                        ("MONOPOLY", 2), ("YEAR_OF_PLENTY", 2))
+--- a/intelligence.py
++++ b/intelligence.py
+@@ -30,10 +30,7 @@
+     # the next knight, but cannot simultaneously do both.
+     cards = .21 * seat.dev_count if hidden is None else hidden
+     if not seat.has_army and seat.knights + 1 >= army_target and seat.dev_count:
+-        # A card counted as a hidden point cannot also be the next knight.
+-        # Keep the historical fallback for callers without a hand estimate.
+-        non_point = 1. if hidden is None else 1. - (hidden / seat.dev_count) ** seat.dev_count
+-        cards += .85 * non_point
++        cards += .85
+     road = .65 if not seat.has_road and road_target - 1 <= seat.road_length and seat.hand_size >= 2 else 0.
+     build = min(.45, .055 * seat.hand_size) + (.1 if can_settle else 0.)
+     return min(2.6, cards + road + build + min(.25, .2 * sum(rates)))
+--- a/trade_policy.py
++++ b/trade_policy.py
+@@ -27,6 +27,7 @@
+     race_bonus: float = 0.
+     forecast: object = None
+     hand_worlds: tuple = ()
++    expected_vp: float = None
+     trade_responses: tuple = (0., 0.)
+
+     @property
+--- a/race_search.py
++++ b/race_search.py
+@@ -46,6 +46,18 @@
+     if houses >= 2 and cities <= 2:
+         routes.append(((0, 0, 0, 4, 6), 2))
+     sites = board.buildable_node_ids(seat.color)
++    if not sites and houses < 5:
++        roads = sum(c == seat.color for c in board.roads.values()) // 2
++        endpoints = set(board.buildable_edges(seat.color))
++        network = set().union(*board.find_connected_components(seat.color))
++        frontier = {n for edge in endpoints for n in edge
++                    if n not in network and n not in board.buildings}
++        if roads < 15 and frontier.intersection(board.board_buildable_ids):
++            routes.append(((2, 2, 1, 1, 0), 1))
++        elif roads < 14 and any(n in board.board_buildable_ids and n not in network
++                and board.get_edge_color((end, n)) is None
++                for end in frontier for n in board.buildable_subgraph[end]):
++            routes.append(((3, 3, 1, 1, 0), 1))
+     if sites and cities < 4:
+         # If all five houses are deployed, upgrade first to free a piece;
+         # otherwise the newly placed settlement can itself be upgraded.
+@@ -65,7 +77,7 @@
+     domestic trades and newly bought cards are outside this short horizon.
+     """
+     ordered = [s.color for s in table.seats]
+-    rivals = [s for s in table.seats if s.color != color and s.forecast and s.forecast.routes
++    rivals = [s for s in table.seats if s.color != color and s.forecast
+               and s.points + s.dev_count + 2 >= table.target_points]
+     if not rivals or color not in ordered:
+         return {}
+@@ -93,6 +105,11 @@
+
+         hidden = rng.multivariate_hypergeometric(pool, min(seat.dev_count, sum(pool)), WORLDS)
+         hidden_points = hidden[:, 1]
++        weights = np.ones(WORLDS)
++        if seat.dev_count and seat.expected_vp is not None and 0 < pool[1] < sum(pool):
++            share = np.clip(seat.expected_vp / seat.dev_count, .005, .995)
++            odds_ratio = share / (1 - share) * (sum(pool) - pool[1]) / pool[1]
++            weights = odds_ratio ** hidden_points
+         possible = seat.points + hidden_points < table.target_points
+         army = (not seat.has_army and seat.knights + 1 >= army_target) & (hidden[:, 0] > 0)
+         needed = table.target_points - seat.points - hidden_points - 2 * army
+@@ -111,6 +128,8 @@
+         income = payouts[dice]
+         gross = hand + income.sum(axis=1)
+         routes = scoring_routes(board, seat)
++        if not routes:
++            continue
+         ratios = np.asarray(seat.forecast.ratios)
+         # Reuse evaluations when a choice affects neither this seat's income nor hand.
+         estimates = {}
+@@ -136,6 +155,6 @@
+                     delta = cards - cost
+                     can_pay = (np.maximum(delta, 0) // ratios).sum(axis=1) >= np.maximum(-delta, 0).sum(axis=1)
+                     can_win |= (needed <= points) & can_pay
+-                estimates[key] = np.count_nonzero(can_win & possible) / max(1, np.count_nonzero(possible))
++                estimates[key] = weights[can_win & possible].sum() / max(1e-12, weights[possible].sum())
+             risk[move] = max(risk[move], estimates[key])
+     return risk
