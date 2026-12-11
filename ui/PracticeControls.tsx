@@ -4,6 +4,8 @@ import type { GameState } from "../utils/api.types";
 import { humanizeActionRecord } from "../utils/promptUtils";
 import { bundleText } from "./TradeComposer";
 
+import MoveBookmarks from "./MoveBookmarks";
+
 const delays = { Normal: 300, Slow: 3000, Manual: 0 };
 type Pace = keyof typeof delays;
 
@@ -57,5 +59,6 @@ export default function PracticeControls({state, update}: {state: GameState; upd
     {(pace === "Manual" || failed) && <button disabled={!active || pending} onClick={advance}>
       {failed ? "Reload move" : "Next bot move"}</button>}
     <span role="status">{failed ? "Couldn’t load the move." : lastMove(state)}</span>
+    <MoveBookmarks key={state.game.id} game={state.game.id} move={state.state_index} />
   </section>;
 }

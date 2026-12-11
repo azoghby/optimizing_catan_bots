@@ -7,6 +7,7 @@ from catanatron.web import create_app
 from tempfile import TemporaryDirectory
 import sys
 
+from practice.bookmarks import routes as bookmark_routes
 from player import BotPlayer
 from versions import RELEASES, load_release
 
@@ -19,19 +20,27 @@ for label in RELEASES:
 REGISTRY.register(BotPlayer.LABEL, BotPlayer)
 # Old saves store the unversioned registry key. Seat them with the latest bot.
 REGISTRY.register("WINTER", BotPlayer)
-app = create_app()
 dist = root / ".upstream/ui/dist"
 
 
-@app.get("/")
-@app.get("/games/<game_id>")
-def index(game_id=None):
-    return send_from_directory(dist, "index.html")
+def create_practice_app(config=None):
+    app = create_app(config)
+    app.register_blueprint(bookmark_routes)
+
+    @app.get("/")
+    @app.get("/games/<game_id>")
+    @app.get("/games/<game_id>/states/<int:state_index>")
+    def index(game_id=None, state_index=None):
+        return send_from_directory(dist, "index.html")
+
+    @app.get("/<path:path>")
+    def asset(path):
+        return send_from_directory(dist, path)
+
+    return app
 
 
-@app.get("/<path:path>")
-def asset(path):
-    return send_from_directory(dist, path)
+app = create_practice_app()
 
 
 if __name__ == "__main__":
