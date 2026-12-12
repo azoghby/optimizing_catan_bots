@@ -157,7 +157,7 @@ def _partner_estimates(board, own_color, table):
     return estimates
 
 
-def propose(hand, value, board, color, table, alternative_gain, winning_costs=()):
+def propose(hand, value, board, color, table, alternative_gain, finishing=None):
     partners = _partner_estimates(board, color, table)
     start = value(tuple(hand))
     best = None
@@ -173,13 +173,15 @@ def propose(hand, value, board, color, table, alternative_gain, winning_costs=()
                 after[i] -= 1
             for i in want:
                 after[i] += 1
-            gain = value(tuple(after)) - start
+            wins_now = finishing is not None
+            if wins_now and not finishing(after):
+                continue
+            gain = 100. if wins_now else value(tuple(after)) - start
             if gain <= max(.15, alternative_gain):
                 continue
             terms = tuple(give.count(i) for i in range(5)) + tuple(want.count(i) for i in range(5))
             if terms in table.recently_declined:
                 continue
-            wins_now = any(all(n >= needed for n, needed in zip(after, cost)) for cost in winning_costs)
             likelihood = 0.
             for partner in partners:
                 seat = partner.seat

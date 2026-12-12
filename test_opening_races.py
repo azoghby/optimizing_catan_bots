@@ -45,6 +45,17 @@ class OpeningRaces(unittest.TestCase):
         board.build_road(color, (5, 16))
         self.assertEqual(board.road_color, color)
 
+    def test_return_pick_prices_the_road_and_house_together(self):
+        game = replay_setup(13, [18, (17, 18), 15, (4, 15), 8, (7, 8),
+                                 22, (20, 22), 3, (3, 4), 39, (38, 39)])
+        actor = game.state.current_player()
+        seats = [PublicSeat(c, 2, 0) for c in game.state.colors]
+        draft = OpeningDraft(game.state.board, actor.color, seats)
+        self.assertEqual(draft.expansion_roads(21), draft.expansion_roads(10))
+        ready = draft.economy.expansion_chance(draft.first[actor.color], 8, 1)
+        self.assertGreater(ready[10], ready[21] + .35)
+        self.assertEqual(actor.decide(game, game.playable_actions).value, 10)
+
     def test_return_pick_depends_on_own_first_road(self):
         for road, expected_site, roads_to_expand in (((15, 17), 0, 2), ((14, 15), 1, 1)):
             game = replay_setup(91, [15, road, 22, (20, 22), 16, (16, 18), 8, (7, 8),

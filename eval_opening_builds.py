@@ -18,7 +18,7 @@ from catanatron.models.enums import ActionType as T, RESOURCES
 from versions import export_policy
 
 
-def play(seed, compare_coverage=False):
+def play(seed, compare_coverage=False, disagreements_only=False):
     baseline = import_module("old.player").BotPlayer
     new = import_module("opening.player").BotPlayer
     game = Game([baseline(c) for c in Color], seed=seed)
@@ -54,7 +54,7 @@ def play(seed, compare_coverage=False):
         counts[f"eligible_seat_{4 - seed % 4}"] += int(bool(decisions))
     # Measure all four seats on every frozen opening, including boards without
     # disagreements. Analyze opening trade policies on these identical layouts.
-    cases = decisions if compare_coverage else {"survey": (game, None), **decisions}
+    cases = decisions if compare_coverage or disagreements_only else {"survey": (game, None), **decisions}
     for name, (position, move) in cases.items():
         for market in ("ordinary", "closed"):
             branch = position.copy()
@@ -109,16 +109,22 @@ if __name__ == "__main__":
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--compare-coverage", action="store_true",
                    help="force the best legal five-resource and four-resource return from the same first pick")
+    p.add_argument("--reference", default="v_12", help="policy for all continuation moves")
+    p.add_argument("--candidate", help="committed policy for choosing the alternative opening")
+    p.add_argument("--disagreements-only", action="store_true",
+                   help="run continuations only when the two opening picks differ")
     args = p.parse_args()
     if os.environ.get("PYTHONHASHSEED") != "0":
         os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
     with TemporaryDirectory() as d:
         for name in ("old", "opening"):
-            export_policy(d, "v_12", name)
-        Path(d, "opening", "opening_plan.py").write_bytes(Path(__file__).with_name("opening_plan.py").read_bytes())
+            export_policy(d, (args.candidate or args.reference) if name == "opening" else args.reference, name)
+        if not args.candidate:
+            Path(d, "opening", "opening_plan.py").write_bytes(Path(__file__).with_name("opening_plan.py").read_bytes())
         sys.path.insert(0, d)
         with ProcessPoolExecutor(args.workers) as pool:
-            rows = list(pool.map(partial(play, compare_coverage=args.compare_coverage),
+            rows = list(pool.map(partial(play, compare_coverage=args.compare_coverage,
+                                         disagreements_only=args.disagreements_only),
                                  range(args.start, args.start + args.boards)))
             results = sum(rows, Counter())
     print("Boards", results["boards"], "paired openings", results["changed"],

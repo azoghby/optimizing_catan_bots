@@ -70,6 +70,45 @@ class TradeTiming(unittest.TestCase):
         game.execute(decide(game))
         self.assertEqual(decide(game).action_type, T.BUILD_CITY)
 
+    def test_counter_preserves_funded_road_and_settlement(self):
+        game, actor = self.position((2, 2, 1, 2, 0))
+        # Two ore for our spare wheat is legal. The counter asks for one
+        # of the two brick needed for the road and settlement instead.
+        game.execute(Action(actor, T.OFFER_TRADE, (0,0,0,1,0, 0,0,0,0,2)))
+        game.execute(Action(game.state.current_color(), T.COUNTER_TRADE, (0,1,0,0,0, 0,0,0,0,2)))
+        for _ in range(2):
+            game.execute(next(a for a in game.playable_actions if a.action_type == T.REJECT_TRADE))
+        move = decide(game)
+        self.assertEqual(move.action_type, T.CANCEL_TRADE)
+        game.execute(move)
+        for kind in (T.BUILD_ROAD, T.BUILD_SETTLEMENT):
+            move = decide(game)
+            self.assertEqual(move.action_type, kind)
+            game.execute(move)
+
+    def test_finish_offer_before_drawing_and_fallback_on_refusal(self):
+        for accept in (True, False):
+            with self.subTest(accept=accept):
+                game, actor = self.position((2, 1, 1, 1, 1))
+                set_public_points(game, actor, 9)
+                for other in game.state.colors[1:]:
+                    set_hand(game, other, (1, 3, 3, 3, 3))
+                offer = decide(game)
+                self.assertEqual((offer.action_type, offer.value),
+                                 (T.OFFER_TRADE, (0,0,0,0,1, 0,1,0,0,0)))
+                game.execute(offer)
+                for i in range(3):
+                    kind = T.ACCEPT_TRADE if accept and i == 0 else T.REJECT_TRADE
+                    game.execute(next(a for a in game.playable_actions if a.action_type == kind))
+                if accept:
+                    for kind in (T.CONFIRM_TRADE, T.BUILD_ROAD, T.BUILD_SETTLEMENT):
+                        move = decide(game)
+                        self.assertEqual(move.action_type, kind)
+                        game.execute(move)
+                    self.assertEqual(game.winning_color(), actor)
+                else:
+                    self.assertEqual(decide(game).action_type, T.BUY_DEVELOPMENT_CARD)
+
     def test_take_winning_city_or_build_without_surplus(self):
         game, actor = self.position()
         set_public_points(game, actor, 9)

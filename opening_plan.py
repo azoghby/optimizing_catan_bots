@@ -58,6 +58,7 @@ class OpeningEconomy:
                     payouts[tile.number, node, RESOURCES.index(tile.resource)] += 1
         self.futures = np.cumsum(payouts[dice], axis=1, dtype=np.int16)
         self.tempo_rows = {}
+        self.expansion_rows = {}
 
         # Rows are first settlements. Columns receive the free second-settlement
         # cards. Match spare income to shortages at this pair's actual port rates.
@@ -125,6 +126,19 @@ class OpeningEconomy:
              self.pair + .6 * income[:, :, 3:].sum(axis=2)),
         )
 
+
+    def expansion_chance(self, first, rolls, roads):
+        """Probability of funding the whole route by this roll for each return pick."""
+        key = (first, rolls, roads)
+        if key not in self.expansion_rows:
+            income = self.futures[:, rolls - 1]
+            hand = self.starting + income + income[:, first:first + 1]
+            balance = hand - (1 + roads, 1 + roads, 1, 1, 0)
+            ratios = np.minimum(self.port_rates[first], self.port_rates)
+            imports = np.maximum(-balance, 0).sum(axis=-1)
+            exports = (np.maximum(balance, 0) // ratios).sum(axis=-1)
+            self.expansion_rows[key] = (exports >= imports).mean(axis=0)
+        return self.expansion_rows[key]
 
     def early_build_readiness(self, first, seat, players, paid_roads=1):
         """Value each return site at the first three opportunities to build."""
@@ -273,6 +287,29 @@ class OpeningDraft:
                 return 1
         return 2
 
+    def funded_expansion(self, node):
+        # Project a third settlement through either starting network. Value
+        # alternate sites by the best single build we can actually reach.
+        first = self.first[self.color]
+        sites = self.available - self.excludes[node]
+        direct = sites.intersection(self.board.buildable_node_ids(self.color))
+        one_road = {end for edge in self.board.buildable_edges(self.color) for end in edge if end in sites}
+        for middle in self.board.buildable_subgraph[node]:
+            if middle in self.board.buildings or self.board.get_edge_color((node, middle)):
+                continue
+            one_road.update(end for end in self.board.buildable_subgraph[middle]
+                            if end in sites and self.board.get_edge_color((middle, end)) is None)
+        best = 0.
+        for roads, targets in ((0, direct), (1, one_road - direct)):
+            if targets:
+                # The smaller of the two marginal values discounts a resource
+                # already well supplied by either of our initial settlements.
+                value = max(min(self.economy.local_return[first, end],
+                                self.economy.local_return[node, end]) for end in targets)
+                chance = self.economy.expansion_chance(first, 8, roads)[node]
+                best = max(best, value * chance)
+        return best
+
     def site_score(self, node):
         seat = self.snake.index(self.color)
         if self.color in self.first:
@@ -280,7 +317,8 @@ class OpeningDraft:
             return (self.economy.pair[first, node]
                     + .85 * self.economy.early_build_readiness(
                         first, seat, len(self.snake) // 2, self.expansion_roads(node))[node]
-                    + .65 * self.expansion_denial(node))
+                    + .65 * self.expansion_denial(node)
+                    + .35 * self.funded_expansion(node))
         options = self.return_options(node)
         if not options:
             return self.economy.first[node]

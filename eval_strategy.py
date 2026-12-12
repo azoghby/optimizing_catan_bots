@@ -62,16 +62,36 @@ def play_pair(task):
             return action
 
         winner = game.play(decide_fn=decide)
+        turns = Counter()
+        confirmed_this_turn = set()
+        first_house = {}
+        first_build = {}
         for record in game.state.action_records:
             action = record.action
             side = "candidate" if action.color in current else "opponent"
+            if action.action_type == T.END_TURN:
+                confirmed_this_turn.clear()
+            if action.action_type == T.ROLL:
+                turns[action.color] += 1
+            if turns[action.color] and action.action_type in (T.BUILD_CITY, T.BUILD_SETTLEMENT):
+                first_build.setdefault(action.color, turns[action.color])
+                if action.action_type == T.BUILD_SETTLEMENT:
+                    first_house.setdefault(action.color, turns[action.color])
             if action.action_type == T.OFFER_TRADE:
                 offer = tuple(action.value)
                 result[side, "offers"] += 1
                 result[side, "one_for_two"] += sum(offer[:5]) == 1 and sum(offer[5:]) == 2
             elif action.action_type == T.CONFIRM_TRADE:
+                confirmed_this_turn.add(action.color)
                 result[side, "confirmed"] += 1
                 result[side, "as_offered"] += tuple(action.value[:10]) == offer
+        if winner in confirmed_this_turn:
+            result["candidate" if winner in current else "opponent", "trade_then_win"] += 1
+        for color in colors:
+            side = "candidate" if color in current else "opponent"
+            result[side, "seats"] += 1
+            result[side, "early_house"] += first_house.get(color, 999) <= 8
+            result[side, "early_build"] += first_build.get(color, 999) <= 8
         result[size, "games"] += 1
         result[size, "wins"] += winner in current
         result["wins"] += winner in current
@@ -108,8 +128,10 @@ def main():
     for size in (1, 2, 3):
         print(f"{size} current seats: {total[size,'wins']}/{total[size,'games']} wins")
     for side in ("candidate", "opponent"):
+        print(f"{side} by own turn 8: {total[side,'early_house']} seats with a new settlement, "
+              f"{total[side,'early_build']} with any point build across {total[side,'seats']} seats")
         print(f"{side} issued {total[side,'offers']} offers, {total[side,'one_for_two']} giving one for two; "
-              f"{total[side,'confirmed']} confirmed, {total[side,'as_offered']} on original terms")
+              f"{total[side,'confirmed']} confirmed, {total[side,'as_offered']} on original terms; {total[side,'trade_then_win']} wins on a turn with a deal")
     # Resample board pairs within each table composition, preserving assignment.
     groups = [[r["wins"]/2 for r, _ in pairs[i::2]] for i in (0, 1)]
     rng = random.Random(2026)

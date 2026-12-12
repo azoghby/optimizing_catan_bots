@@ -4,7 +4,7 @@ from discard import choose_discard
 from turn_search import tactical_action
 from development import development_scores
 from intelligence import robber_scores
-from land_strategy import CITY, SETTLEMENT, LandPlan
+from land_strategy import CITY, ROAD_SETTLEMENT, SETTLEMENT, LandPlan
 from trade_policy import PublicSeat, TradeTable, trade_evaluator, propose, counteroffer, contested_trade_cost
 
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
@@ -76,6 +76,30 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
             winning_costs.append(CITY)
         if land.sites and land.settlements < 5:
             winning_costs.append(SETTLEMENT)
+        elif land.settlements < 5:
+            expansion = land.expansion_cost()
+            if expansion:
+                winning_costs.append(expansion)
+
+    ratios = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
+
+    def payable(cards, cost):
+        missing = [max(0, need - held) for need, held in zip(cost, cards)]
+        if trade_table.bank and any(n > stock for n, stock in zip(missing, trade_table.bank)):
+            return False
+        return sum(missing) <= sum(max(0, h - n) // rate for h, n, rate in zip(cards, cost, ratios))
+
+    def keeps_expansion(cards):
+        return payable(cards, ROAD_SETTLEMENT) or (land.settlements and land.cities < 4 and payable(cards, CITY))
+
+    reserve_route = (not land.sites and land.settlements < 5
+                     and all(h >= n for h, n in zip(hand, ROAD_SETTLEMENT))
+                     and land.expansion_cost() == ROAD_SETTLEMENT)
+
+    def active_trade_value(cards):
+        if reserve_route and not keeps_expansion(cards):
+            return float("-inf")
+        return trade_value(cards)
 
     def plenty_can_fund(cards, cost):
         missing = tuple(max(0, n - h) for n, h in zip(cost, cards))
@@ -143,7 +167,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         pay, receive, partner = terms[:5], terms[5:10], terms[-1]
         threat = trade_table.threat(partner)
         after = tuple(h-p+n for h,p,n in zip(hand, pay, receive))
-        wins_now = any(all(n >= need for n,need in zip(after,cost)) for cost in winning_costs)
+        wins_now = any(payable(after, cost) for cost in winning_costs)
         if wins_now:
             return 100 - .02 * threat
         if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
@@ -154,7 +178,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
                 return -1
             gain = value(tuple(h - n for h, n in zip(after, cost))) - value(left)
         else:
-            value = plenty_trade_value() if trade_table.can_play_plenty else trade_value
+            value = plenty_trade_value() if trade_table.can_play_plenty else active_trade_value
             gain = value(after) - value(tuple(hand))
         return gain - .02 * threat - .1 - trade_table.trade_risk(partner, pay, receive)
 
@@ -203,7 +227,16 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         # If the bank already offers a profitable exchange, the domestic deal
         # has to improve on it. Building and card play retain their priorities.
         alternative = max(0., score(best)) if best.action_type == T.MARITIME_TRADE else 0.
-        offer = propose(hand, trade_value, board, color, trade_table, alternative, winning_costs)
+        offer = propose(hand, active_trade_value, board, color, trade_table, alternative)
+        if offer:
+            best = Action(color, T.OFFER_TRADE, offer)
+    if (can_offer and winning_costs and best.action_type in (T.END_TURN, T.BUY_DEVELOPMENT_CARD,
+            T.BUILD_ROAD, T.MARITIME_TRADE, T.OFFER_TRADE)
+            and not any(payable(hand, cost) for cost in winning_costs)):
+        # A second offer is never sent. Prefer a realistic deal that buys the
+        # last point over a speculative draw or a merely profitable proposal.
+        offer = propose(hand, trade_value, board, color, trade_table, 0.,
+                        finishing=lambda cards: any(payable(cards, cost) for cost in winning_costs))
         if offer:
             best = Action(color, T.OFFER_TRADE, offer)
     return tactical_action(land, actions, best)
