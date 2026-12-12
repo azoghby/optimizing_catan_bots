@@ -9,7 +9,8 @@ import sys
 
 from practice.bookmarks import routes as bookmark_routes, upgrade_bookmarks
 from player import BotPlayer
-from versions import RELEASES, load_release
+from versions import RELEASES, export_policy, load_release
+from replay_learning import BASE, STORE, learned_seat, promoted_seats
 
 root = Path(__file__).resolve().parent
 os.environ["DATABASE_URL"] = "sqlite:///" + str(root / "games.sqlite")
@@ -20,6 +21,14 @@ for label in RELEASES:
 REGISTRY.register(BotPlayer.LABEL, BotPlayer)
 # Old saves store the unversioned registry key. Seat them with the latest bot.
 REGISTRY.register("WINTER", BotPlayer)
+promotions = list(promoted_seats(STORE))
+if promotions:
+    export_policy(release_cache.name, BASE, "replay_base")
+    from replay_base.player import BotPlayer as ReplayBase
+    for label, rules in promotions:
+        seat = learned_seat(ReplayBase, rules)
+        seat.LABEL = label
+        REGISTRY.register(label, seat)
 dist = root / ".upstream/ui/dist"
 
 

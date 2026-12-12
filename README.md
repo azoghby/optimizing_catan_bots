@@ -34,8 +34,11 @@ Use **Bookmark this move** during play to keep a note. Once the game finishes, t
 | Inspect a particular decision | `./review.sh GAME_ID MOVE` |
 | Play your own copy starting just before that decision | `./practice-turn.sh GAME_ID MOVE --seed 42` |
 | Have v_17 play new games and review its own choices | `./self-review.sh` |
+| Learn from trade-versus-development replays across games | `./learn.sh --rounds 3` |
 
 The automated review samples midgame choices such as saving, settling, upgrading, trading and buying development. It compares the recorded move with legal alternatives on matched dice, development decks and plausible hidden hands. The most promising alternatives get a second test on fresh simulated futures. The report shows how often each move won, including cases where the first result disappeared. A playable copy keeps the original hands, reshuffles the undealt deck, and starts a new dice stream. Your original save and bookmarks stay local. [Example with fresh replay results](docs/SELF_REVIEW.md)
+
+Training keeps paired outcomes between runs. Each new experimental bot plays fresh games, and a learned policy reaches the browser after it clears a separate whole-game comparison. [How the learning loop works](docs/REPLAY_LEARNING.md)
 
 ## What improved?
 

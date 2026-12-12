@@ -214,6 +214,7 @@ def run_review(positions, *, revision="v_17", screen_worlds=6, verify_worlds=32,
                         sample_key=pos.key,
                         move=pos.move,
                         actor=seat.name,
+                        hand_counts=list(get_player_freqdeck(pos.game.state, seat)),
                         hand=cards_label(get_player_freqdeck(pos.game.state, seat)),
                         points=get_actual_victory_points(pos.game.state, seat),
                         public_points={
@@ -344,6 +345,9 @@ def main():
     )
     report["sources"] = sources
     print_report(report)
+    from replay_labels import save_review_labels
+    from replay_learning import STORE
+    save_review_labels(report, STORE)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(report, indent=2) + "\n")
