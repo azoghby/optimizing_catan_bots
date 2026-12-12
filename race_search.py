@@ -46,6 +46,11 @@ def scoring_routes(board, seat):
     if houses >= 2 and cities <= 2:
         routes.append(((0, 0, 0, 4, 6), 2))
     sites = board.buildable_node_ids(seat.color)
+    if not sites and houses < 5:
+        used = sum(owner == seat.color for owner in board.roads.values()) // 2
+        if used < 15 and any(n in board.board_buildable_ids
+                              for edge in board.buildable_edges(seat.color) for n in edge):
+            routes.append(((2, 2, 1, 1, 0), 1))
     if sites and cities < 4:
         # If all five houses are deployed, upgrade first to free a piece;
         # otherwise the newly placed settlement can itself be upgraded.
@@ -57,15 +62,35 @@ def scoring_routes(board, seat):
     return routes
 
 
+def hidden_deals(rng, table, observer):
+    """Sample rival cards and the next purchase jointly from the unseen pool."""
+    pool = table.unseen_development or (14, 5, 2, 2, 2)
+    deck = np.repeat(np.arange(len(pool)), pool)
+    deals = rng.permuted(np.tile(deck, (WORLDS, 1)), axis=1)
+    held = {}
+    valid = np.ones(WORLDS, dtype=bool)
+    offset = 0
+    for seat in table.seats:
+        if seat.color == observer:
+            continue
+        cards = deals[:, offset:offset + seat.dev_count]
+        hidden = (cards == 1).sum(axis=1)
+        valid &= seat.points + hidden < table.target_points
+        held[seat.color] = hidden, (cards == 0).any(axis=1)
+        offset += seat.dev_count
+    top_point = deals[:, offset] == 1 if offset < len(deck) else np.zeros(WORLDS, dtype=bool)
+    return held, valid, top_point
+
+
 def finish_risk(board, color, table, moves):
-    """For each move estimate the strongest rival's one-turn finishing chance.
+    """For each move estimate the chance that any rival can finish before we act again.
 
     Compare every block/steal against the same dice, estimated cards and hidden
     VP/knight draws. A later seven ends the block; future robber destinations,
-    domestic trades and newly bought cards are outside this short horizon.
+    domestic trades and draws after the first development purchase are omitted.
     """
     ordered = [s.color for s in table.seats]
-    rivals = [s for s in table.seats if s.color != color and s.forecast and s.forecast.routes
+    rivals = [s for s in table.seats if s.color != color and s.forecast
               and s.points + s.dev_count + 2 >= table.target_points]
     if not rivals or color not in ordered:
         return {}
@@ -73,9 +98,11 @@ def finish_risk(board, color, table, moves):
     # the game's random stream or depend on its seed.
     rng = np.random.default_rng(78607)
     rolls = rng.integers(1, 7, (WORLDS, len(ordered), 2)).sum(axis=2)
-    risk = dict.fromkeys(moves, 0.)
+    losses = {move: np.zeros(WORLDS, dtype=bool) for move in moves}
+    held, valid, top_point = hidden_deals(rng, table, color)
+    if not valid.any():
+        return {}
     army_target = max([3] + [s.knights + 1 for s in table.seats if s.has_army])
-    pool = table.unseen_development or (14, 5, 2, 2, 2)
     for seat in rivals:
         distance = (ordered.index(seat.color) - ordered.index(color)) % len(ordered)
         dice = rolls[:, :distance]
@@ -91,10 +118,8 @@ def finish_risk(board, color, table, moves):
             indexes = (np.cumsum(hand, axis=1) <= pick[:, None]).sum(axis=1)
             steal[np.arange(WORLDS), indexes] = 1
 
-        hidden = rng.multivariate_hypergeometric(pool, min(seat.dev_count, sum(pool)), WORLDS)
-        hidden_points = hidden[:, 1]
-        possible = seat.points + hidden_points < table.target_points
-        army = (not seat.has_army and seat.knights + 1 >= army_target) & (hidden[:, 0] > 0)
+        hidden_points, has_knight = held[seat.color]
+        army = (not seat.has_army and seat.knights + 1 >= army_target) & has_knight
         needed = table.target_points - seat.points - hidden_points - 2 * army
 
         payouts = np.zeros((13, 5), dtype=int)
@@ -111,6 +136,8 @@ def finish_risk(board, color, table, moves):
         income = payouts[dice]
         gross = hand + income.sum(axis=1)
         routes = scoring_routes(board, seat)
+        dev_cost = (0, 0, 1, 1, 1)
+        discard_routes = routes + [(dev_cost, 1)]
         ratios = np.asarray(seat.forecast.ratios)
         # Reuse evaluations when a choice affects neither this seat's income nor hand.
         estimates = {}
@@ -125,7 +152,7 @@ def finish_risk(board, color, table, moves):
                         if key[0] is not None:
                             i, lost = blocked[coord]
                             cards[:, i] -= lost[:, step]
-                        discard_excess(cards, dice[:, step] == 7, table.discard_limit, routes)
+                        discard_excess(cards, dice[:, step] == 7, table.discard_limit, discard_routes)
                 else:
                     cards = gross - steal if key[1] else gross.copy()
                     if key[0] is not None:
@@ -136,6 +163,10 @@ def finish_risk(board, color, table, moves):
                     delta = cards - cost
                     can_pay = (np.maximum(delta, 0) // ratios).sum(axis=1) >= np.maximum(-delta, 0).sum(axis=1)
                     can_win |= (needed <= points) & can_pay
-                estimates[key] = np.count_nonzero(can_win & possible) / max(1, np.count_nonzero(possible))
-            risk[move] = max(risk[move], estimates[key])
-    return risk
+                if np.any(top_point & (needed == 1)):
+                    delta = cards - dev_cost
+                    can_buy = (np.maximum(delta, 0) // ratios).sum(axis=1) >= np.maximum(-delta, 0).sum(axis=1)
+                    can_win |= (needed == 1) & top_point & can_buy
+                estimates[key] = can_win
+            losses[move] |= estimates[key]
+    return {move: float(worlds[valid].mean()) for move, worlds in losses.items()}

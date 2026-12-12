@@ -104,7 +104,7 @@ def public_pickups(board, colors, recent_actions, from_setup=False):
 
 
 class BotPlayer(Player):
-    LABEL = "v_15"
+    LABEL = "v_16"
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
@@ -151,6 +151,10 @@ class BotPlayer(Player):
             responses = memory.trade_responses
             tactical_hands = any(a.action_type in (ActionType.MOVE_ROBBER, ActionType.PLAY_MONOPOLY)
                                  for a in playable_actions)
+            if any(a.action_type == ActionType.REJECT_TRADE for a in playable_actions):
+                proposer = state.colors[state.current_turn_index]
+                gap = game.vps_to_win - get_visible_victory_points(state, proposer)
+                tactical_hands |= gap <= 2 or (gap == 3 and get_dev_cards_in_hand(state, proposer) > 0)
             means, worlds, seat_worlds = memory.posterior(own_hand, sizes, tactical_hands)
         rates = production_rates(state.board, state.colors)
         seats = []

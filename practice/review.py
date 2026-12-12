@@ -15,6 +15,7 @@ from catanatron.web.models import get_game_state
 from practice.bookmarks import Bookmark
 from server import app
 from player import BotPlayer
+from intelligence import finish_features, finish_probability
 
 
 def describe(position):
@@ -71,6 +72,8 @@ def main():
     parser.add_argument("move", type=int, nargs="?")
     parser.add_argument("--decision-move", type=int,
                         help="inspect this earlier move if the bookmark was made after the decision")
+    parser.add_argument("--threats", action="store_true",
+                        help="show the working observer's end-of-turn rival win estimates")
     parser.add_argument("--alternative", help="working, an option number, or JSON action for a custom trade")
     parser.add_argument("--samples", type=int, default=32)
     parser.add_argument("--seed", type=int, default=410000)
@@ -105,7 +108,33 @@ def main():
             original = original._replace(value=None)
         print("Recorded move", json.dumps(action_to_json(original)))
         describe(position)
-        working = BotPlayer(original.color).decide(position, position.playable_actions)
+        observer = BotPlayer(original.color)
+        if args.threats:
+            module = import_module(type(observer).__module__)
+            with patch.object(module, "choose", wraps=module.choose) as choose:
+                working = observer.decide(position, position.playable_actions)
+            if choose.called:
+                table = choose.call_args.args[5]
+                order = [s.color for s in table.seats]
+                rivals = [s for s in table.seats if s.color != original.color]
+                if (table.turn_color == original.color and len(order) == 4 and table.target_points == 10
+                        and max(s.points for s in rivals) >= 6):
+                    army = max([3] + [s.knights + 1 for s in table.seats if s.has_army])
+                    print("Estimated rival wins before your next turn if you end here")
+                    ranks = []
+                    for rival in rivals:
+                        distance = (order.index(rival.color) - order.index(original.color)) % len(order)
+                        chance = finish_probability(finish_features(rival, army, distance))
+                        ranks.append((chance, rival))
+                    for chance, rival in sorted(ranks, key=lambda pair: -pair[0]):
+                        print(f"{rival.color.value}: {chance:.0%} · {rival.points} public VP · "
+                              f"{rival.hand_size} resources · {rival.dev_count} held devs")
+                else:
+                    print("Estimates apply on the observer's own late turn in four-seat, ten-point games.")
+            else:
+                print("Forced action; no threat assessment for this decision.")
+        else:
+            working = observer.decide(position, position.playable_actions)
         print(f"Working bot at move {move}", json.dumps(action_to_json(working)))
         options = sorted(position.playable_actions, key=lambda a: json.dumps(action_to_json(a)))
         for i, move in enumerate(options, 1):

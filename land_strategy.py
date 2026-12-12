@@ -5,6 +5,7 @@ from catanatron.models.enums import ActionType as T, RESOURCES
 
 from opening_plan import OpeningDraft
 from production_forecast import RoundForecast
+from intelligence import finish_features, finish_probability
 
 CITY = (0, 0, 0, 2, 3)
 SETTLEMENT = (1, 1, 1, 1, 0)
@@ -38,6 +39,7 @@ class LandPlan:
         self.sites = board.buildable_node_ids(color)
         self._site_values = {}
         self._road_awards = {}
+        self._capture_boards = {}
         self._retake_risks = {}
         self._followups = {}
         self.initial = getattr(table, "initial", False)
@@ -106,8 +108,48 @@ class LandPlan:
             costs[tile] = targeted * pips / 36
         return costs
 
+    @cached_property
+    def defensive_sites(self):
+        """Value closing a rival's last direct settlement when it could end the game."""
+        if self.table.target_points != 10 or len(self.table.seats) != 4 or self.initial:
+            return {}
+        seats = list(self.table.seats)
+        order = [s.color for s in seats]
+        if self.color not in order:
+            return {}
+        result = {}
+        army_target = max([3] + [s.knights + 1 for s in seats if s.has_army])
+        for seat in seats:
+            forecast = seat.forecast
+            if seat.color == self.color or seat.points + min(seat.dev_count, 5) < 9 or not forecast:
+                continue
+            if not any(cost == SETTLEMENT for cost, _ in forecast.routes):
+                continue
+            sites = self.board.buildable_node_ids(seat.color)
+            if not sites:
+                continue
+            # To remove the route, every alternative must disappear under the
+            # distance rule. Occupying a rival's second-choice site alone buys no time.
+            banned = set.intersection(*({n, *self.board.buildable_subgraph[n]} for n in sites))
+            if not banned:
+                continue
+            ready = 1 / (1 + forecast.delay(forecast.hand, SETTLEMENT) / 4)
+            alternatives = [cost for cost, _ in forecast.routes if cost != SETTLEMENT]
+            # A rival can still buy a road and head for a different site.
+            alternatives.append(ROAD_SETTLEMENT)
+            fallback = max(1 / (1 + forecast.delay(forecast.hand, cost) / 4) for cost in alternatives)
+            if fallback >= ready:
+                continue
+            distance = (order.index(seat.color) - order.index(self.color)) % len(seats)
+            chance = finish_probability(finish_features(seat, army_target, distance))
+            for node in banned:
+                result[node] = max(result.get(node, 0.), chance * (ready - fallback))
+        return result
+
     def building_gain(self, kind, node):
         income = self.site(node) - (self.port_gain(node) if kind == T.BUILD_CITY else 0)
+        if kind == T.BUILD_SETTLEMENT:
+            income += self.defensive_sites.get(node, 0.)
         return income - .85 * sum(self.blocked_income.get(t, 0.) for t in self.board.map.adjacent_tiles[node])
 
     @cached_property
@@ -200,7 +242,19 @@ class LandPlan:
         return node in self.rival_sites or any(n in self.rival_sites
                                               for n in self.board.buildable_subgraph[node])
 
-    def road_value(self, edge):
+    @cached_property
+    def extra_road_discount(self):
+        # If another legal edge already reaches a site, compare paying for a
+        # house through each corridor after one more round of production.
+        # Some future value remains beyond that horizon even with no trade.
+        if self.sites or self.expansion_cost() != ROAD_SETTLEMENT:
+            return 1.
+        forecast = RoundForecast(self.board, self.color, max(1, len(self.table.seats)))
+        soon = forecast.chance(self.hand, ROAD_SETTLEMENT)
+        later = forecast.chance(self.hand, (3, 3, 1, 1, 0))
+        return .25 + .75 * (.1 + later) / (.1 + soon)
+
+    def road_value(self, edge, paid=False):
         best = 0.
         for end in set(edge) - self.network - self.board.buildings.keys():
             if end in self.board.board_buildable_ids:
@@ -209,7 +263,7 @@ class LandPlan:
                 if (nxt in self.network or nxt not in self.board.board_buildable_ids
                         or self.board.get_edge_color((end, nxt)) is not None):
                     continue
-                survival = .56
+                survival = .56 * (self.extra_road_discount if paid else 1.)
                 if self.contested(nxt):
                     survival *= .55
                 if self.initial:
@@ -252,6 +306,7 @@ class LandPlan:
             trial.build_road(self.color, edge)
             distance = None
             if trial.road_color == self.color:
+                self._capture_boards[edge] = trial
                 distance = 0
             elif self.roads_used < 14:
                 near_award = trial.road_lengths[self.color] >= target - 1
@@ -262,10 +317,31 @@ class LandPlan:
                     attempt = trial.copy()
                     attempt.build_road(self.color, following)
                     if attempt.road_color == self.color:
+                        self._capture_boards[edge] = attempt
                         distance = 1
                         break
             self._road_awards[edge] = distance
         return self._road_awards[edge]
+
+    @cached_property
+    def award_line(self):
+        """A shortest verified one- or two-edge capture and its resulting board."""
+        target = max(5, self.board.road_length + 1)
+        if (self.board.road_color == self.color or self.roads_used >= 15
+                or self.roads_used + 2 < target):
+            return None
+        two_roads = None
+        for edge in sorted(self.board.buildable_edges(self.color)):
+            distance = self.road_distance(edge)
+            if distance == 0:
+                return ROAD, self._capture_boards[edge]
+            if distance == 1 and two_roads is None:
+                two_roads = (2, 2, 0, 0, 0), self._capture_boards[edge]
+        return two_roads
+
+    @property
+    def award_cost(self):
+        return self.award_line[0] if self.award_line else None
 
     def road_award(self, edge):
         return 2 if self.road_distance(edge) == 0 else 0
@@ -295,19 +371,24 @@ class LandPlan:
         if self.settlements and self.cities < 4:
             site_yield = max(sum(self.board.map.node_production[n].values()) for n, b in self.own.items() if b == "SETTLEMENT")
             options.append((CITY, 2.25 + (.25 if self.race else .8 * site_yield)))
+        expansion = None
         if self.settlements < 5:
             if self.sites:
+                expansion = SETTLEMENT
                 urgency = .22 if any(self.contested(n) for n in self.sites) else 0
                 options.append((SETTLEMENT, 2.1 + urgency))
             else:
-                cost = self.expansion_cost()
-                if cost:
-                    options.append((cost, 1.65 if self.race else 1.8))
-        if not deck_available and self.roads_used < 15:
-            distances = (self.road_distance(edge) for edge in self.board.buildable_edges(self.color))
-            roads = min((d + 1 for d in distances if d is not None), default=0)
-            if roads:
-                options.append(((roads, roads, 0, 0, 0), 2.5))
+                expansion = self.expansion_cost()
+                if expansion:
+                    options.append((expansion, 1.65 if self.race else 1.8))
+        # When highways cannot reach another settlement, or the two award
+        # points win immediately, price a verified capture in today's market.
+        wins_with_award = self.table.own_points + 2 >= self.table.target_points
+        consider_award = wins_with_award or expansion is None or not deck_available
+        if not self.initial and consider_award and self.award_line:
+            cost, board = self.award_line
+            value = 3.5 if wins_with_award else 2.5 - 1.4 * self.road_retake(board)
+            options.append((cost, value))
         # With no feasible build, hand valuation still prices useful reserves.
         return options or [((0, 0, 0, 0, 0), 1.)]
 
@@ -326,7 +407,7 @@ class LandPlan:
         if kind == T.BUILD_ROAD:
             if self.initial:
                 return self.draft.road_score(node, self)
-            value = self.road_value(node)
+            value = self.road_value(node, paid=not free_road)
             distance = self.road_distance(node)
             if distance == 0:
                 award = 2

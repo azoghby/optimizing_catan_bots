@@ -5,7 +5,7 @@ from math import comb
 from catanatron.models.enums import ActionType as T, RESOURCES
 
 from production_forecast import RoundForecast
-from land_strategy import CITY, DEVELOPMENT, SETTLEMENT
+from land_strategy import CITY, DEVELOPMENT, ROAD_SETTLEMENT, SETTLEMENT
 CARD_ACTIONS = {T.BUY_DEVELOPMENT_CARD, T.PLAY_KNIGHT_CARD, T.PLAY_ROAD_BUILDING,
                 T.PLAY_YEAR_OF_PLENTY, T.PLAY_MONOPOLY}
 
@@ -75,7 +75,10 @@ def development_scores(color, hand, board, actions, table, production, goals,
             score += 2.
         # Compare the identical dice futures with and without the purchase.
         # This credits clustered payouts and surplus that a port can convert.
-        if build_costs and sum(hand) <= 9 and len(table.seats) >= 2:
+        purchases = build_costs.copy()
+        if ROAD_SETTLEMENT in initial_gaps and initial_gaps[ROAD_SETTLEMENT] <= 2:
+            purchases.add(ROAD_SETTLEMENT)
+        if purchases and sum(hand) <= 9 and len(table.seats) >= 2:
             forecast = RoundForecast(board, color, len(table.seats))
             # A city doubles one particular settlement. Early in a slow race,
             # price the cards that upgrade can produce over the next six rounds.
@@ -92,7 +95,7 @@ def development_scores(color, hand, board, actions, table, production, goals,
             leader = max((table.threat(s.color) for s in others), default=0)
             horizon = min(6, remaining, max(1, table.target_points - leader)) * len(table.seats)
             losses = []
-            for cost in build_costs:
+            for cost in purchases:
                 delay = forecast.chance(hand, cost) - forecast.chance(after, cost)
                 weight = 14 if remaining <= 1 else 12
                 if cost == CITY and remaining > 2:

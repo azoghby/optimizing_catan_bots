@@ -4,6 +4,7 @@ from pathlib import Path
 import subprocess
 
 RELEASES = {
+    "v_15": "554da36a2c6f2ff7f4e35099ec0a94c1d802bf6c",
     "v_14": "89e506de55aa45ded63563e8dc16a4f66f911902",
     "v_13": "5db6d76ff73e53c88596a6ba2ec69f9ca71d9ccd",
     "v_12": "5a1ea9fe6c82082844780e2cfcb490aeaf648922",

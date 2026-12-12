@@ -1,8 +1,9 @@
 """Compare a pinned public-information robber experiment with the unmodified policy.
 
 Use --finish for acting-seat win rates as well as survival until its next turn.
-Outcomes use v_11 for every continuation seat and preserve the recorded private
-hands. These branches vary future chance, not the pre-decision hidden world.
+The historical patch uses v_11 continuations. With --race-only, all seats use
+the reference release after the first move; each pair shares future rolls and
+remaining deck order. Both modes preserve the recorded hands.
 """
 
 import argparse
@@ -12,13 +13,15 @@ from functools import partial
 import os
 from pathlib import Path
 import random
+import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
 import numpy as np
 from catanatron import Color, Game
-from catanatron.models.enums import ActionType as T
+from catanatron.game import TURNS_LIMIT
+from catanatron.models.enums import ActionRecord, ActionType as T
 from catanatron.state_functions import get_visible_victory_points
 from versions import export_policy
 
@@ -49,30 +52,43 @@ def check_expansion():
     assert risk[miss] == 1 and risk[steal] < 0.25
 
 
-def outcome(game, move, seed, horizon, finish):
+def outcome(game, move, seed, horizon, finish, paired_dice=False):
     from baseline.player import BotPlayer
 
     branch = game.copy()
     branch.random = branch.state.random = random.Random(seed)
     branch.state.players = [BotPlayer(c) for c in branch.state.colors]
+    dice = random.Random(seed ^ 0x16A)
+    if paired_dice:
+        random.Random(seed ^ 0xCD7).shuffle(branch.state.development_listdeck)
     branch.execute(move)
+    def advance():
+        action = branch.state.current_player().decide(branch, branch.playable_actions)
+        record = None
+        if paired_dice and action.action_type == T.ROLL:
+            record = ActionRecord(action, (dice.randint(1, 6), dice.randint(1, 6)))
+        branch.execute(action, action_record=record)
     while not branch.winning_color() and branch.state.num_turns < horizon:
-        branch.play_tick()
+        advance()
     winner = branch.winning_color()
     alive = winner in (None, move.color)
-    if finish and not winner:
-        winner = branch.play()
+    if finish:
+        while not winner and branch.state.num_turns < TURNS_LIMIT:
+            advance()
+            winner = branch.winning_color()
+        if winner is None:
+            raise RuntimeError("unfinished paired continuation")
     return int(alive), int(winner == move.color)
 
 
-def audit(seed, repetitions, finish):
+def audit(seed, repetitions, finish, paired_dice=False):
     from baseline.player import BotPlayer
     from incumbent.player import BotPlayer as Incumbent
     from defender.player import BotPlayer as Shadow
 
     game = Game([BotPlayer(c) for c in Color], seed=seed)
     counts = Counter(boards=1)
-    while not game.winning_color() and game.state.num_turns < 1000:
+    while not game.winning_color() and game.state.num_turns < TURNS_LIMIT:
         actions = game.playable_actions
         if actions[0].action_type == T.MOVE_ROBBER:
             actor = game.state.current_color()
@@ -86,7 +102,7 @@ def audit(seed, repetitions, finish):
                     results = []
                     for move in (old, new):
                         samples = (
-                            outcome(game, move, seed * 100 + j, horizon, finish)
+                            outcome(game, move, seed * 100 + j, horizon, finish, paired_dice)
                             for j in range(repetitions)
                         )
                         results.append(tuple(map(sum, zip(*samples))))
@@ -114,20 +130,40 @@ if __name__ == "__main__":
     parser.add_argument("--workers", type=int, default=5)
     parser.add_argument("--continuations", type=int, default=12, choices=range(1, 101), metavar="N")
     parser.add_argument("--finish", action="store_true")
+    parser.add_argument("--race-only", action="store_true",
+                        help="use the reference for all seats and replace only its robber finish model")
+    parser.add_argument("--risk-penalty", type=float,
+                        help="override the frozen policy’s penalty on simulated robber finish risk")
+    parser.add_argument("--ablate-penalty", action="store_true",
+                        help="compare the new finish model at the reference and candidate penalties")
     args = parser.parse_args()
+    if args.ablate_penalty and (not args.race_only or args.risk_penalty is None):
+        parser.error("--ablate-penalty requires --race-only and --risk-penalty")
     if os.environ.get("PYTHONHASHSEED") != "0":
         os.execve(
             sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"}
         )
     with TemporaryDirectory() as directory:
-        export_policy(directory, "v_11", "baseline")
+        export_policy(directory, args.reference if args.race_only else "v_11", "baseline")
         for package in ("incumbent", "defender"):
             export_policy(directory, args.reference, package)
         patch = Path(__file__).resolve().parent / "experiments" / "expansion_defense.patch"
-        subprocess.run(["git", "apply", str(patch)], cwd=Path(directory, "defender"), check=True)
+        if args.race_only:
+            shutil.copyfile(Path(__file__).with_name("race_search.py"), Path(directory, "defender", "race_search.py"))
+        else:
+            subprocess.run(["git", "apply", str(patch)], cwd=Path(directory, "defender"), check=True)
+        if args.ablate_penalty:
+            shutil.copyfile(Path(directory, "defender", "race_search.py"), Path(directory, "incumbent", "race_search.py"))
+        if args.risk_penalty is not None:
+            chooser = Path(directory, "defender", "bot.py")
+            code = chooser.read_text()
+            if "28 * risk" not in code:
+                raise ValueError("reference risk coefficient changed")
+            chooser.write_text(code.replace("28 * risk", f"{args.risk_penalty} * risk"))
         sys.path.insert(0, directory)
-        check_expansion()
-        run = partial(audit, repetitions=args.continuations, finish=args.finish)
+        if not args.race_only:
+            check_expansion()
+        run = partial(audit, repetitions=args.continuations, finish=args.finish, paired_dice=args.race_only)
         with ProcessPoolExecutor(args.workers) as pool:
             total = Counter()
             examples = []

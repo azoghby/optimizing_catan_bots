@@ -1,6 +1,7 @@
 """Assess visible production, races and robber choices from an acting seat's view."""
 from dataclasses import dataclass
 from functools import cached_property
+from math import exp
 
 from catanatron.models.enums import RESOURCES, ActionType
 from race_search import scoring_routes
@@ -123,6 +124,28 @@ def build_forecast(board, seat, rates, road_target):
     return BuildForecast(tuple(routes), tuple(rates), ratios, seat.holdings)
 
 
+# Regularized logistic fit on frozen v_15 games, predicting a rival wins
+# before the observer gets another turn. Coefficients use only public seat
+# features. The audit reports held-out checks on two opponent populations.
+FINISH_WEIGHTS = (-6.537, 1.589, .845, .882, .543, .976, 1.183, 1.474, 1.021, .098)
+
+
+def finish_features(seat, army_target, distance):
+    forecast = seat.forecast
+    options = [(1 / (1 + forecast.delay(forecast.hand, cost) / 4), points)
+               for cost, points in forecast.routes] if forecast else []
+    ready = max((value for value, _ in options), default=0.)
+    road = max((value for value, points in options if points >= 2), default=0.)
+    knight = int(not seat.has_army and seat.knights + 1 >= army_target and seat.dev_count > 0)
+    return (1., seat.points - 8, seat.threat - seat.points, min(3, seat.dev_count),
+            ready, road, knight, min(12, seat.hand_size) / 6,
+            sum(forecast.rates) if forecast else 0., distance - 2)
+
+
+def finish_probability(features):
+    return 1 / (1 + exp(-sum(w * x for w, x in zip(FINISH_WEIGHTS, features))))
+
+
 def robber_scores(board, color, table, goal, hand, actions):
     seats = {s.color: s for s in table.seats}
     colors = set(seats) | {owner for owner, _ in board.buildings.values()} | {color}
@@ -131,6 +154,21 @@ def robber_scores(board, color, table, goal, hand, actions):
     danger = {c: table.threat(c) for c in colors}
     strongest = max((danger[c] for c in colors if c != color), default=0.)
     weights = {c: max(.35, 1. - .13 * (strongest - d)) for c, d in danger.items()}
+    # A nine-point seat with empty hands can have less immediate winning
+    # pressure than an eight-point rival holding several development cards.
+    # Modulate production denial only; the seat-specific simulated effects
+    # and the value of a possible theft remain separate comparisons.
+    block_weights = weights.copy()
+    if (len(table.seats) == 4 and table.target_points == 10 and color in seats
+            and max((s.points for s in table.seats if s.color != color), default=0) >= 6):
+        order = tuple(s.color for s in table.seats)
+        army = max([3] + [s.knights + 1 for s in table.seats if s.has_army])
+        chances = {s.color: finish_probability(finish_features(
+            s, army, (order.index(s.color) - order.index(color)) % len(order)))
+            for s in table.seats if s.color != color}
+        peak = max(chances.values())
+        for rival, chance in chances.items():
+            block_weights[rival] = max(.35, weights[rival] - .8 * (peak - chance))
     payout_values = {}
 
     def block(coord):
@@ -165,7 +203,7 @@ def robber_scores(board, color, table, goal, hand, actions):
                     after[i] += count
                     payout_values[key] = forecast.progress(after) - forecast.readiness
                 dependence *= 1 + .8 * payout_values[key]
-            sign = -1.5 if c == color else weights[c]
+            sign = -1.5 if c == color else block_weights[c]
             total += sign * count * pips * dependence
         return total
 

@@ -5,7 +5,7 @@ from turn_search import tactical_action
 from development import development_scores
 from intelligence import robber_scores
 from land_strategy import CITY, ROAD_SETTLEMENT, SETTLEMENT, LandPlan
-from trade_policy import PublicSeat, TradeTable, trade_evaluator, propose, counteroffer, contested_trade_cost
+from trade_policy import PublicSeat, TradeTable, trade_evaluator, propose, counteroffer, contested_trade_cost, trade_defense
 
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
 
@@ -34,7 +34,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
 
     if robber:
         for move, risk in finish_risk(board, color, trade_table, robber).items():
-            robber[move] -= 28 * risk
+            robber[move] -= 105 * risk
 
     free_road = not trade_table.initial and all(a.action_type == T.BUILD_ROAD for a in actions)
 
@@ -80,6 +80,9 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
             expansion = land.expansion_cost()
             if expansion:
                 winning_costs.append(expansion)
+
+    if trade_table.own_points + 2 >= trade_table.target_points and land.award_cost:
+        winning_costs.append(land.award_cost)
 
     ratios = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
 
@@ -151,17 +154,26 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
     site_cost = (contested_trade_cost(board, color, trade_table)
                  if any(a.action_type == T.REJECT_TRADE for a in actions) else None)
 
+    defense = trade_defense(board, trade_table) if site_cost else None
+
     def response_gain(terms):
         receive, pay = terms[:5], terms[5:10]
         threat = trade_table.threat(trade_table.turn_color)
-        if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
+        if bank_equivalent(pay, receive):
             return -1
         after = tuple(h+n-p for h,n,p in zip(hand, receive, pay))
+        safe, finish_gain = defense(tuple(receive), tuple(pay)) if defense else (False, 0.)
+        if threat >= trade_table.target_points - 1:
+            # A premium that leaves the active seat unable to score may be
+            # worth taking when it funds our own point build.
+            if not safe or not any(benefit > 1 and payable(after, cost) and not payable(hand, cost)
+                                   for cost, benefit in goals):
+                return -1
         risk = trade_table.trade_risk(trade_table.turn_color, pay, receive)
         if site_cost:
             risk += site_cost(pay, receive)
         margin = .8 if threat >= trade_table.target_points - 2 else .12
-        return trade_value(after) - trade_value(tuple(hand)) - margin - risk
+        return trade_value(after) - trade_value(tuple(hand)) - margin - risk - 20 * finish_gain
 
     def confirmation_gain(terms):
         pay, receive, partner = terms[:5], terms[5:10], terms[-1]

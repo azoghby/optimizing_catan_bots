@@ -1,9 +1,12 @@
 """Domestic trade decisions using own cards and the public table."""
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import combinations_with_replacement
+from math import comb
 
 from catanatron.models.enums import RESOURCES
+from race_search import scoring_routes
 
 # Request and offer up to two cards each. A one-for-two can be fair when the
 # single card is hard for the other seat to produce.
@@ -63,6 +66,67 @@ class TradeTable:
 
     def points(self, color):
         return next((seat.points for seat in self.seats if seat.color == color), 0)
+
+
+def trade_defense(board, table):
+    """Price a deal from the responder's seat, conditional on the public offer."""
+    seat = next((s for s in table.seats if s.color == table.turn_color), None)
+    if not seat or not seat.forecast or seat.points + seat.dev_count < table.target_points - 3:
+        return None
+    routes = tuple(scoring_routes(board, seat))
+    ratios = seat.forecast.ratios
+    cards = table.unseen_development or (14, 5, 2, 2, 2)
+    unseen, vp = sum(cards), cards[1]
+    held = min(seat.dev_count, unseen)
+    # Exclude hidden VP allocations in which this game would already be over.
+    hidden = [(n, comb(vp, n) * comb(unseen - vp, held - n))
+              for n in range(min(held, vp, table.target_points - seat.points - 1) + 1)
+              if held - n <= unseen - vp]
+    total = sum(weight for _, weight in hidden)
+    chance = {points: sum(weight for n, weight in hidden if seat.points + n + points >= table.target_points)
+              / max(1, total) for _, points in routes}
+
+    def shortfall(hand, cost):
+        diff = tuple(h - need for h, need in zip(hand, cost))
+        return sum(max(0, -v) for v in diff) - sum(max(0, v) // ratio for v, ratio in zip(diff, ratios))
+
+    # With no action cards held, a road award still needs at least one
+    # paid edge. Use the most favorable possible remaining hand for this
+    # upper bound, including the option of drawing a VP from the deck.
+    occupied_edges = sum(c == seat.color for c in board.roads.values()) // 2
+    award_target = max(5, board.road_length + 1)
+    safety_costs = [cost for cost, _ in routes]
+    if not seat.has_road and occupied_edges < 15:
+        distance = max(1, award_target - occupied_edges)
+        safety_costs.append((distance, distance, 0, 0, 0))
+    if vp:
+        safety_costs.append((0, 0, 1, 1, 1))
+    # Include even a hypothetical neighboring settlement for the safe bound.
+    safety_costs.append((1, 1, 1, 1, 0))
+
+    worlds = Counter(seat.hand_worlds)
+
+    @lru_cache(maxsize=None)
+    def evaluate(give, get):
+        # Proposer gives 'give' and receives 'get'. What they publicly offer
+        # is evidence. A counter is conditional on their ability to pay it.
+        unknown = seat.hand_size - sum(give)
+        safe = (unknown >= 0 and not held and sum(give) > sum(get)
+                and all(shortfall(get, cost) > unknown for cost in safety_costs))
+        if not seat.hand_worlds or not any(chance.values()):
+            return safe, 0.
+        gain, consistent = 0., 0
+        for world, frequency in worlds.items():
+            if any(h < n for h, n in zip(world, give)):
+                continue
+            after = tuple(h - n + v for h, n, v in zip(world, give, get))
+            before_win = max((chance[p] for cost, p in routes if shortfall(world, cost) <= 0), default=0.)
+            after_win = max((chance[p] for cost, p in routes if shortfall(after, cost) <= 0), default=0.)
+            gain += frequency * max(0., after_win - before_win)
+            consistent += frequency
+        return safe, gain / consistent if consistent else 0.
+
+    return evaluate
 
 
 def hand_evaluator(production, goals, ports):
