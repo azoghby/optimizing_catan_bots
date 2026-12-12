@@ -36,17 +36,18 @@ TABLES = (
 )
 
 
-def make_player(name, color):
+def make_player(name, color, candidate_module):
     if name == "learned":
         from original_learner.midgame_policy import LearnedPlayer
         return LearnedPlayer(color)
     if name == "upstream_weighted_random":
         return WeightedRandomPlayer(color)
-    return import_module("frozen_" + name + ".player").BotPlayer(color)
+    module = candidate_module if name == "candidate" else "player"
+    return import_module("frozen_" + name + "." + module).BotPlayer(color)
 
 
 def evaluate(task):
-    index, seed, candidate = task
+    index, seed, candidate, references, candidate_module = task
     table_index = index % len(TABLES)
     table = TABLES[table_index]
     order = Game([Player(c) for c in Color], seed=seed).state.colors
@@ -56,8 +57,8 @@ def evaluate(task):
     rivals = {order[(seat + i + 1) % 4]: table[(offset + i) % 3] for i in range(3)}
     wins = []
     timing = Counter()
-    for idx, version in enumerate((*REFERENCES, candidate)):
-        players = [make_player(version if c == actor else rivals[c][0], c) for c in Color]
+    for idx, version in enumerate((*references, candidate)):
+        players = [make_player(version if c == actor else rivals[c][0], c, candidate_module) for c in Color]
         game = Game(players, seed=seed)
         dice = random.Random(seed ^ 0x47192)
         while not game.winning_color() and game.state.num_turns < TURNS_LIMIT:
@@ -79,7 +80,7 @@ def evaluate(task):
     return table_index, seat, wins, timing
 
 
-def report(rows):
+def report(rows, references):
     groups = {}
     unfinished = 0
     hist = Counter()
@@ -90,7 +91,7 @@ def report(rows):
         groups.setdefault((table, seat), []).append([w or 0 for w in wins])
     for table, lineup in enumerate(TABLES):
         outcomes = np.concatenate([groups[table, seat] for seat in range(4)])
-        print(lineup, "wins (v_15, v_16, candidate)", outcomes.sum(axis=0).tolist(), "/", len(outcomes))
+        print(lineup, f"wins ({references[0]}, {references[1]}, candidate)", outcomes.sum(axis=0).tolist(), "/", len(outcomes))
     rng = np.random.default_rng(29183)
     sampled = np.zeros((10000, 2))
     differences = np.zeros(2)
@@ -105,7 +106,7 @@ def report(rows):
         draws = rng.integers(len(arr), size=(len(sampled), len(arr)))
         sampled += diffs[draws].sum(axis=1)
     intervals = np.quantile(sampled / len(rows), [.025, .975], axis=0)
-    for j, reference in enumerate(REFERENCES):
+    for j, reference in enumerate(references):
         print(f"vs {reference} paired win difference {differences[j]/len(rows):+.2%}, "
               f"95% board interval {intervals[0,j]:+.2%} to {intervals[1,j]:+.2%}, "
               f"{gained[j]} new wins and {lost[j]} lost wins")
@@ -121,6 +122,8 @@ def report(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--module", default="player", help="candidate module exporting BotPlayer")
+    parser.add_argument("--references", nargs=2, default=REFERENCES, help="two frozen comparison policies")
     parser.add_argument("--workers", type=int, default=5)
     parser.add_argument("--candidate", help="evaluate a committed bot revision on a fresh seed block")
     parser.add_argument("--start", type=int, help="first untouched board of the 360-board gate")
@@ -129,6 +132,8 @@ def main():
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("workers must be positive")
+    if not args.module.isidentifier() or ((args.module != "player" or tuple(args.references) != REFERENCES) and not args.candidate):
+        parser.error("use custom references or a policy module with --candidate and --start")
     boards, start, candidate = (12, 785900, "v_16") if args.smoke else (BOARDS, START, "learned")
     if args.candidate or args.start is not None:
         if args.smoke or not args.candidate or args.start is None:
@@ -139,19 +144,20 @@ def main():
             export_policy(directory, args.candidate, "frozen_candidate")
         elif candidate == "learned":
             export_policy(directory, "7a41435", "original_learner")
-        for name in sorted({name for table in TABLES for name, _ in table} - {"upstream_weighted_random"}):
+        packages = {name for table in TABLES for name, _ in table} | set(args.references)
+        for name in sorted(packages - {"upstream_weighted_random"}):
             export_policy(directory, name, "frozen_" + name)
         sys.path.insert(0, directory)
         with ProcessPoolExecutor(args.workers) as pool:
-            rows = list(pool.map(evaluate, [(i, start+i, candidate) for i in range(boards)]))
+            rows = list(pool.map(evaluate, [(i, start+i, candidate, args.references, args.module) for i in range(boards)]))
     if args.output:
         with args.output.open("w") as stream:
             for index, (table, seat, wins, _) in enumerate(rows):
                 item = {"seed": start + index, "seat": seat, "table": TABLES[table],
                         "opponent_offset": index // (len(TABLES) * 4) % 3,
-                        "versions": [*REFERENCES, args.candidate or candidate], "wins": wins}
+                        "versions": [*args.references, args.candidate or candidate], "candidate_module": args.module, "wins": wins}
                 print(json.dumps(item), file=stream)
-    passed = report(rows)
+    passed = report(rows, args.references)
     if args.smoke:
         if any(wins[1] != wins[2] or None in wins for _, _, wins, _ in rows):
             raise AssertionError("identical v_16 runs differed or game unfinished")
