@@ -2,7 +2,7 @@
 from functools import lru_cache
 from math import comb
 
-from catanatron.models.enums import ActionType as T
+from catanatron.models.enums import Action, ActionType as T, RESOURCES
 
 from land_strategy import CITY, DEVELOPMENT
 from production_forecast import RoundForecast
@@ -133,9 +133,35 @@ def knight_leverage(table, color, actions, pool):
                             pool[0], pool[1], total, winning, limits)
 
 
+def port_city_target(land, exchange):
+    """City enabled by this exact legal exchange, when the alternative is buying a card."""
+    if land.cities >= 4 or not land.settlements or all(h >= n for h, n in zip(land.hand, CITY)):
+        return None
+    cards = list(land.hand)
+    for resource in exchange.value[:-1]:
+        if resource:
+            cards[RESOURCES.index(resource)] -= 1
+    cards[RESOURCES.index(exchange.value[-1])] += 1
+    if not all(h >= n for h, n in zip(cards, CITY)):
+        return None
+    if all(h >= c + d for h, c, d in zip(cards, CITY, DEVELOPMENT)):
+        return None
+    targets = (Action(land.color, T.BUILD_CITY, n) for n, kind in land.own.items() if kind == 'SETTLEMENT')
+    return max(targets, key=land.score).value
+
+
 def army_purchase(land, actions, build):
     """Reconsider an affordable city against the value of one development draw."""
-    if build.action_type != T.BUILD_CITY or land.table.own_points + 1 >= land.table.target_points:
+    if land.table.own_points + 1 >= land.table.target_points:
+        return build
+    target = build.value
+    if build.action_type == T.MARITIME_TRADE and land.table.compare_port_city:
+        if not any(a.action_type == T.BUY_DEVELOPMENT_CARD for a in actions):
+            return build
+        target = port_city_target(land, build)
+        if target is None:
+            return build
+    elif build.action_type != T.BUILD_CITY:
         return build
     buy = next((a for a in actions if a.action_type == T.BUY_DEVELOPMENT_CARD), None)
     if buy is None or all(h >= c + d for h, c, d in zip(land.hand, CITY, DEVELOPMENT)):
@@ -162,7 +188,7 @@ def army_purchase(land, actions, build):
     catch_up = forecast.chance(after, CITY)
     blocked = land.board.map.land_tiles[land.board.robber_coordinate]
     income = sum((6 - abs(7 - t.number)) / 36 * (.5 if t is blocked else 1.)
-                 for t in land.board.map.adjacent_tiles[build.value] if t.resource)
+                 for t in land.board.map.adjacent_tiles[target] if t.resource)
     lead = max((s.threat for s in table.seats if s.color != color), default=0)
     rounds = min(4., max(1., table.target_points - lead))
     city_value = 1. + rounds * len(table.seats) * income / 5. - .55 * catch_up

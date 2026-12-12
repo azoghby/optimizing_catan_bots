@@ -105,6 +105,7 @@ def public_pickups(board, colors, recent_actions, from_setup=False):
 
 class BotPlayer(Player):
     LABEL = "v_17"
+    compare_port_city = False
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
@@ -214,6 +215,6 @@ class BotPlayer(Player):
                            state.discard_counts[state.color_to_index[self.color]], state.free_roads_available,
                            player_can_play_dev(state, self.color, "YEAR_OF_PLENTY"),
                            offers_this_turn[0] if confirmed_this_turn and len(offers_this_turn) == 1 else (),
-                           len(offers_this_turn) >= 2)
+                           len(offers_this_turn) >= 2, self.compare_port_city)
         return choose(self.color, own_hand, state.board,
                       playable_actions, bool(offers_this_turn), table)
