@@ -279,7 +279,10 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
                 return active_trade_value(cards) + funded
 
             terms = best.value if best.action_type == T.OFFER_TRADE else ()
-            sufficient = terms and sum(terms[:5]) == 1 and funded_build(
+            # Keep an already fundable premium: the extra card can buy the
+            # partner's consent. Revisit complex 2-for-2 terms and deals that
+            # leave the build unfunded.
+            sufficient = terms and min(sum(terms[:5]), sum(terms[5:])) == 1 and funded_build(
                 tuple(h - p + r for h, p, r in zip(hand, terms[:5], terms[5:])), targets)
             if not sufficient:
                 offer = propose(hand, conversion_value, board, color, trade_table, 0., single=True)
