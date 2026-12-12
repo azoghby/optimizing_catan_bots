@@ -56,6 +56,7 @@ class TradeTable:
     confirmed_offer: tuple = ()
     followup_offer: bool = False
     compare_port_city: bool = False
+    card_port_builds: bool = False
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)

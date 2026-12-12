@@ -33,12 +33,25 @@ def development_scores(color, hand, board, actions, table, production, goals,
     initial_gaps = {tuple(cost): deficit(hand, cost) for cost, _ in goals}
     rates = tuple(production[r] for r in RESOURCES)
 
-    def windfall(after):
+    conversion = getattr(table, "card_port_builds", False)
+    if conversion:
+        ports = board.get_player_port_resources(color)
+        ratios = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
+
+    def funded(cards, cost, stock):
+        gaps = [max(0, need - have) for have, need in zip(cards, cost)]
+        return (sum(gaps) <= sum(max(0, h - n) // rate for h, n, rate in zip(cards, cost, ratios))
+                and (not stock or all(g <= available for g, available in zip(gaps, stock))))
+
+    def windfall(after, stock=None):
         # A card matters most when it converts into a legal point this turn.
         # Check every feasible goal because the best build can change after a draw.
         best = 0.
         for cost, gap in initial_gaps.items():
-            if gap == 0 or deficit(after, cost) > 0:
+            if conversion and cost in build_costs:
+                if funded(hand, cost, table.bank) or not funded(after, cost, stock):
+                    continue
+            elif gap == 0 or deficit(after, cost) > 0:
                 continue
             if cost in build_costs:
                 value = 100 if remaining <= 1 else 9 if cost == CITY else 8
@@ -272,7 +285,9 @@ def development_scores(color, hand, board, actions, table, production, goals,
             for take, frequency in outcomes.items():
                 after = list(hand)
                 after[i] += int(take)
-                payoff = max(windfall(after), monopoly_trade_payoff(after, i)) if take else 0.
+                payoff = windfall(after, table.bank) if take else 0.
+                if take and not conversion:
+                    payoff = max(payoff, monopoly_trade_payoff(after, i))
                 # Beyond a feasible build, excess copies usually buy other
                 # resources at this seat's exchange rate. Eight wood need
                 # not be worth eight immediately useful cards.
@@ -288,7 +303,8 @@ def development_scores(color, hand, board, actions, table, production, goals,
             after = list(hand)
             for resource in action.value:
                 after[RESOURCES.index(resource)] += 1
-            payoff = windfall(after)
+            stock = tuple(b - (a - h) for b, a, h in zip(table.bank, after, hand)) if conversion else ()
+            payoff = windfall(after, stock)
             scarcity = sum(1 / (.5 + 3 * rates[i] + hand[i])
                            for i, resource in enumerate(RESOURCES)
                            for _ in range(after[i] - hand[i]))
