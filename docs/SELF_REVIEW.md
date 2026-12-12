@@ -15,6 +15,8 @@ Each source game plays to a winner. We sample turns when the seat has three thro
 
 The first run found 690 eligible decisions, sampled 24, and played 870 continuations. None of the four finalists cleared the corrected significance threshold. Six futures are enough to suggest a question. Even 48 can leave the decision unresolved. The comparison estimates the value of one move followed by the fixed continuation policies. Human negotiations and plans that require several different follow-up moves can produce different outcomes.
 
+The second run found 1,448 eligible choices and played 1,728 continuations from 48 sampled positions. One of four finalists held up. On board 824003, move 353, Red had four brick, two sheep, one wheat and one ore, and was tied with a rival on two played Knights. Red offered its only ore for another brick. Buying development instead won 18 of 96 fresh futures versus four for the offer. Buying alone won 16 matched pairs and offering alone won two (adjusted one-sided p = .0026). This is a specific case to investigate when improving trade selection. Run `./practice-turn.sh --example army --seed 42` to take Red’s turn.
+
 To review your latest finished game, run `./review.sh --scan`. To play a specific decision twice yourself, run `./practice-turn.sh GAME_ID MOVE --seed 42` twice and open both URLs. Each copy has its own save. The [project guide](../README.md) includes a featured public position you can try immediately.
 
 ## Should a bot buy development before trading with the bank?

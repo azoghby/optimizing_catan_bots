@@ -22,6 +22,8 @@ Setup downloads the pinned engine and builds the UI once. Afterward, `./play.sh`
 - **For a full game**, open [the local table](http://127.0.0.1:5071), choose **Human** and three **v_17** opponents, then click **Start**. The preset uses v_9. Choose **Manual** under bot pace to step through opponents’ moves.
 - **For the pictured turn**, run `./practice-turn.sh --seed 42` in a second terminal in the project directory. Open the URL it prints. You play Red. Run the command again for a second copy with the same future seed.
 
+- **For a decision the reviewer found on its own**, run `./practice-turn.sh --example army --seed 42`. You have four brick, one ore and two played Knights. Would you trade your last ore for another brick or spend it on development? [See how both moves played out](docs/SELF_REVIEW.md).
+
 ## Learn from a game
 
 Use **Bookmark this move** during play to keep a note. Once the game finishes, these commands work from the project directory:

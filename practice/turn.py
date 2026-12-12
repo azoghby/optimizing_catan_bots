@@ -2,6 +2,9 @@
 import argparse
 import random
 from uuid import uuid4
+from importlib import import_module
+from tempfile import TemporaryDirectory
+import sys
 
 from catanatron import Color, Game
 from catanatron.registry import REGISTRY
@@ -10,14 +13,26 @@ from catanatron.web.models import get_game_state, upsert_game_state
 from werkzeug.exceptions import HTTPException
 
 from server import app
+from versions import export_policy
 
 
-def featured_position():
-    # Recreate the measured city-versus-development decision from a public seed.
-    game = Game([REGISTRY.build("v_15", color) for color in Color], seed=573194)
-    for _ in range(395):
-        game.play_tick()
-    return game
+def featured_position(example="city"):
+    revision, seed, move = {
+        "city": ("v_15", 573194, 396),
+        "army": ("v_17", 824003, 353),
+    }[example]
+    with TemporaryDirectory() as folder:
+        package = "practice_example_" + revision
+        export_policy(folder, revision, package)
+        sys.path.insert(0, folder)
+        try:
+            policy = import_module(package + ".player").BotPlayer
+            game = Game([policy(color) for color in Color], seed=seed)
+            for _ in range(move - 1):
+                game.play_tick()
+            return game
+        finally:
+            sys.path.remove(folder)
 
 
 def for_practice(position, seed):
@@ -50,12 +65,15 @@ def main():
     p.add_argument("game", nargs="?", help="finished local game ID; omit for the published example")
     p.add_argument("move", nargs="?", type=int, help="one-based decision number")
     p.add_argument("--seed", type=int, help="repeat the future dice and undealt deck for matched practice")
+    p.add_argument("--example", choices=("army", "city"), help="play a published decision")
     args = p.parse_args()
+    if args.example and args.game:
+        p.error("choose a published example or a local game")
     if (args.game is None) != (args.move is None):
         p.error("provide both the finished game ID and the decision number, or neither")
     with app.app_context():
         if args.game is None:
-            game = featured_position()
+            game = featured_position(args.example or "city")
         else:
             try:
                 head = get_game_state(args.game)

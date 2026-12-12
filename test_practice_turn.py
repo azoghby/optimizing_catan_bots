@@ -35,6 +35,16 @@ class PlayableTurnTest(unittest.TestCase):
                          [(x.action_type, x.value) for x in original.playable_actions])
         self.assertEqual(snapshot, state_to_json(original))
 
+    def test_discovered_army_example_recreates_the_recorded_trade(self):
+        game = featured_position("army")
+        self.assertEqual(len(game.state.action_records), 352)
+        self.assertEqual(game.state.current_color(), Color.RED)
+        self.assertEqual(list(get_player_freqdeck(game.state, Color.RED)), [0, 4, 2, 1, 1])
+        self.assertTrue(any(a.action_type == T.BUY_DEVELOPMENT_CARD for a in game.playable_actions))
+        action = game.state.current_player().decide(game, game.playable_actions)
+        self.assertEqual(action.action_type, T.OFFER_TRADE)
+        self.assertEqual(list(action.value[:10]), [0, 0, 0, 0, 1, 0, 1, 0, 0, 0])
+
     def test_web_can_choose_either_move_in_its_own_copy(self):
         with TemporaryDirectory() as d:
             app = create_practice_app({'SQLALCHEMY_DATABASE_URI': 'sqlite:///' + str(Path(d)/'demo.sqlite')})
