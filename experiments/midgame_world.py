@@ -118,7 +118,7 @@ def sampled_game(game, seed):
     return branch
 
 
-def branch_wins(game, actions, seed, *, policy_cls=None):
+def branch_wins(game, actions, seed, *, policy_cls=None, on_finish=None):
     """Play each first move through to a winner in the same sampled world."""
     if policy_cls is None:
         from player import BotPlayer as policy_cls
@@ -141,6 +141,8 @@ def branch_wins(game, actions, seed, *, policy_cls=None):
             branch.execute(move, action_record=record)
             winner = branch.winning_color()
             if winner is not None:
+                if on_finish is not None:
+                    on_finish(first, branch)
                 results.append(int(winner == hero))
                 break
             actor = state.current_player()
