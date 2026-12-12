@@ -1,4 +1,7 @@
 """Reproduce domestic -> bank -> build and bounded repeat negotiation."""
+from importlib import import_module
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 from catanatron import Game, Color
@@ -7,6 +10,7 @@ from land_strategy import CITY
 from player import BotPlayer
 from test_trades import decide, opening, set_hand
 from trade_policy import build_premium
+from versions import export_policy
 
 
 def one_supplier(game, hand, supplier):
@@ -88,3 +92,27 @@ class TradeChainTests(unittest.TestCase):
                 rest = [a.action_type for a in finish_turn(game) if a.color == actor]
                 self.assertNotIn(T.OFFER_TRADE, rest)
                 self.assertIn(T.CANCEL_TRADE if counter else T.BUILD_CITY, rest)
+
+    def test_frozen_wheat_port_position_needs_a_premium_to_gain_a_city(self):
+        # Replay an archived trajectory without requiring the user's game data.
+        with TemporaryDirectory() as directory:
+            export_policy(directory, 'v_15', 'premium_test_v15')
+            sys.path.insert(0, directory)
+            try:
+                frozen = import_module('premium_test_v15.player').BotPlayer
+                game = Game([frozen(c) for c in Color], seed=564232)
+                for _ in range(103):
+                    game.play_tick()
+                white = game.state.current_color()
+                self.assertEqual(white, Color.WHITE)
+                game.state.players = [BotPlayer(c) if c == white else frozen(c) for c in game.state.colors]
+                premium = decide(game)
+                self.assertEqual(premium, Action(white, T.OFFER_TRADE, (0, 0, 2, 0, 0, 0, 0, 0, 1, 0)))
+                cheaper = game.copy()
+                cheaper.execute(Action(white, T.OFFER_TRADE, (0, 0, 1, 0, 0, 0, 0, 0, 1, 0)))
+                self.assertNotIn(T.BUILD_CITY, [a.action_type for a in finish_turn(cheaper)])
+                game.execute(premium)
+                own = [a.action_type for a in finish_turn(game) if a.color == white]
+                self.assertEqual(own, [T.CONFIRM_TRADE, T.MARITIME_TRADE, T.BUILD_CITY, T.END_TURN])
+            finally:
+                sys.path.remove(directory)

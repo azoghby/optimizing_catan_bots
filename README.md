@@ -4,7 +4,7 @@ Run `./setup.sh` once online with Git, uv, Node and npm installed. Then run `./p
 
 Click Start, then click an outlined intersection and an adjoining dashed road when your setup turn arrives. Use Offer trade after rolling to enter quantities for each resource you give and request. Each other seat can accept, decline, or send a counteroffer. Choose Counteroffer to edit the deal from your own perspective. The proposer can select an original acceptance, pick one of the revised deals, or cancel. Cards move only when the proposer confirms. The separate Trade menu handles banks and ports. Games are saved to games.sqlite. Bookmark the game URL to resume after restarting.
 
-Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_16 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and can make one domestic offer per turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
+Start with `turn_search.py` to tune what the bot builds on its turn. `opening_plan.py` models the settlement draft, `land_strategy.py` scores locations and roads, and `development.py` decides when to buy or play cards. `army_draw.py` compares an upgrade to buying into the Army race. For trades, edit `trade_policy.py`. For robber moves, edit `intelligence.py` and `race_search.py`. Restart the server after editing and select v_17 for the seats you want to run the working policy. Each seat reconstructs its own beliefs from the game log and may initiate a second domestic offer only after a confirmed deal and only to fund a point build that turn. Catanatron supplies rules, map generation, storage, and the React board under GPL-3.0-or-later. setup.sh pins its commit. catanatron.patch integrates the trade controls, default seats and rules, and corrects trade validation and responder order.
 
 Bot pace is saved in this browser. Slow waits three seconds before each bot action. Manual waits for Next bot move. The latest move appears beside the pace control, and a ring or outline marks the latest settlement, city, or road until the next action.
 
@@ -30,14 +30,15 @@ Choose a version independently for every bot seat at game creation. The browser 
 | v_14 | Opening-road survival, patient free roads, recipient-aware trade prices and development-card timing |
 | v_15 | Fundable third-settlement routes, protected expansion cards and negotiated finishes |
 | v_16 | Public finish estimates, multi-rival robber defense, conditional trades and midgame plan switching |
+| v_17 | [Army-aware city and card choices, VP draw odds, and trades that fund builds through the bank or ports](V17_RESULTS.md) |
 
 Git tags use the same names. The board-only presentation update between v_1 and v_2 used the v_1 strategy.
 
 The [midgame learning study](MIDGAME_LEARNING.md) indexes the saved games, plays competing actions to ten points under matched hidden hands and dice, and evaluates an offline-trained Python policy against v_15 and v_16. Start with `midgame_policy.py` for the candidate actions and features, or `eval_midgame_examples.py` to recheck a saved decision.
 
-### Practice against v_16 and review moves
+### Practice against v_17 and review moves
 
-Open http://127.0.0.1:5071 after running `./play.sh`. Select Human and three v_16 seats. Slow or Manual bot pace makes it easier to mark an exact decision. Click **Bookmark this move** after the move you want to keep. Under **Saved moves**, **Before** and **After** open that exact board in a new read-only tab. Use **Add note** beside a saved move and click **Save note**. You can edit the note later. Notes appear alongside the game ID and move number in `./review.sh`. The bookmark and game stay in the local SQLite database across restarts.
+Open http://127.0.0.1:5071 after running `./play.sh`. Select Human and three v_17 seats. Slow or Manual bot pace makes it easier to mark an exact decision. Click **Bookmark this move** after the move you want to keep. Under **Saved moves**, **Before** and **After** open that exact board in a new read-only tab. Use **Add note** beside a saved move and click **Save note**. You can edit the note later. Notes appear alongside the game ID and move number in `./review.sh`. The bookmark and game stay in the local SQLite database across restarts.
 
 After the game, use the terminal to inspect the acting seat's hand, its estimates of other hands when available, the recorded move and legal alternatives. Run from the project directory:
 
