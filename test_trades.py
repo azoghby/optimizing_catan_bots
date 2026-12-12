@@ -55,6 +55,27 @@ class TradeDecisions(unittest.TestCase):
         action = self.response((0, 0, 3, 0, 0), (0, 0, 0, 1, 0), (0, 0, 1, 0, 0))
         self.assertEqual(action, T.ACCEPT_TRADE)
 
+    def test_requested_premium_depends_on_partner_surplus_and_port(self):
+        from trade_policy import PublicSeat, TradeTable, propose
+
+        game = opening()
+        board = game.state.board
+        actor, partner = game.state.colors[:2]
+        hand = (1, 0, 0, 0, 0)
+        # Hold the proposer's incentive fixed. Only the recipient's public
+        # inventory estimate or port changes across these positions.
+        def wheat_requested(count, ports, wood_in_bank=10):
+            seat = PublicSeat(partner, 2, count, holdings=(0, 0, 0, count, 0))
+            with patch.object(board, "get_player_port_resources", return_value=ports):
+                terms = propose(hand, lambda cards: 4 * cards[3], board, actor,
+                                TradeTable((seat,), actor, bank=(wood_in_bank, 10, 10, 10, 10)), 0)
+            return terms[8]
+
+        self.assertEqual(wheat_requested(2, set()), 1)
+        self.assertEqual(wheat_requested(4, set()), 2)
+        self.assertEqual(wheat_requested(4, {"WHEAT"}), 1)
+        self.assertEqual(wheat_requested(4, {"WHEAT"}, wood_in_bank=0), 2)
+
     def test_mixed_offer_converts_surplus_into_a_city(self):
         action = self.response((2, 0, 3, 1, 2), (0, 0, 0, 1, 1), (1, 0, 1, 0, 0))
         self.assertEqual(action, T.ACCEPT_TRADE)

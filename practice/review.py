@@ -69,12 +69,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("game", nargs="?")
     parser.add_argument("move", type=int, nargs="?")
-    parser.add_argument("--alternative", help="option number, or JSON action for a custom trade")
+    parser.add_argument("--decision-move", type=int,
+                        help="inspect this earlier move if the bookmark was made after the decision")
+    parser.add_argument("--alternative", help="working, an option number, or JSON action for a custom trade")
     parser.add_argument("--samples", type=int, default=32)
     parser.add_argument("--seed", type=int, default=410000)
     args = parser.parse_args()
     if (args.game is None) != (args.move is None) or args.samples < 1:
         parser.error("supply a game and move together, and a positive sample count")
+    if args.decision_move is not None and (args.move is None or not 1 <= args.decision_move <= args.move):
+        parser.error("--decision-move must be between 1 and the bookmarked move")
     with app.app_context():
         if args.game is None:
             bookmarks = Bookmark.query.order_by(Bookmark.game_id, Bookmark.move).all()
@@ -93,19 +97,27 @@ def main():
         end = get_game_state(args.game)
         if end.winning_color() is None:
             parser.error("finish the game before reviewing seat-private decisions")
-        position = get_game_state(args.game, args.move - 1)
-        original = end.state.action_records[args.move - 1].action
+        move = args.decision_move if args.decision_move is not None else args.move
+        position = get_game_state(args.game, move - 1)
+        original = end.state.action_records[move - 1].action
         # The engine attaches the outcome to these two decisions in its log.
         if original.action_type in (ActionType.BUY_DEVELOPMENT_CARD, ActionType.ROLL):
             original = original._replace(value=None)
         print("Recorded move", json.dumps(action_to_json(original)))
         describe(position)
+        working = BotPlayer(original.color).decide(position, position.playable_actions)
+        print(f"Working bot at move {move}", json.dumps(action_to_json(working)))
         options = sorted(position.playable_actions, key=lambda a: json.dumps(action_to_json(a)))
         for i, move in enumerate(options, 1):
             print(i, json.dumps(action_to_json(move)))
         if args.alternative is None:
             return
-        if args.alternative.isdecimal():
+        if args.alternative == "working":
+            alternative = working
+            if alternative == original:
+                print("Both policies chose the recorded move.")
+                return
+        elif args.alternative.isdecimal():
             index = int(args.alternative)
             if not 1 <= index <= len(options):
                 parser.error("option number out of range")

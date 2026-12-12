@@ -297,10 +297,15 @@ class OpeningDraft:
         # The opening road always touches a settlement. Its next road must
         # reach a legal intersection after the rest of the placement draft.
         for end in set(edge) - land.network - self.board.buildings.keys():
-            candidates = set(self.board.buildable_subgraph[end]) & self.available
-            candidates.difference_update(land.network)
+            candidates = {n for n in self.board.buildable_subgraph[end]
+                          if n in self.available and n not in land.network
+                          and self.board.get_edge_color((end, n)) is None}
             if candidates:
-                value = sum(max((land.site(n) for n in candidates & surviving), default=0)
-                            for surviving in self.surviving_sites) / len(self.surviving_sites)
-                return .7 * value + .3 * land.road_value(edge)
-        return land.road_value(edge)
+                baseline = max(land.site(n) for n in candidates)
+                surviving = self.surviving_sites
+                forecast = sum(max((land.site(n) for n in candidates & sites), default=0.)
+                               for sites in surviving) / len(surviving)
+                # A model can miss a rival's return pick. Give the best
+                # unblocked route a small prior even if all drafts close it.
+                return .8 * forecast + .2 * baseline
+        return 0.

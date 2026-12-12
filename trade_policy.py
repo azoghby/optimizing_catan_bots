@@ -49,6 +49,7 @@ class TradeTable:
     discard_limit: int = 7
     discards_owed: int = 0
     free_roads: int = 0
+    can_play_plenty: bool = False
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
@@ -97,6 +98,24 @@ def expected_hand(observed, size, production_prior):
                  for n, r in zip(observed, production_prior))
 
 
+@dataclass(frozen=True)
+class _Partner:
+    seat: PublicSeat
+    holdings: tuple
+    intake: tuple
+    payout: tuple
+    next_intake: tuple
+    next_payout: tuple
+    ports: set
+
+    def balance(self, give, want):
+        def price(bundle, first, second):
+            if len(bundle) == 2 and bundle[0] == bundle[1]:
+                return first[bundle[0]] + second[bundle[1]]
+            return sum(first[i] for i in bundle)
+        return price(give, self.intake, self.next_intake) / price(want, self.payout, self.next_payout)
+
+
 def _partner_estimates(board, own_color, table):
     # Expected holdings are estimates from visible buildings, never card identities.
     rates = {s.color: [.04] * 5 for s in table.seats if s.color != own_color}
@@ -113,7 +132,6 @@ def _partner_estimates(board, own_color, table):
         # Neutral prior for unknown cards. Public pickups and spending give a
         # much stronger signal than terrain alone in the turns after a roll.
         holdings = seat.holdings or expected_hand(seat.recent_cards, seat.hand_size, rate)
-        prices = [demand / (.35 + r + .45 * h) for demand,r,h in zip(BASE_DEMAND,rate,holdings)]
         # Estimate reservation prices with a possible build in mind. Use the
         # fractional public estimate directly and soften the effect because an
         # opponent can have another plan or a different mix of cards.
@@ -126,11 +144,16 @@ def _partner_estimates(board, own_color, table):
             costs.append((1, 1, 1, 1, 0))
         target = min(costs, key=lambda cost: sum(
             max(0, n - h) / (.12 + p) for n, h, p in zip(cost, holdings, rate)))
-        payout = [price * (1 + .7 * min(1., max(0., need + 1 - h)))
-                  for price, need, h in zip(prices, target, holdings)]
-        intake = [price * (1 + .7 * min(1., max(0., need - h)))
-                  for price, need, h in zip(prices, target, holdings)]
-        estimates.append((seat, holdings, intake, payout))
+        def prices(change, reserve):
+            # Each successive card changes the recipient's inventory. Spending
+            # both copies can consume the one needed for their next build.
+            held = [max(0., h + change) for h in holdings]
+            return tuple(demand / (.35 + r + .45 * h) *
+                         (1 + .7 * min(1., max(0., need + reserve - h)))
+                         for demand, r, h, need in zip(BASE_DEMAND, rate, held, target))
+
+        estimates.append(_Partner(seat, holdings, prices(0, 0), prices(0, 1),
+                                  prices(1, 0), prices(-1, 1), board.get_player_port_resources(seat.color)))
     return estimates
 
 
@@ -158,13 +181,24 @@ def propose(hand, value, board, color, table, alternative_gain, winning_costs=()
                 continue
             wins_now = any(all(n >= needed for n, needed in zip(after, cost)) for cost in winning_costs)
             likelihood = 0.
-            for seat, holdings, intake, payout in partners:
+            for partner in partners:
+                seat = partner.seat
                 if (seat.threat >= table.target_points - 1 and not wins_now) or seat.hand_size < len(want):
                     continue
                 # A hard-to-source requested bundle, or a deal lopsided in our
                 # favor, is unlikely to clear. Prefer an attainable next build.
-                supply = min(1., *(holdings[i] / want.count(i) for i in want))
-                balance = sum(intake[i] for i in give) / sum(payout[i] for i in want)
+                supply = min(1., *(partner.holdings[i] / want.count(i) for i in want))
+                if (len(give) == 1 and len(want) == 2 and want[0] == want[1]
+                        and RESOURCES[want[0]] in partner.ports
+                        and (not table.bank or table.bank[give[0]] > 0)):
+                    # The recipient can make this exact exchange on their own
+                    # turn without funding the active player.
+                    continue
+                balance = partner.balance(give, want)
+                # A recipient giving up a net card also finances the active
+                # seat's next move. Require a clearer surplus on their side.
+                if len(want) > len(give):
+                    balance /= 1.35
                 willingness = min(1., max(0., (balance - .5) / .8))
                 race = .65 if seat.threat >= table.target_points - 2 and not wins_now else 1.
                 if len(give) <= len(want):
@@ -202,18 +236,18 @@ def counteroffer(original, hand, response_gain, board, color, table):
     offered = tuple(original[:5])
     asked = tuple(original[5:10])
     proposer = next((entry for entry in _partner_estimates(board, color, table)
-                     if entry[0].color == table.turn_color), None)
+                     if entry.seat.color == table.turn_color), None)
     if not proposer:
         return None
-    seat, holdings, intake, payout = proposer
+    seat = proposer.seat
     if seat.threat >= table.target_points - 1:
         return None
 
     # Their initial offer is direct evidence: they hold the offered cards and
     # have expressed a preference for the requested resources. A replacement
     # should still be attractive to someone on their side of this exchange.
-    ask_prices = [price * (1.5 if n else 1.) for price,n in zip(intake, asked)]
-    give_prices = [price * (.7 if n else 1.) for price,n in zip(payout, offered)]
+    ask_prices = [price * (1.5 if n else 1.) for price,n in zip(proposer.intake, asked)]
+    give_prices = [price * (.7 if n else 1.) for price,n in zip(proposer.payout, offered)]
     variants = [(edit, asked) for edit in _single_edits(offered)]
     variants.extend((offered, edit) for edit in _single_edits(asked))
     best, best_score = None, .15
@@ -225,7 +259,7 @@ def counteroffer(original, hand, response_gain, board, color, table):
         if sum(give) > max(sum(offered), sum(get) + 1):
             continue
         # Only ask for extra payment when the proposer could plausibly supply it.
-        if any(n > old and holdings[i] < .35 * n
+        if any(n > old and proposer.holdings[i] < .35 * n
                for i,(n,old) in enumerate(zip(give,offered))):
             continue
         terms = give + get

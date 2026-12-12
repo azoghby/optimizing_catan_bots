@@ -1,10 +1,12 @@
 """Public-board counterfactuals for opening tempo and off-turn trade exposure."""
 import unittest
+from collections import Counter
 
 from catanatron import Color, Game
 from catanatron.models.enums import Action, ActionType as T
 from bot import choose
 from opening_plan import OpeningDraft
+from land_strategy import LandPlan
 from player import BotPlayer
 from trade_policy import PublicSeat, TradeTable, contested_trade_cost
 
@@ -17,6 +19,32 @@ def replay_setup(seed, moves):
 
 
 class OpeningRaces(unittest.TestCase):
+    def test_first_road_accounts_for_draft_survival(self):
+        game = replay_setup(2, [18])
+        board, color = game.state.board, game.state.current_color()
+        seats = tuple(PublicSeat(c, 0, 0) for c in game.state.colors)
+        plan = LandPlan(color, [0] * 5, board, TradeTable(seats, color, initial=True),
+                        Counter(board.map.node_production[18]))
+        actions = game.playable_actions
+        # Every modeled draft closes both targets of 18–16 (5 and 21),
+        # but leaves a fallback beyond 17. Keep the board and production fixed.
+        self.assertTrue(all(not {5, 21}.intersection(s) for s in plan.draft.surviving_sites))
+        self.assertEqual(max(actions, key=plan.score).value, (17, 18))
+        plan.draft.surviving_sites = [plan.draft.available]
+        self.assertEqual(max(actions, key=plan.score).value, (16, 18))
+
+    def test_free_road_bridge_can_join_old_components_on_the_second_edge(self):
+        game = replay_setup(2, [18, (16, 18), 19, (19, 20), 8, (8, 27), 43, (43, 47),
+                                4, (3, 4), 22, (22, 23), 13, (12, 13), 0, (0, 1)])
+        board, color = game.state.board, game.state.colors[0]
+        board.build_road(color, (1, 6))
+        table = TradeTable(tuple(PublicSeat(c, 2, 1) for c in game.state.colors), color)
+        plan = LandPlan(color, (0, 0, 1, 0, 0), board, table, Counter())
+        self.assertEqual(plan.road_distance((0, 5)), 1)
+        board.build_road(color, (0, 5))
+        board.build_road(color, (5, 16))
+        self.assertEqual(board.road_color, color)
+
     def test_return_pick_depends_on_own_first_road(self):
         for road, expected_site, roads_to_expand in (((15, 17), 0, 2), ((14, 15), 1, 1)):
             game = replay_setup(91, [15, road, 22, (20, 22), 16, (16, 18), 8, (7, 8),

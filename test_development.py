@@ -36,6 +36,13 @@ class DevelopmentTiming(unittest.TestCase):
         self.table.seats[1].holdings = (1, 0, 1, 0, 1)  # Rival spent three ore on a city.
         self.assertLess(self.score(T.PLAY_MONOPOLY, "ORE"), 0)
 
+    def test_monopoly_surplus_depends_on_usable_exchange_rate(self):
+        self.hand = [3, 0, 0, 0, 0]
+        self.table.monopoly_worlds = ((8, 0, 0, 0, 0),)
+        self.assertLess(self.score(T.PLAY_MONOPOLY, "WOOD"), 0)
+        self.board.get_player_port_resources = lambda _: {"WOOD"}
+        self.assertGreater(self.score(T.PLAY_MONOPOLY, "WOOD"), 0)
+
     def test_monopoly_can_fund_winning_port_trade(self):
         self.hand = [0, 0, 0, 2, 2]
         self.table.own_points = 9
@@ -105,6 +112,16 @@ class DevelopmentTiming(unittest.TestCase):
         self.table.own_points = 8
         self.assertGreaterEqual(self.score(T.PLAY_ROAD_BUILDING, distance=1), 100)
 
+    def test_hold_free_roads_until_the_settlement_or_edge_is_at_stake(self):
+        self.board.buildable_edges = lambda color: [(1, 2)] if color == self.color else []
+        self.hand = [0, 0, 1, 1, 0]
+        self.assertLess(self.score(T.PLAY_ROAD_BUILDING, road=.3), 0)
+        self.hand[0] = 1
+        self.assertGreater(self.score(T.PLAY_ROAD_BUILDING, road=.3), 7)
+        self.hand[0] = 0
+        self.board.buildable_edges = lambda color: [(1, 2)]
+        self.assertGreater(self.score(T.PLAY_ROAD_BUILDING, road=.3), 7)
+
     def test_city_site_and_race_pace_change_development_purchase(self):
         self.hand = [0, 0, 1, 2, 2]
         self.table.seats.extend(SimpleNamespace(color=c, knights=0, has_army=False)
@@ -131,6 +148,36 @@ class DevelopmentTiming(unittest.TestCase):
 
 
 class DevelopmentEndgame(unittest.TestCase):
+    def test_offer_before_plenty_then_build_after_trade_response(self):
+        from catanatron.state_functions import player_key
+        from test_trades import opening, set_hand, decide
+
+        for accept in (False, True):
+            with self.subTest(accept=accept):
+                game = opening()
+                actor, *partners = game.state.colors
+                key = player_key(game.state, actor)
+                game.state.player_state[f"{key}_YEAR_OF_PLENTY_IN_HAND"] = 1
+                game.state.player_state[f"{key}_YEAR_OF_PLENTY_OWNED_AT_START"] = True
+                set_hand(game, actor, (0, 0, 0, 4, 2))
+                for other in partners:
+                    set_hand(game, other, (0, 2, 1, 0, 2))
+                offer = decide(game)
+                self.assertEqual(offer.action_type, T.OFFER_TRADE)
+                game.execute(offer)
+                for seat in partners:
+                    response = T.ACCEPT_TRADE if accept and seat == partners[0] else T.REJECT_TRADE
+                    game.execute(next(a for a in game.playable_actions if a.action_type == response))
+                if accept:
+                    confirm = decide(game)
+                    self.assertEqual(confirm.action_type, T.CONFIRM_TRADE)
+                    game.execute(confirm)
+                if not accept or not offer.value[9]:
+                    plenty = decide(game)
+                    self.assertEqual(plenty.action_type, T.PLAY_YEAR_OF_PLENTY)
+                    game.execute(plenty)
+                self.assertEqual(decide(game).action_type, T.BUILD_CITY)
+
     def test_plenty_funds_two_point_finish(self):
         from catanatron.state_functions import player_key
         from test_trades import opening, set_hand, set_public_points, decide

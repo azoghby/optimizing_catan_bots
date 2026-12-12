@@ -77,6 +77,27 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         if land.sites and land.settlements < 5:
             winning_costs.append(SETTLEMENT)
 
+    def plenty_can_fund(cards, cost):
+        missing = tuple(max(0, n - h) for n, h in zip(cost, cards))
+        return (sum(missing) <= 2 and
+                all(n <= b for n, b in zip(missing, trade_table.bank or (19,) * 5)))
+
+    def plenty_trade_value():
+        # Trading can save the card entirely or change which two resources we
+        # draw. Protect the best reachable point build through counteroffers.
+        cost = max((option for option in goals if option[0] in (CITY, SETTLEMENT)
+                    and plenty_can_fund(hand, option[0])),
+                   key=lambda option: option[1], default=None)
+        if not cost:
+            return trade_value
+        target = cost[0]
+        def value(after):
+            if not plenty_can_fund(after, target):
+                return float("-inf")
+            saves_card = all(h >= n for h, n in zip(after, target))
+            return trade_value(after) + 2.5 * saves_card
+        return value
+
     def bank_gain(terms):
         after = hand.copy()
         for resource in terms[:-1]:
@@ -133,7 +154,8 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
                 return -1
             gain = value(tuple(h - n for h, n in zip(after, cost))) - value(left)
         else:
-            gain = trade_value(after) - trade_value(tuple(hand))
+            value = plenty_trade_value() if trade_table.can_play_plenty else trade_value
+            gain = value(after) - value(tuple(hand))
         return gain - .02 * threat - .1 - trade_table.trade_risk(partner, pay, receive)
 
     def score(a):
@@ -172,6 +194,11 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
             offer = propose(left, value, board, color, trade_table, 0.)
             if offer:
                 best = Action(color, T.OFFER_TRADE, offer)
+    elif (can_offer and best.action_type == T.PLAY_YEAR_OF_PLENTY
+          and trade_table.own_points + 1 < trade_table.target_points):
+        offer = propose(hand, plenty_trade_value(), board, color, trade_table, 0.)
+        if offer:
+            best = Action(color, T.OFFER_TRADE, offer)
     elif can_offer and score(best) < 4:
         # If the bank already offers a profitable exchange, the domestic deal
         # has to improve on it. Building and card play retain their priorities.

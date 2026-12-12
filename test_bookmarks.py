@@ -59,4 +59,9 @@ class BookmarkTests(unittest.TestCase):
                                     json.dumps(action_to_json(other)), "--samples", "2"]), contextlib.redirect_stdout(StringIO()) as output:
                 review.main()
             self.assertIn("2 matched continuations", output.getvalue())
+            self.assertEqual(self.client.put(self.bookmarks + "/2").status_code, 204)
+            with patch("sys.argv", ["review", self.game_id, "2", "--decision-move", "1",
+                                    "--alternative", "working", "--samples", "1"]), contextlib.redirect_stdout(StringIO()) as output:
+                review.main()
+            self.assertIn("Working bot at move 1", output.getvalue())
             self.assertEqual(before, self.client.get(self.url + "/states/latest?as=RED").json)

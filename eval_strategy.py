@@ -62,6 +62,16 @@ def play_pair(task):
             return action
 
         winner = game.play(decide_fn=decide)
+        for record in game.state.action_records:
+            action = record.action
+            side = "candidate" if action.color in current else "opponent"
+            if action.action_type == T.OFFER_TRADE:
+                offer = tuple(action.value)
+                result[side, "offers"] += 1
+                result[side, "one_for_two"] += sum(offer[:5]) == 1 and sum(offer[5:]) == 2
+            elif action.action_type == T.CONFIRM_TRADE:
+                result[side, "confirmed"] += 1
+                result[side, "as_offered"] += tuple(action.value[:10]) == offer
         result[size, "games"] += 1
         result[size, "wins"] += winner in current
         result["wins"] += winner in current
@@ -97,6 +107,9 @@ def main():
     print(f"Boards {a.start}..{a.start+a.seeds-1}; {total['unfinished']} unfinished")
     for size in (1, 2, 3):
         print(f"{size} current seats: {total[size,'wins']}/{total[size,'games']} wins")
+    for side in ("candidate", "opponent"):
+        print(f"{side} issued {total[side,'offers']} offers, {total[side,'one_for_two']} giving one for two; "
+              f"{total[side,'confirmed']} confirmed, {total[side,'as_offered']} on original terms")
     # Resample board pairs within each table composition, preserving assignment.
     groups = [[r["wins"]/2 for r, _ in pairs[i::2]] for i in (0, 1)]
     rng = random.Random(2026)

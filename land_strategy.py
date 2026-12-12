@@ -229,13 +229,23 @@ class LandPlan:
                      [s.points for s in self.table.seats if s.color != self.color])
         return points >= self.table.target_points - 3
 
+    def can_join_roads(self, edge):
+        # A bridge can add several existing roads to the same trail. The
+        # bridge may be the second free road rather than the first.
+        if all(n in self.network for n in edge):
+            return True
+        return any(n in self.network and n not in edge and
+                   self.board.get_edge_color((end, n)) is None
+                   for end in set(edge) - self.network - self.board.buildings.keys()
+                   for n in self.board.buildable_subgraph[end])
+
     def road_distance(self, edge):
         """How many further roads to capture the award: zero, one, or unknown."""
         board = self.board
         target = max(5, board.road_length + 1)
         current = board.road_lengths.get(self.color, 0)
         if (board.road_color == self.color or self.roads_used + 2 < target
-                or (current + 2 < target and not all(n in self.network for n in edge))):
+                or (current + 2 < target and not self.can_join_roads(edge))):
             return None
         if edge not in self._road_awards:
             trial = board.copy()
@@ -243,9 +253,12 @@ class LandPlan:
             distance = None
             if trial.road_color == self.color:
                 distance = 0
-            elif (self.roads_used < 14 and trial.road_lengths[self.color] == target - 1
-                  and trial.road_lengths[self.color] > current):
+            elif self.roads_used < 14:
+                near_award = trial.road_lengths[self.color] >= target - 1
                 for following in trial.buildable_edges(self.color):
+                    if not near_award and not (set(following).intersection(edge)
+                            and all(n in self.network or n in edge for n in following)):
+                        continue
                     attempt = trial.copy()
                     attempt.build_road(self.color, following)
                     if attempt.road_color == self.color:
@@ -311,9 +324,9 @@ class LandPlan:
     def score(self, action, free_road=False):
         kind, node = action.action_type, action.value
         if kind == T.BUILD_ROAD:
-            value = self.road_value(node)
             if self.initial:
-                return value + .14 * self.draft.road_score(node, self)
+                return self.draft.road_score(node, self)
+            value = self.road_value(node)
             distance = self.road_distance(node)
             if distance == 0:
                 award = 2

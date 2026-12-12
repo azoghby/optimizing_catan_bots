@@ -176,9 +176,16 @@ def development_scores(color, hand, board, actions, table, production, goals,
             return 105 if remaining <= 2 else 18
         if before_roll:
             return 0.
-        expansion = max((road_value(edge) for edge in edges), default=0.)
+        routes = {edge: road_value(edge) for edge in edges}
+        expansion = max(routes.values(), default=0.)
         if expansion <= 0:
             return -1.
+        if deficit(hand, SETTLEMENT) > 1:
+            # Waiting conceals the intended settlement and preserves both
+            # free roads. An opponent who can take our best edge changes that.
+            valuable = {edge for edge, value in routes.items() if value >= .8 * expansion}
+            if not any(valuable.intersection(board.buildable_edges(s.color)) for s in others):
+                return -1.
         return 6 + min(5., 10 * expansion) + 3 * (deficit(hand, SETTLEMENT) <= 1)
 
     monopoly_available = any(a.action_type == T.PLAY_MONOPOLY for a in cards)
@@ -262,7 +269,14 @@ def development_scores(color, hand, board, actions, table, production, goals,
                 after = list(hand)
                 after[i] += int(take)
                 payoff = max(windfall(after), monopoly_trade_payoff(after, i)) if take else 0.
-                gain = (2.3 * min(8, take) - 7.6 + payoff
+                # Beyond a feasible build, excess copies usually buy other
+                # resources at this seat's exchange rate. Eight wood need
+                # not be worth eight immediately useful cards.
+                useful = min(take, max((max(0, cost[i] - hand[i])
+                                        for cost in initial_gaps), default=0))
+                rate = 2 if action.value in ports else 3 if None in ports else 4
+                buying_power = useful + (take - useful) / rate
+                gain = (2.3 * min(8, buying_power) - 7.6 + payoff
                         + min(take, 3) / (2 + 9 * rates[i] + hand[i]))
                 score += frequency * gain
             score = score / sum(outcomes.values()) + monopoly_denial(i)
