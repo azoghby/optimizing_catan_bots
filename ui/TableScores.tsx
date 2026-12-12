@@ -18,12 +18,12 @@ export default function TableScores({state}: {state: GameState}) {
     };
   });
   return <table className="table-scores" aria-label="Player scores and cards in hand">
-    <thead><tr><td></td>{seats.map(s => <th scope="col" key={s.color}>
-      <i className={s.color} aria-hidden="true" />{s.color === human ? "You" : s.color.toLowerCase()}
-    </th>)}</tr></thead>
-    <tbody>{([["VP","vp"],["Resource cards","resources"],["Dev cards","devs"]] as const).map(([label,key]) =>
-      <tr key={key}><th scope="row">{label}</th>{seats.map(s =>
-        <td key={s.color} className={s.color === human && key === "vp" ? "your-vp" : undefined}>{s[key]}</td>)}</tr>
-    )}</tbody>
+    <caption>Players</caption>
+    <thead><tr><th scope="col">Seat</th><th scope="col">VP</th><th scope="col">Resources</th><th scope="col">Devs</th></tr></thead>
+    <tbody>{seats.map(seat => <tr key={seat.color}>
+      <th scope="row"><i className={seat.color} aria-hidden="true" />{seat.color === human ? "You" : seat.color.toLowerCase()}</th>
+      <td className={seat.color === human ? "your-vp" : undefined}>{seat.vp}</td>
+      <td>{seat.resources}</td><td>{seat.devs}</td>
+    </tr>)}</tbody>
   </table>;
 }

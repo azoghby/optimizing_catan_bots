@@ -1,0 +1,85 @@
+--- a/ui/src/pages/GameScreen.tsx
++++ b/ui/src/pages/GameScreen.tsx
+@@ -10,7 +10,7 @@
+ 
+ import "./GameScreen.scss";
+ import LeftDrawer from "../components/LeftDrawer";
+-import RightDrawer from "../components/RightDrawer";
++import TableScores from "./TableScores";
+ import { store } from "../store";
+ import ACTIONS from "../actions";
+ import {
+@@ -20,7 +20,7 @@
+ } from "../utils/apiClient";
+ import { getHumanColor } from "../utils/stateUtils";
+ import AnalysisBox from "../components/AnalysisBox";
+-import { Divider } from "@mui/material";
++
+ 
+ 
+ 
+@@ -72,12 +72,12 @@
+       </header>
+       <ZoomableBoard replayMode={replayMode} />
+       <ActionsToolbar isBotThinking={false} replayMode={replayMode} />
+-      {!replayMode && gameId === state.gameState.game.id && <PracticeControls state={state.gameState} update={update} />}
+       <LeftDrawer />
+-      <RightDrawer>
++      <aside className="game-panel" aria-label="Game panel">
++        <TableScores state={state.gameState} />
++        {!replayMode && gameId === state.gameState.game.id && <PracticeControls state={state.gameState} update={update} />}
+         <AnalysisBox stateIndex={"latest"}/>
+-        <Divider />
+-      </RightDrawer>
++      </aside>
+     </main>
+   );
+ }
+--- a/ui/src/pages/ActionsToolbar.tsx
++++ b/ui/src/pages/ActionsToolbar.tsx
+@@ -8,7 +8,6 @@
+ import memoize from "fast-memoize";
+ import { Button } from "@mui/material";
+ 
+-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
+ import BuildIcon from "@mui/icons-material/Build";
+ import NavigateNextIcon from "@mui/icons-material/NavigateNext";
+@@ -21,7 +20,6 @@
+ import SimCardIcon from "@mui/icons-material/SimCard";
+ import { useParams } from "react-router-dom";
+ 
+-import Hidden from "../components/Hidden";
+ import Prompt from "../components/Prompt";
+ import Negotiation from "./Negotiation";
+ import TradeComposer, { Hand } from "./TradeComposer";
+@@ -400,13 +398,6 @@
+     });
+   }, [dispatch]);
+ 
+-  const openRightDrawer = useCallback(() => {
+-    dispatch({
+-      type: ACTIONS.SET_RIGHT_DRAWER_OPENED,
+-      data: true,
+-    });
+-  }, [dispatch]);
+-
+   const botsTurn = gameState.bot_colors.includes(gameState.current_color);
+   const humanColor = getHumanColor(gameState);
+   return (
+@@ -417,15 +408,6 @@
+           <Hand counts={RESOURCE_ORDER.map(r =>
+             gameState.player_state[`${playerKey(gameState, humanColor)}_${r}_IN_HAND`] ?? 0)} />
+         )}
+-        <Hidden breakpoint={{ size: "lg", direction: "up" }}>
+-          <Button
+-            className="open-drawer-btn"
+-            onClick={openRightDrawer}
+-            style={{ marginLeft: "auto" }}
+-          >
+-            <ChevronRightIcon />
+-          </Button>
+-        </Hidden>
+       </div>
+       <div className="actions-toolbar">
+         {!(botsTurn || gameState.winning_color) && !replayMode && (
