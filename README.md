@@ -33,6 +33,8 @@ Choose a version independently for every bot seat at game creation. The browser 
 
 Git tags use the same names. The board-only presentation update between v_1 and v_2 used the v_1 strategy.
 
+The [midgame learning study](MIDGAME_LEARNING.md) indexes the saved games, plays competing actions to ten points under matched hidden hands and dice, and evaluates an offline-trained Python policy against v_15 and v_16. Start with `midgame_policy.py` for the candidate actions and features, or `eval_midgame_examples.py` to recheck a saved decision.
+
 ### Practice against v_16 and review moves
 
 Open http://127.0.0.1:5071 after running `./play.sh`. Select Human and three v_16 seats. Slow or Manual bot pace makes it easier to mark an exact decision. Click **Bookmark this move** after the move you want to keep. Under **Saved moves**, **Before** and **After** open that exact board in a new read-only tab. Use **Add note** beside a saved move and click **Save note**. You can edit the note later. Notes appear alongside the game ID and move number in `./review.sh`. The bookmark and game stay in the local SQLite database across restarts.
