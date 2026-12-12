@@ -179,6 +179,7 @@ class OpeningDraft:
         self.color = color
         self.snake = tuple(s.color for s in seats) + tuple(s.color for s in reversed(seats))
         self.first = {c: n for n, (c, _) in board.buildings.items()}
+        self._routes = {}
         self.available = frozenset(board.board_buildable_ids)
         self.excludes = {n: frozenset(board.buildable_subgraph[n]) | {n} for n in self.available}
 
@@ -267,40 +268,31 @@ class OpeningDraft:
             loss = max(loss, best - fallback)
         return loss
 
-    def expansion_roads(self, node):
-        """Paid roads needed after choosing a return site and its free road.
+    def expansion_routes(self, node):
+        """Sites available after taking the return pick and its free road."""
+        if node not in self._routes:
+            board = self.board
+            sites = self.available - self.excludes[node]
+            direct = sites.intersection(board.buildable_node_ids(self.color))
+            one_road = {end for edge in board.buildable_edges(self.color) for end in edge if end in sites}
+            for middle in board.buildable_subgraph[node]:
+                if middle in board.buildings or board.get_edge_color((node, middle)):
+                    continue
+                one_road.update(end for end in board.buildable_subgraph[middle]
+                                if end in sites and board.get_edge_color((middle, end)) is None)
+            self._routes[node] = direct, one_road - direct
+        return self._routes[node]
 
-        Price a second paid road when all direct corridors are closed. The
-        forecast is capped at two; future setup picks can still close a site.
-        """
-        board = self.board
-        sites = self.available - self.excludes[node]
-        if sites.intersection(board.buildable_node_ids(self.color)):
-            return 0
-        if any(sites.intersection(edge) for edge in board.buildable_edges(self.color)):
-            return 1
-        for middle in board.buildable_subgraph[node]:
-            if middle in board.buildings or board.get_edge_color((node, middle)):
-                continue
-            if any(end in sites and not board.get_edge_color((middle, end))
-                   for end in board.buildable_subgraph[middle]):
-                return 1
-        return 2
+    def expansion_roads(self, node):
+        """Cap the forecast at two paid roads when all direct corridors are closed."""
+        direct, one_road = self.expansion_routes(node)
+        return 0 if direct else 1 if one_road else 2
 
     def funded_expansion(self, node):
-        # Project a third settlement through either starting network. Value
-        # alternate sites by the best single build we can actually reach.
         first = self.first[self.color]
-        sites = self.available - self.excludes[node]
-        direct = sites.intersection(self.board.buildable_node_ids(self.color))
-        one_road = {end for edge in self.board.buildable_edges(self.color) for end in edge if end in sites}
-        for middle in self.board.buildable_subgraph[node]:
-            if middle in self.board.buildings or self.board.get_edge_color((node, middle)):
-                continue
-            one_road.update(end for end in self.board.buildable_subgraph[middle]
-                            if end in sites and self.board.get_edge_color((middle, end)) is None)
+        direct, one_road = self.expansion_routes(node)
         best = 0.
-        for roads, targets in ((0, direct), (1, one_road - direct)):
+        for roads, targets in ((0, direct), (1, one_road)):
             if targets:
                 # The smaller of the two marginal values discounts a resource
                 # already well supplied by either of our initial settlements.
