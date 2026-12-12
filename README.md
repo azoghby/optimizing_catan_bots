@@ -38,7 +38,7 @@ Use **Bookmark this move** during play to keep a note. Once the game finishes, t
 
 The automated review samples midgame choices such as saving, settling, upgrading, trading and buying development. It compares the recorded move with legal alternatives on matched dice, development decks and plausible hidden hands. The most promising alternatives get a second test on fresh simulated futures. The report shows how often each move won, including cases where the first result disappeared. A playable copy keeps the original hands, reshuffles the undealt deck, and starts a new dice stream. Your original save and bookmarks stay local. [Example with fresh replay results](docs/SELF_REVIEW.md)
 
-Training keeps paired outcomes between runs. Each new experimental bot plays fresh games, and a learned policy reaches the browser after it clears a separate whole-game comparison. [How the learning loop works](docs/REPLAY_LEARNING.md) · [Choosing which settlement to upgrade](docs/CITY_FOLLOWUP.md)
+Training keeps paired outcomes between runs. Each new experimental bot plays fresh games, and a learned policy reaches the browser after it clears a separate whole-game comparison. [How the learning loop works](docs/REPLAY_LEARNING.md) · [Choosing which settlement to upgrade](docs/CITY_FOLLOWUP.md) · [When to play a development card](docs/CARD_TIMING.md)
 
 ## What improved?
 

@@ -20,6 +20,7 @@ def featured_position(example="city"):
     revision, seed, move = {
         "city": ("v_15", 573194, 396),
         "army": ("v_17", 824003, 353),
+        "cards": ("v_17", 874027, 264),
         "city-site": ("v_17", 856001, 91),
     }[example]
     with TemporaryDirectory() as folder:
@@ -66,7 +67,7 @@ def main():
     p.add_argument("game", nargs="?", help="finished local game ID; omit for the published example")
     p.add_argument("move", nargs="?", type=int, help="one-based decision number")
     p.add_argument("--seed", type=int, help="repeat the future dice and undealt deck for matched practice")
-    p.add_argument("--example", choices=("army", "city", "city-site"), help="play a published decision")
+    p.add_argument("--example", choices=("army", "city", "city-site", "cards"), help="play a published decision")
     args = p.parse_args()
     if args.example and args.game:
         p.error("choose a published example or a local game")

@@ -51,6 +51,30 @@ class DevelopmentTiming(unittest.TestCase):
         self.board.get_player_port_resources = lambda _: {"WOOD"}
         self.assertGreater(self.score(T.PLAY_MONOPOLY, "WOOD"), 90)
 
+    def test_monopoly_uses_two_export_piles_only_when_the_draw_unlocks_a_city(self):
+        self.table.card_port_builds = True
+        self.table.own_points = 9
+        self.table.monopoly_worlds = ((0, 1, 0, 0, 0),)
+        self.board.get_player_port_resources = lambda _: {"BRICK"}
+        self.goals = [(CITY, 2.4)]
+        self.hand = [4, 1, 0, 2, 1]
+        self.assertGreater(self.score(T.PLAY_MONOPOLY, "BRICK"), 90)
+        self.table.bank[4] = 1
+        self.assertLess(self.score(T.PLAY_MONOPOLY, "BRICK"), 0)
+        self.table.bank[4] = 19
+        self.hand[1] = 2
+        self.assertLess(self.score(T.PLAY_MONOPOLY, "BRICK"), 0)
+
+    def test_plenty_accounts_for_remaining_import_stock(self):
+        self.table.card_port_builds = True
+        self.goals = [(CITY, 2.4)]
+        self.board.get_player_port_resources = lambda _: {"BRICK"}
+        self.hand = [4, 1, 0, 2, 0]
+        self.table.bank[4] = 3
+        self.assertGreater(self.score(T.PLAY_YEAR_OF_PLENTY, ("ORE", "BRICK")), 8)
+        self.table.bank[4] = 2
+        self.assertLess(self.score(T.PLAY_YEAR_OF_PLENTY, ("ORE", "BRICK")), 0)
+
     def test_plenty_fills_city_and_waits_for_dice(self):
         self.assertGreater(self.score(T.PLAY_YEAR_OF_PLENTY, ("ORE", "ORE")), 7)
         self.assertLess(self.score(T.PLAY_YEAR_OF_PLENTY, ("ORE", "WOOD")), 0)
