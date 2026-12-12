@@ -16,6 +16,7 @@ from practice.bookmarks import Bookmark
 from server import app
 from player import BotPlayer
 from intelligence import finish_features, finish_probability
+from threat_routes import forecast_route
 
 
 def describe(position):
@@ -93,11 +94,13 @@ def main():
                     print(mark.note)
             return
         mark = Bookmark.query.filter_by(game_id=args.game, move=args.move).first()
-        if not mark:
+        if not mark and not args.threats:
             parser.error("unknown bookmark")
-        if mark.note:
+        if mark and mark.note:
             print(mark.note)
         end = get_game_state(args.game)
+        if end is None or not 1 <= args.move <= len(end.state.action_records):
+            parser.error("unknown game or move")
         if end.winning_color() is None:
             parser.error("finish the game before reviewing seat-private decisions")
         move = args.decision_move if args.decision_move is not None else args.move
@@ -127,8 +130,11 @@ def main():
                         chance = finish_probability(finish_features(rival, army, distance))
                         ranks.append((chance, rival))
                     for chance, rival in sorted(ranks, key=lambda pair: -pair[0]):
-                        print(f"{rival.color.value}: {chance:.0%} · {rival.points} public VP · "
-                              f"{rival.hand_size} resources · {rival.dev_count} held devs")
+                        route = forecast_route(position.state.board, rival, table).lower().replace("_", " ")
+                        percent = f"{chance:.0%}" if chance >= .01 else "<1%"
+                        print(f"{rival.color.value}: {percent} · {rival.points} public VP · "
+                              f"resources {rival.hand_size} · development cards {rival.dev_count} · "
+                              f"plausible finish: {route}")
                 else:
                     print("Estimates apply on the observer's own late turn in four-seat, ten-point games.")
             else:

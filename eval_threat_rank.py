@@ -16,6 +16,7 @@ from catanatron import Color, Game
 from catanatron.game import TURNS_LIMIT
 from catanatron.models.enums import ActionType as T
 from versions import export_policy
+from threat_routes import forecast_route
 
 
 def observe(table, board, color):
@@ -37,7 +38,7 @@ def observe(table, board, color):
         if inputs[6] and inputs[4] < .5:
             route = "PLAY_KNIGHT_CARD"
         predictions.append(dict(color=s.color.name, vp=s.points, threat=s.threat, inputs=inputs,
-                                route=route, probability=finish_probability(inputs)))
+                                route=route, route_forecast=forecast_route(board, s, table), probability=finish_probability(inputs)))
     return predictions
 
 
@@ -92,7 +93,9 @@ def report(rows):
             best = max(s[key] for s in rivals)
             scores.append((winner[key] == best) / sum(s[key] == best for s in rivals))
         per_board[r["seed"]].append((*scores, lower))
-        routes[r["finish"], winner["route"] == r["finish"]] += 1
+        routes[r["finish"], "count"] += 1
+        for name in ("route", "route_forecast"):
+            routes[r["finish"], name] += winner[name] == r["finish"]
     if not per_board:
         return
     sample = np.array([r for group in per_board.values() for r in group])
@@ -104,7 +107,7 @@ def report(rows):
     draws = totals[rng.integers(len(totals), size=(4000, len(totals)))].sum(axis=1)
     print("Ranking gain paired 95% interval", np.quantile(draws[:,0]/draws[:,1], (.025,.975)).round(3))
     for kind in sorted({key for key, _ in routes}):
-        print(kind, "route predictions correct", routes[kind,True], "of", routes[kind,True]+routes[kind,False])
+        print(kind, "old/new route correct of total", routes[kind,"route"], routes[kind,"route_forecast"], routes[kind,"count"])
     for low, high in ((0,.05),(.05,.2),(.2,.5),(.5,1.01)):
         band = [(s["probability"], s["color"] == r["winner"]) for r in rows for s in r["rivals"]
                 if low <= s["probability"] < high]
@@ -133,6 +136,8 @@ if __name__ == "__main__":
     p.add_argument("--reference", default="v_15")
     p.add_argument("--opponent", help="alternate two seats with another frozen version")
     args = p.parse_args()
+    if min(args.boards, args.workers) < 1:
+        p.error("boards and workers must be positive")
     if os.environ.get("PYTHONHASHSEED") != "0":
         os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
     with TemporaryDirectory() as tmp:
