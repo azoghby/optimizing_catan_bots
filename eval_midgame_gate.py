@@ -38,7 +38,7 @@ TABLES = (
 
 def make_player(name, color):
     if name == "learned":
-        from midgame_policy import LearnedPlayer
+        from original_learner.midgame_policy import LearnedPlayer
         return LearnedPlayer(color)
     if name == "upstream_weighted_random":
         return WeightedRandomPlayer(color)
@@ -122,13 +122,23 @@ def report(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--candidate", help="evaluate a committed bot revision on a fresh seed block")
+    parser.add_argument("--start", type=int, help="first untouched board of the 360-board gate")
     parser.add_argument("--output", type=Path, help="optional board results for reproducing individual matches")
     parser.add_argument("--smoke", action="store_true", help="12 disjoint boards, candidate is frozen v_16")
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("workers must be positive")
     boards, start, candidate = (12, 785900, "v_16") if args.smoke else (BOARDS, START, "learned")
+    if args.candidate or args.start is not None:
+        if args.smoke or not args.candidate or args.start is None:
+            parser.error("use --candidate and --start together for a new gate")
+        start, candidate = args.start, "candidate"
     with TemporaryDirectory() as directory:
+        if candidate == "candidate":
+            export_policy(directory, args.candidate, "frozen_candidate")
+        elif candidate == "learned":
+            export_policy(directory, "7a41435", "original_learner")
         for name in sorted({name for table in TABLES for name, _ in table} - {"upstream_weighted_random"}):
             export_policy(directory, name, "frozen_" + name)
         sys.path.insert(0, directory)
@@ -139,7 +149,7 @@ def main():
             for index, (table, seat, wins, _) in enumerate(rows):
                 item = {"seed": start + index, "seat": seat, "table": TABLES[table],
                         "opponent_offset": index // (len(TABLES) * 4) % 3,
-                        "versions": [*REFERENCES, candidate], "wins": wins}
+                        "versions": [*REFERENCES, args.candidate or candidate], "wins": wins}
                 print(json.dumps(item), file=stream)
     passed = report(rows)
     if args.smoke:

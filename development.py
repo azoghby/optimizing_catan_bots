@@ -4,6 +4,7 @@ from math import comb
 
 from catanatron.models.enums import ActionType as T, RESOURCES
 
+from army_draw import knight_leverage, point_draw_chance
 from production_forecast import RoundForecast
 from land_strategy import CITY, DEVELOPMENT, ROAD_SETTLEMENT, SETTLEMENT
 CARD_ACTIONS = {T.BUY_DEVELOPMENT_CARD, T.PLAY_KNIGHT_CARD, T.PLAY_ROAD_BUILDING,
@@ -54,7 +55,7 @@ def development_scores(color, hand, board, actions, table, production, goals,
         unseen = getattr(table, "unseen_development", ()) or (14, 5, 2, 2, 2)
         count = max(1, sum(unseen))
         if remaining <= 1:
-            score += 30 * unseen[1] / count
+            score += 30 * point_draw_chance(table, color, unseen)
         # If another seat could finish before we play again, a VP drawn now
         # can beat saving for a future build. Count only immediately payable
         # draws and use sampling without replacement for a two-point finish.
@@ -65,14 +66,14 @@ def development_scores(color, hand, board, actions, table, production, goals,
             undealt = count - sum(getattr(s, "dev_count", 0) for s in others)
             draws = min(draws, undealt)
             if draws >= remaining:
-                total_ways = comb(count, draws)
-                miss = sum(comb(unseen[1], k) * comb(count - unseen[1], draws - k)
-                           for k in range(remaining))
-                score += 36 * (1 - miss / total_ways)
+                score += 36 * point_draw_chance(table, color, unseen, draws, remaining)
         if not owns_army and army_gap == 1 and not table.own_knights_in_hand:
             score += 4 * unseen[0] / count
         if not owns_army and army_gap <= 2 and table.own_knights_in_hand < army_gap:
             score += 2.
+        if (owns_army and not any(a.action_type == T.BUILD_CITY for a in actions)
+                and any(s.knights >= own.knights - 1 and getattr(s, "dev_count", 0) for s in others)):
+            score += 10 * unseen[0] / count * knight_leverage(table, color, actions, unseen)
         # Compare the identical dice futures with and without the purchase.
         # This credits clustered payouts and surplus that a port can convert.
         purchases = build_costs.copy()

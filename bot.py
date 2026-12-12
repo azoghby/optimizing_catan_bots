@@ -39,7 +39,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
     free_road = not trade_table.initial and all(a.action_type == T.BUILD_ROAD for a in actions)
 
     ports = board.get_player_port_resources(color)
-    trade_value = trade_evaluator(production, goals, ports)
+    trade_value = trade_evaluator(production, goals, ports, trade_table.bank)
 
     def after_build(build):
         # Reserve the exact cards before evaluating an offer. A new port,
@@ -56,7 +56,8 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         for r, probability in board.map.node_production[build.value].items():
             income[r] += probability
         plan = LandPlan(color, left, trial, trade_table, income)
-        return cost, left, trade_evaluator(income, plan.goals, plan.ports)
+        stock = tuple(n + paid for n, paid in zip(trade_table.bank, cost))
+        return cost, left, trade_evaluator(income, plan.goals, plan.ports, stock)
 
     # Reconstruct the affordable point build during confirmation. The board
     # and our hand have stayed fixed while the other seats answered the offer.
@@ -91,6 +92,23 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         if trade_table.bank and any(n > stock for n, stock in zip(missing, trade_table.bank)):
             return False
         return sum(missing) <= sum(max(0, h - n) // rate for h, n, rate in zip(cards, cost, ratios))
+
+    # Keep a copy of the export if the settlement itself needs it. With four
+    # sheep and no brick, one *more* sheep can fund a 4:1 and still leave the
+    # sheep for the house. The same calculation handles real 2:1 and 3:1 ports.
+    def conversion_targets(followup=False):
+        points = [(cost, benefit) for cost, benefit in goals if cost in (SETTLEMENT, CITY)]
+        if any(payable(hand, cost) for cost, _ in points):
+            return ()
+        if followup:
+            return points
+        return [(cost, benefit) for cost, benefit in points
+                if any(h >= n and (h - n + 1) % rate == 0
+                       for h, n, rate in zip(hand, cost, ratios))]
+
+    def funded_build(cards, targets):
+        return max((3 * benefit - sum(max(0, n - h) for h, n in zip(cards, cost))
+                    for cost, benefit in targets if payable(cards, cost)), default=0.)
 
     def keeps_expansion(cards):
         return payable(cards, ROAD_SETTLEMENT) or (land.settlements and land.cities < 4 and payable(cards, CITY))
@@ -184,6 +202,8 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
             return 100 - .02 * threat
         if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
             return -1
+        if trade_table.followup_offer and not funded_build(after, conversion_targets(followup=True)):
+            return -1
         if reserved:
             cost, left, value = reserved
             if any(p > h for p, h in zip(pay, left)):
@@ -192,6 +212,8 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         else:
             value = plenty_trade_value() if trade_table.can_play_plenty else active_trade_value
             gain = value(after) - value(tuple(hand))
+            if not trade_table.can_play_plenty:
+                gain += funded_build(after, conversion_targets(followup=already_offered))
         return gain - .02 * threat - .1 - trade_table.trade_risk(partner, pay, receive)
 
     def score(a):
@@ -227,7 +249,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         cost = CITY if best.action_type == T.BUILD_CITY else SETTLEMENT
         if sum(hand) > sum(cost):
             _, left, value = after_build(best)
-            offer = propose(left, value, board, color, trade_table, 0.)
+            offer = propose(left, value, board, color, trade_table, 0., own_hand=hand)
             if offer:
                 best = Action(color, T.OFFER_TRADE, offer)
     elif (can_offer and best.action_type == T.PLAY_YEAR_OF_PLENTY
@@ -242,10 +264,31 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
         offer = propose(hand, active_trade_value, board, color, trade_table, alternative)
         if offer:
             best = Action(color, T.OFFER_TRADE, offer)
+    followup = trade_table.confirmed_offer and any(a.action_type == T.END_TURN for a in actions)
+    if (can_offer or followup) and best.action_type in (T.END_TURN, T.BUILD_ROAD, T.MARITIME_TRADE,
+                                           T.BUY_DEVELOPMENT_CARD, T.OFFER_TRADE):
+        targets = conversion_targets(followup=followup)
+        if targets:
+            # Negotiate once, before spending the card that makes the line
+            # possible. A direct request for the missing card competes with
+            # topping up an export. Both must lead to a funded build today.
+            def conversion_value(cards):
+                funded = funded_build(cards, targets)
+                if not funded:
+                    return active_trade_value(cards) if tuple(cards) == tuple(hand) else float("-inf")
+                return active_trade_value(cards) + funded
+
+            terms = best.value if best.action_type == T.OFFER_TRADE else ()
+            sufficient = terms and sum(terms[:5]) == 1 and funded_build(
+                tuple(h - p + r for h, p, r in zip(hand, terms[:5], terms[5:])), targets)
+            if not sufficient:
+                offer = propose(hand, conversion_value, board, color, trade_table, 0., single=True)
+                if offer:
+                    best = Action(color, T.OFFER_TRADE, offer)
     if (can_offer and winning_costs and best.action_type in (T.END_TURN, T.BUY_DEVELOPMENT_CARD,
             T.BUILD_ROAD, T.MARITIME_TRADE, T.OFFER_TRADE)
             and not any(payable(hand, cost) for cost in winning_costs)):
-        # A second offer is never sent. Prefer a realistic deal that buys the
+        # Prefer a realistic opening offer that buys the
         # last point over a speculative draw or a merely profitable proposal.
         offer = propose(hand, trade_value, board, color, trade_table, 0.,
                         finishing=lambda cards: any(payable(cards, cost) for cost in winning_costs))

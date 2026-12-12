@@ -53,6 +53,8 @@ class TradeTable:
     discards_owed: int = 0
     free_roads: int = 0
     can_play_plenty: bool = False
+    confirmed_offer: tuple = ()
+    followup_offer: bool = False
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
@@ -180,7 +182,7 @@ class _Partner:
         return price(give, self.intake, self.next_intake) / price(want, self.payout, self.next_payout)
 
 
-def _partner_estimates(board, own_color, table):
+def _partner_estimates(board, own_color, table, own_hand=None):
     # Expected holdings are estimates from visible buildings, never card identities.
     rates = {s.color: [.04] * 5 for s in table.seats if s.color != own_color}
     for node, (owner, building) in board.buildings.items():
@@ -188,6 +190,12 @@ def _partner_estimates(board, own_color, table):
             continue
         for resource, p in board.map.node_production[node].items():
             rates[owner][RESOURCES.index(resource)] += p * (2 if building == "CITY" else 1)
+    # Card types in a rival's hand are hidden. The base bank plus our own
+    # hand give exact totals across all rivals; sometimes these force a type
+    # into a particular seat. Fall back to the ordinary prior for partial views.
+    rivals_total = sum(s.hand_size for s in table.seats if s.color != own_color)
+    stock = tuple(19 - b - h for b, h in zip(table.bank, own_hand or ()))
+    bounded = len(stock) == 5 and min(stock) >= 0 and sum(stock) == rivals_total
     estimates = []
     for seat in table.seats:
         if seat.color == own_color or not seat.hand_size:
@@ -196,6 +204,10 @@ def _partner_estimates(board, own_color, table):
         # Neutral prior for unknown cards. Public pickups and spending give a
         # much stronger signal than terrain alone in the turns after a roll.
         holdings = seat.holdings or expected_hand(seat.recent_cards, seat.hand_size, rate)
+        if bounded and (seat.hand_size == rivals_total or sum(bool(n) for n in stock) == 1):
+            other_size = rivals_total - seat.hand_size
+            holdings = tuple(max(total - other_size, min(held, total, seat.hand_size))
+                             for held, total in zip(holdings, stock))
         # Estimate reservation prices with a possible build in mind. Use the
         # fractional public estimate directly and soften the effect because an
         # opponent can have another plan or a different mix of cards.
@@ -216,20 +228,26 @@ def _partner_estimates(board, own_color, table):
                          (1 + .7 * min(1., max(0., need + reserve - h)))
                          for demand, r, h, need in zip(BASE_DEMAND, rate, held, target))
 
-        estimates.append(_Partner(seat, holdings, prices(0, 0), prices(0, 1),
+        visible_supply = holdings
+        if bounded:
+            other_size = rivals_total - seat.hand_size
+            visible_supply = tuple(max(total - other_size, min(held, total, seat.hand_size))
+                                   for held, total in zip(holdings, stock))
+        estimates.append(_Partner(seat, visible_supply, prices(0, 0), prices(0, 1),
                                   prices(1, 0), prices(-1, 1), board.get_player_port_resources(seat.color)))
     return estimates
 
 
-def propose(hand, value, board, color, table, alternative_gain, finishing=None):
-    partners = _partner_estimates(board, color, table)
+def propose(hand, value, board, color, table, alternative_gain, finishing=None, own_hand=None, single=False):
+    partners = _partner_estimates(board, color, table, hand if own_hand is None else own_hand)
     start = value(tuple(hand))
     best = None
     best_score = .78
-    for give in BUNDLES:
+    bundles = BUNDLES[:5] if single else BUNDLES
+    for give in bundles:
         if any(hand[i] < give.count(i) for i in give):
             continue
-        for want in BUNDLES:
+        for want in bundles:
             if any(i in give for i in want):
                 continue
             after = list(hand)
@@ -244,7 +262,7 @@ def propose(hand, value, board, color, table, alternative_gain, finishing=None):
             if gain <= max(.15, alternative_gain):
                 continue
             terms = tuple(give.count(i) for i in range(5)) + tuple(want.count(i) for i in range(5))
-            if terms in table.recently_declined:
+            if terms in table.recently_declined or terms == table.confirmed_offer:
                 continue
             likelihood = 0.
             for partner in partners:
@@ -343,31 +361,34 @@ def counteroffer(original, hand, response_gain, board, color, table):
     return best
 
 
-def build_premium(hand, goals, ratios):
+def build_premium(hand, goals, ratios, bank=()):
     """Extra value for a funded point plan, allowing whole bank/port exchanges."""
     best = 0.
     for cost, benefit in goals:
         if benefit <= 1:
             continue
         imports = exports = 0
-        for held, need, ratio in zip(hand, cost, ratios):
+        for index, (held, need, ratio) in enumerate(zip(hand, cost, ratios)):
             extra = held - need
             if extra < 0:
+                if bank and -extra > bank[index]:
+                    break
                 imports -= extra
             else:
                 exports += extra // ratio
-        if exports >= imports:
-            best = max(best, benefit - .3 * imports)
+        else:
+            if exports >= imports:
+                best = max(best, benefit - .3 * imports)
     return best
 
 
 
-def trade_evaluator(production, goals, ports):
+def trade_evaluator(production, goals, ports, bank=()):
     reserve = hand_evaluator(production, goals, ports)
     ratios = tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
 
     def value(cards):
-        return reserve(cards) + build_premium(cards, goals, ratios)
+        return reserve(cards) + build_premium(cards, goals, ratios, bank)
     return value
 
 

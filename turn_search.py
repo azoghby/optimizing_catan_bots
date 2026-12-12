@@ -7,6 +7,7 @@ ports, and Longest Road. Every decision replans from the observed position.
 from dataclasses import dataclass
 
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
+from army_draw import army_purchase
 from land_strategy import CITY, ROAD, ROAD_SETTLEMENT, SETTLEMENT
 
 BUILD_COSTS = {T.BUILD_CITY: CITY, T.BUILD_SETTLEMENT: SETTLEMENT, T.BUILD_ROAD: ROAD}
@@ -339,7 +340,7 @@ def tactical_action(land, actions, default_action):
         if (land.table.own_points >= 4 and best.action_type in (T.END_TURN, T.BUY_DEVELOPMENT_CARD)
                 and any(a.action_type == T.PLAY_YEAR_OF_PLENTY for a in actions)):
             return contested_plenty_expansion(land, actions) or best
-        return best
+        return army_purchase(land, actions, best)
 
     # A deterministic draw can be the first step of a road/port/build line.
     # Only override the normal decision when that complete line is found.
@@ -348,4 +349,4 @@ def tactical_action(land, actions, default_action):
         _, finishes = search_builds(land, actions, best, draw)
         if finishes:
             return draw
-    return expansion_finish(land, actions) or road_finish(land, actions) or best
+    return expansion_finish(land, actions) or road_finish(land, actions) or army_purchase(land, actions, best)

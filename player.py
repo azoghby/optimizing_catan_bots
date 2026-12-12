@@ -104,14 +104,15 @@ def public_pickups(board, colors, recent_actions, from_setup=False):
 
 
 class BotPlayer(Player):
-    LABEL = "v_16"
+    LABEL = "v_17"
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
                 ActionType.END_TURN, ActionType.REJECT_TRADE):
             return playable_actions[0]
         state = game.state
-        offered = False
+        offers_this_turn = []
+        confirmed_this_turn = False
         declined = []
         recent_actions = []
         turns_back = 0
@@ -122,12 +123,14 @@ class BotPlayer(Player):
                 turns_back += 1
                 if turns_back > 2 * len(state.colors):
                     break
+            elif action.action_type == ActionType.CONFIRM_TRADE and not turns_back and action.color == self.color:
+                confirmed_this_turn = True
             elif action.action_type == ActionType.ACCEPT_TRADE:
                 accepted = True
             elif action.action_type == ActionType.OFFER_TRADE:
                 if action.color == self.color:
                     if turns_back == 0:
-                        offered = True
+                        offers_this_turn.append(tuple(action.value))
                     elif turns_back <= len(state.colors) and not accepted:
                         declined.append(tuple(action.value))
                 accepted = False
@@ -209,6 +212,8 @@ class BotPlayer(Player):
                            tuple(state.resource_freqdeck), get_dev_cards_in_hand(state, self.color, "KNIGHT"),
                            state.is_initial_build_phase, tuple(unseen), worlds, state.discard_limit,
                            state.discard_counts[state.color_to_index[self.color]], state.free_roads_available,
-                           player_can_play_dev(state, self.color, "YEAR_OF_PLENTY"))
+                           player_can_play_dev(state, self.color, "YEAR_OF_PLENTY"),
+                           offers_this_turn[0] if confirmed_this_turn and len(offers_this_turn) == 1 else (),
+                           len(offers_this_turn) >= 2)
         return choose(self.color, own_hand, state.board,
-                      playable_actions, offered, table)
+                      playable_actions, bool(offers_this_turn), table)
