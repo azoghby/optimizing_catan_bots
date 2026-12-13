@@ -11,7 +11,7 @@ export default function Guide() {
       <h3>Place your first two settlements</h3>
       <p>Choose a marked corner, then a dashed road next to it. After everyone places once, the order reverses. Try to reach a mix of resources and dice numbers. More dots mean more frequent rolls.</p>
       <h3>On your turn</h3>
-      <p>Roll the dice. Everyone with a settlement on a matching tile gets a resource. A city earns two. Trade for missing cards, build, then end your turn. A trade only goes through when its proposer confirms.</p>
+      <p>Roll the dice. Tap the dice at the top to see every roll and its total. Everyone with a settlement on a matching tile gets a resource. A city earns two. Trade for missing cards, build, then end your turn. A trade only goes through when its proposer confirms.</p>
       <dl>
         <dt>Road</dt><dd>1 wood + 1 brick</dd>
         <dt>Settlement</dt><dd>1 wood + 1 brick + 1 sheep + 1 wheat</dd>

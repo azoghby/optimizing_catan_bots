@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { Exchange, ResourceHand, Roll } from "./Pieces";
 import { makeGameState } from "../test/fixtures";
@@ -29,4 +29,23 @@ test("last roll stays visible across subsequent moves", () => {
   game.action_records = [[["RED","ROLL",null],[1,3]], [["BLUE","ROLL",null],[4,6]], [["BLUE","END_TURN",null],null]];
   rerender(<Roll game={game}/>);
   expect(screen.getByLabelText("Last roll 4 + 6 = 10")).toBeTruthy();
+});
+
+test("dice animate once per roll, including repeat values, and skip saved rolls", () => {
+  const game = makeGameState();
+  game.action_records = [[["RED","ROLL",null],[3,4]]];
+  const {container,rerender} = render(<Roll game={game}/>);
+  expect(container.querySelector(".tumble")).toBeNull();
+  game.action_records.push([["BLUE","ROLL",null],[3,4]]);
+  rerender(<Roll game={game}/>);
+  const pair = container.querySelector(".tumble");
+  expect(pair).toBeTruthy();
+  game.action_records.push([["BLUE","END_TURN",null],null]);
+  rerender(<Roll game={game}/>);
+  expect(container.querySelector(".tumble")).toBe(pair);
+  const dialog = container.querySelector("dialog")!;
+  dialog.showModal = () => dialog.setAttribute("open","");
+  fireEvent.click(screen.getByLabelText("Last roll 3 + 4 = 7"));
+  expect(screen.getAllByRole("listitem").map(row=>row.querySelector("small")?.textContent))
+    .toEqual(["Move 2","Move 1"]);
 });

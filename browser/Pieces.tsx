@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import type { GameState } from "../utils/api.types";
 
 export const resources = ["WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"] as const;
@@ -101,18 +102,54 @@ export function Costs() {
 function Die({value}: {value:number}) {
   const dots = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][value];
   return <svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true">
-    <rect x="1" y="1" width="28" height="28" rx="6" fill="#fff6de" />
+    <rect x="1" y="1" width="28" height="28" rx="6" fill="var(--die-face,#fff6de)" />
     {dots?.map(n => <circle key={n} cx={8+7*(n%3)} cy={8+7*Math.floor(n/3)} r="2.4" fill="#183933"/>)}
   </svg>;
 }
 
+// Faces in front, back, top, bottom, left, right order. Opposites sum to seven.
+const faces = [
+  [], [1,6,2,5,3,4], [2,5,6,1,3,4], [3,4,2,5,6,1],
+  [4,3,2,5,1,6], [5,2,1,6,3,4], [6,1,5,2,3,4],
+];
+
+function Cube({value}: {value:number}) {
+  return <div className="die-cube">{faces[value].map(n => <Die key={n} value={n}/>)}</div>;
+}
+
 export function Roll({game}: {game:GameState}) {
-  const roll = [...game.action_records].reverse().find(r => r[0][1] === "ROLL");
-  if (!roll) return null;
-  const [a,b] = roll[1] as [number, number];
-  return <div className="last-roll" aria-label={`Last roll ${a} + ${b} = ${a+b}`}>
-    <Die value={a}/><Die value={b}/><span>Last roll <b>{a+b}</b></span>
-  </div>;
+  const history = useRef<HTMLDialogElement>(null);
+  const rolls = [];
+  for (let i=game.action_records.length-1; i>=0; i--) {
+    const record = game.action_records[i];
+    if (record[0][1] !== "ROLL") continue;
+    const [a,b] = record[1] as [number,number];
+    rolls.push({i,a,b,color:record[0][0]});
+  }
+  const latest = rolls[0];
+  const initial = useRef(latest?.i);
+  if (!latest) return null;
+  const {a,b,i} = latest;
+  return <>
+    <button className="last-roll" aria-label={`Last roll ${a} + ${b} = ${a+b}`}
+      title="View roll history" aria-haspopup="dialog" onClick={()=>history.current?.showModal()}>
+      <div key={i} className={"dice-pair"+(i !== initial.current ? " tumble" : "")} aria-hidden="true">
+        <Cube value={a}/><Cube value={b}/>
+      </div>
+      <span>Last roll</span><b key={"sum"+i} aria-live="polite">{a+b}</b>
+    </button>
+    <dialog ref={history} className="practice-guide roll-log" aria-labelledby="roll-title">
+      <form method="dialog"><button autoFocus>Close</button></form>
+      <h2 id="roll-title">Roll history</h2>
+      <ol reversed>{rolls.map(r=><li key={r.i}>
+        <i className={"house "+r.color} aria-hidden="true"/>
+        <span>{r.color === "RED" ? "Red" : r.color.toLowerCase()}</span>
+        <small>Move {r.i+1}</small>
+        <div aria-label={r.a+" plus "+r.b}><Die value={r.a}/><Die value={r.b}/></div>
+        <b>{r.a+r.b}</b>
+      </li>)}</ol>
+    </dialog>
+  </>;
 }
 
 export function Exchange({give, get, hand}: {give:number[]; get:number[]; hand?:number[]}) {

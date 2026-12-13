@@ -273,3 +273,47 @@
   .trade-option {flex-wrap:wrap}
   .trade-option button {flex:1 0 100%}
 }
+
+/* Dice settle face-on. Only a new roll remounts the moving pair. */
+.table-nav .last-roll {padding:4px 7px;min-height:42px;border:0;background:transparent;gap:5px}
+.last-roll b {min-width:1.3em;font-variant-numeric:tabular-nums}
+.dice-pair,.roll-log li div {display:flex;gap:5px}
+.dice-pair {--edge:28px;perspective:250px}
+.die-cube {width:var(--edge);height:var(--edge);position:relative;transform-style:preserve-3d;transform:translateZ(calc(var(--edge) / -2))}
+.die-cube svg {position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;transform:var(--side,rotateX(0deg)) translateZ(calc(var(--edge) / 2))}
+.die-cube svg:nth-child(2) {--side:rotateY(180deg)}
+.die-cube svg:nth-child(3) {--side:rotateX(90deg)}
+.die-cube svg:nth-child(4) {--side:rotateX(-90deg)}
+.die-cube svg:nth-child(5) {--side:rotateY(-90deg)}
+.die-cube svg:nth-child(6) {--side:rotateY(90deg)}
+.die-cube:last-child,.roll-log svg:last-child {--die-face:#ffcf70}
+@media(prefers-reduced-motion:no-preference) {
+  .tumble .die-cube {animation:throw-die 680ms cubic-bezier(.2,.65,.35,1) both}
+  .tumble .die-cube:last-child {animation-delay:55ms;--spin:-360deg}
+  .tumble~b {animation:reveal-total 760ms ease-out}
+}
+@keyframes throw-die {
+  0% {transform:translateZ(-16px) rotateX(-540deg) rotateY(var(--spin,360deg))}
+  48% {transform:translate3d(0,-4px,2px) rotateX(-122deg) rotateY(50deg)}
+  76% {transform:translate3d(0,3px,-14px) rotateX(13deg) rotateY(-8deg)}
+  90% {transform:translate3d(0,-1px,-14px) rotateX(-5deg)}
+  100% {transform:translateZ(calc(var(--edge) / -2))}
+}
+@keyframes reveal-total {
+  0%,65% {opacity:0;transform:scale(.85)}
+  85% {opacity:1;transform:scale(1.22)}
+  100% {transform:scale(1)}
+}
+.roll-log {width:min(400px,95vw);padding:18px}
+.roll-log ol {list-style:none;margin:0;padding:0;max-height:56dvh;overflow:auto}
+.roll-log li {display:flex;align-items:center;gap:7px;border-top:1px solid #ced9cd;padding:10px 2px;text-transform:capitalize}
+.roll-log small {margin-right:auto;color:#52665c;font-size:12px}
+.roll-log svg {background:#163c32;border-radius:6px}
+.roll-log b {width:22px;text-align:right}
+@media(max-width:390px) {
+  .table-nav {gap:4px;padding-inline:6px}
+  .table-nav .last-roll {padding:2px;gap:2px}
+  .dice-pair {--edge:24px;gap:3px}
+  .table-nav button {padding-inline:7px}
+  .roll-log {padding:12px}
+}
