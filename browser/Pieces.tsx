@@ -103,8 +103,10 @@ export function Costs() {
 function Die({value}: {value:number}) {
   const dots = [[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]][value];
   return <svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true">
-    <rect x="1" y="1" width="28" height="28" rx="6" fill="var(--die-face,#fff6de)" />
-    {dots?.map(n => <circle key={n} cx={8+7*(n%3)} cy={8+7*Math.floor(n/3)} r="2.4" fill="#183933"/>)}
+    <rect x="1" y="1" width="28" height="28.5" rx="6.5" fill="var(--die-edge,#bcaa86)" />
+    <rect x="1" y=".5" width="28" height="26.5" rx="6" fill="var(--die-face,#fff6de)" />
+    <path d="M3 8 Q3 2.5 8 2.5 H22 Q26 2.5 27 6" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.4"/>
+    {dots?.map(n => <circle key={n} cx={8+7*(n%3)} cy={7+7*Math.floor(n/3)} r="2.5" fill="#183933" stroke="#0004" strokeWidth=".6"/>)}
   </svg>;
 }
 

@@ -66,7 +66,12 @@ test("only unblocked matching tiles pulse and gains use Red’s actual inventory
     {coordinate:[0,1,-1],tile:{type:"RESOURCE_TILE",resource:"BRICK",number:6,id:2}},
     {coordinate:[-1,1,0],tile:{type:"RESOURCE_TILE",resource:"SHEEP",number:8,id:3}},
   ];
+  game.nodes = {0:{id:0,color:"RED",building:"CITY",tile_coordinate:[1,0,-1],direction:"NORTH"}};
+  game.adjacent_tiles = {0:game.tiles.map(t=>t.tile)};
   const pulse = production(before,game)!;
+  expect([...pulse.sources]).toEqual([["WOOD",["1,0,-1","1,0,-1"]]]);
+  game.player_state.P0_WOOD_IN_HAND = 2;
+  expect(production(before,game)?.sources.get("WOOD")).toEqual(["1,0,-1"]);
   expect([...pulse.tiles]).toEqual(["1,0,-1","-1,1,0"]);
   expect([...pulse.gains]).toEqual([["WOOD",2],["SHEEP",0]]);
   expect(production(game,game)).toBeNull();
