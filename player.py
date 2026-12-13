@@ -217,5 +217,9 @@ class BotPlayer(Player):
                            player_can_play_dev(state, self.color, "YEAR_OF_PLENTY"),
                            offers_this_turn[0] if confirmed_this_turn and len(offers_this_turn) == 1 else (),
                            len(offers_this_turn) >= 2, self.compare_port_city, self.card_port_builds)
-        return choose(self.color, own_hand, state.board,
-                      playable_actions, bool(offers_this_turn), table)
+        return self.select_move(self.color, own_hand, state.board,
+                                playable_actions, bool(offers_this_turn), table)
+
+    @staticmethod
+    def select_move(color, hand, board, actions, offered, table):
+        return choose(color, hand, board, actions, offered, table)
