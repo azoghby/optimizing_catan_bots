@@ -95,7 +95,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
       <span>{hint}</span>
     </header>
     <ZoomableBoard replayMode={replayMode} />
-    {replayMode && <div className="roll-corner"><Roll key={gameId} game={game}/></div>}
+    <div className="roll-corner"><Roll key={gameId} game={game}/></div>
     <footer className="player-tray">
       <ActionsToolbar isBotThinking={false} replayMode={replayMode} />
     </footer>

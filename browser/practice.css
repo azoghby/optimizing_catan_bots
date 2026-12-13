@@ -45,7 +45,7 @@
 .recipes>div {min-height:32px;font-weight:550}
 .piece {width:25px;height:25px}
 #root .practice-controls {display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;color:inherit;font:14px/1.4 system-ui}
-.practice-controls :is(h2,.seat-control,.move-row,[role=status]) {grid-column:1/-1}
+.practice-controls :is(h2,.seat-control,.move-bookmarks,[role=status]) {grid-column:1/-1}
 #root .practice-controls button,#root .practice-controls select {border:1px solid #b6c6ba;background:#fffdf7;border-radius:6px;padding:7px 9px;font:600 13px/1.4 system-ui;color:#17483a;min-height:36px}
 #root .practice-controls button:hover:not(:disabled) {background:#e3eee1}
 #root .practice-controls button:disabled {opacity:.65}
@@ -149,10 +149,10 @@
   #root .phone-scores tbody i {width:12px;height:12px;margin-right:4px;vertical-align:-1px}
   #root [data-panel=false] .game-panel,#root [data-panel=false] .game-panel .practice-controls {display:contents}
   #root [data-panel=false] .game-panel>:not(.practice-controls),
-  #root [data-panel=false] .practice-controls>:not(button,[role=status],.move-row),
+  #root [data-panel=false] .practice-controls>:not(button,[role=status]),
   #root [data-panel=false] .practice-controls>button:disabled {display:none}
-  #root [data-panel=false] .practice-controls>button {min-height:44px;order:3;margin:0 12px 8px}
-  #root [data-panel=false] .practice-controls>[role=status] {order:2;color:#e1efe9;text-align:center;padding:0 12px 8px;font-size:13px}
+  #root [data-panel=false] .practice-controls>button {min-height:44px;order:1;margin:0 12px 8px}
+  #root [data-panel=false] .practice-controls>[role=status] {color:#e1efe9;text-align:center;padding:0 12px 8px;font-size:13px}
   #root .snackbar-container {display:none}
 }
 @media(max-width:590px) {
@@ -279,23 +279,13 @@
 }
 
 /* Dice settle face-on. Only a new roll remounts the moving pair. */
-.move-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
-.move-row .move-bookmarks {display:contents}
-.move-row .move-bookmarks>button {justify-self:start}
-.move-row .move-bookmarks :is(details,small) {grid-column:1/-1;min-width:0}
 #root .island-table button.last-roll {
-  grid-column:2;grid-row:1;gap:5px;padding:4px 7px;min-height:44px;
+  gap:5px;padding:4px 7px;min-height:44px;
   background:var(--felt);border:0;border-radius:8px;font:600 14px system-ui;
 }
 #root .island-table button.last-roll:hover {background:#225447}
 .roll-corner {position:relative;height:0}
 .roll-corner .last-roll {position:absolute;bottom:8px;right:10px;z-index:5}
-@media(max-width:880px) {
-  #root [data-panel=false] .player-tray {order:1}
-  #root [data-panel=false] .move-row {position:relative;display:block;height:0}
-  #root [data-panel=false] .move-bookmarks {display:none}
-  #root [data-panel=false] .move-row .last-roll {position:absolute;bottom:8px;right:10px;z-index:5}
-}
 .last-roll b {min-width:1.3em;font-variant-numeric:tabular-nums}
 .dice-pair,.roll-log li div {display:flex;gap:5px}
 .dice-pair {--edge:32px;perspective:250px}
