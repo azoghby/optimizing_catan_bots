@@ -1,12 +1,35 @@
 # Catan practice bots
 
+## [Play now in your browser →](https://azoghby.github.io/optimizing_catan_bots/)
+
+**No install or account needed.** Click **Play now** to sit down as Red against three v_17 bots. When it’s your turn, pick an outlined corner for a settlement, then a dashed edge for your road. Open **How to play** at the table for rules and building costs.
+
+**Want to play offline?** Visit once online and wait for **Ready offline** on the home screen. Bookmark the link and reopen it in the same browser. **Resume game** returns to your latest table. Clearing site data removes the game. Share the play link above, since individual game URLs only work where the game was saved.
+
+[Give feedback](https://azoghby.github.io/optimizing_catan_bots/feedback.html) · [Player guide](docs/OFFLINE_PLAYTEST.md) · [How browser saves work](browser/README.md) · [Latest strategy study](docs/ROUTE_STUDY.md)
+
+<details>
+<summary>Optional desktop downloads</summary>
+
+**[Download offline practice for Mac](https://github.com/azoghby/optimizing_catan_bots/releases/download/offline-pilot-1/Offline-practice-Mac.zip)** · [Linux and developer ZIP](https://github.com/azoghby/optimizing_catan_bots/releases/download/offline-pilot-1/Offline-practice.zip) · [Release notes](https://github.com/azoghby/optimizing_catan_bots/releases/tag/offline-pilot-1)
+
+1. **Unzip and open `Start.command`** on your Mac while online. The first run installs dependencies in the folder. Allow 1.5 GB of free space. No separate Python or Node installation is needed for the Mac ZIP.
+2. **Click Start** when the browser opens. You’re already seated against three v_17 opponents. Keep the terminal open.
+3. **Play offline** by reopening `Start.command` from the same folder after setup. Keep your game URL to resume later. Open `feedback.html` to save feedback privately.
+
+Tested on Apple silicon. The Mac launcher is unsigned. Intel and Linux are unverified. For Linux, install Git, uv, Node 24 and npm 11, then run `sh Start.command` from the extracted developer ZIP. [Player guide](docs/OFFLINE_PLAYTEST.md)
+
+</details>
+
+## About the project
+
 Play a four-player base game locally against three Python bots. After a game, return to a turn, try a different move yourself, or let the bots play both choices to ten points. Each seat makes decisions from its own hand and what it can observe at the table. Catanatron supplies the rules engine and browser board. [Upstream project](https://github.com/bcollazo/catanatron)
 
 ![A playable midgame turn. Red has six victory points, seven resources, and a choice between upgrading a settlement and buying a development card.](docs/practice-turn.png)
 
 **What would you do with two sheep, two wheat and three ore?** In the position above, you can build a city immediately. You have also played two Knights, have none in reserve, and another player is racing for Largest Army. In 128 paired simulations from this turn, buying development won 58 times and building the city won 30. You can take either side of that decision yourself. [Position and results](docs/MIDGAME_LEARNING.md#three-decisions-on-held-out-source-boards)
 
-## Play
+## Run from a development checkout
 
 With Git, uv, Node.js and npm installed, run these commands in a terminal:
 

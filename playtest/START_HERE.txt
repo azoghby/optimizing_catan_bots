@@ -14,7 +14,7 @@ a source package for technical volunteers, not a signed desktop installer.
    one Human and three v_17 seats. The pilot preselects these seats.
    Copy your game URL privately to resume after closing the page.
 5. Read OFFLINE_PLAYTEST.md and reply privately with feedback only.
-   Use template.csv or plain text. Do not send the installed folder.
+   Open feedback.html in your browser and save a CSV, or use plain text. Do not send the installed folder.
 
 The app runs on this computer only. Anyone with access to the local machine
 or files may see the saves. Games and notes stay in games.sqlite in this

@@ -1,0 +1,127 @@
+"""Worker-level contracts against the same patched rules used by local practice."""
+from pathlib import Path
+import json
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from browser import engine
+
+
+class BrowserEngineTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        saves = patch.object(engine, "SAVES", Path(tmp.name))
+        saves.start()
+        self.addCleanup(saves.stop)
+        code, created = engine.request("POST", "/api/games", {"players": engine.SEATS})
+        self.assertEqual(code, 200)
+        self.gid = created["game_id"]
+        self.url = "/api/games/" + self.gid
+        self.file = engine.SAVES / (self.gid + ".json")
+
+    def call(self, method, resource, body=None, expected=200):
+        status, payload = engine.request(method, self.url + "/" + resource, body)
+        self.assertEqual(status, expected, payload.get("error") if isinstance(payload, dict) else payload)
+        return json.loads(json.dumps(payload))
+
+    def test_registry_validation_and_isolation(self):
+        code, entries = engine.request("GET", "/api/players")
+        self.assertEqual(code, 200)
+        self.assertEqual([p["key"] for p in entries], ["HUMAN", "V_17"])
+        for invalid in ({"players": ["V_17"] * 4}, {"players": engine.SEATS, "discard_limit": True},
+                        {"players": engine.SEATS, "map_template": "UNKNOWN"}):
+            self.assertEqual(engine.request("POST", "/api/games", invalid)[0], 400)
+        self.assertEqual(engine.request("GET", "/api/games/../controller")[0], 404)
+        self.assertEqual(len(list(engine.SAVES.iterdir())), 1)
+        self.call("GET", "states/-1", expected=400)
+        self.call("GET", "states/1", expected=404)
+        self.call("GET", "states/latest?as=RED&as=WHITE", expected=403)
+        self.call("GET", "states/0?as=BLUE", expected=403)
+        self.call("POST", "actions?as=ORANGE", expected=403)
+
+    def test_handback_stale_cursors_and_player_action(self):
+        pending = dict(revision=0, state_index=0)
+        self.call("POST", "controller/step", pending, 409)
+        self.call("PUT", "controller", dict(pending, revision=False, controller="v_17"), 400)
+        self.call("PUT", "controller", dict(pending, controller="v_17"))
+        self.call("PUT", "controller", dict(pending, controller="human"), 409)
+        self.call("POST", "actions", {}, 409)
+        pending["revision"] = 1
+        view = self.call("GET", "states/latest")
+        self.assertEqual(view["current_playable_actions"], [])
+        step = self.call("POST", "controller/step", pending)
+        self.assertEqual(step["state_index"], 1)
+        self.call("POST", "controller/step", pending, 409)
+        pending["state_index"] = 1
+        self.call("PUT", "controller", dict(pending, controller="human"))
+        self.call("POST", "controller/step", pending, 409)
+        view = self.call("GET", "states/latest")
+        while view["current_color"] != "RED":
+            self.assertEqual(view["current_playable_actions"], [])
+            view = self.call("POST", "actions")
+        self.call("POST", "actions", {}, 409)
+        self.call("POST", "actions", ["BLUE", "ROLL", None], 409)
+        self.call("POST", "actions", ["RED", "BAD", None], 400)
+        move = view["current_playable_actions"][0]
+        updated = self.call("POST", "actions", move)
+        self.assertEqual(updated["state_index"], view["state_index"] + 1)
+        self.assertEqual(updated["seat_control"]["revision"], 2)
+        self.assertEqual(self.call("GET", "states/latest?as=RED"), updated)
+
+    def test_notes_and_review_are_independent_of_live_cursor(self):
+        self.call("PUT", "bookmarks/1", expected=404)
+        self.call("PUT", "controller", dict(controller="v_17", revision=0, state_index=0))
+        for i in range(3):
+            self.call("POST", "controller/step", dict(revision=1, state_index=i))
+        self.call("PUT", "bookmarks/2/note", {"note": "missing"}, 404)
+        self.call("PUT", "bookmarks/2", expected=204)
+        self.call("PUT", "bookmarks/2/note", {"note": 0}, 400)
+        self.call("PUT", "bookmarks/2/note", {"note": "private, ✓"}, 204)
+        self.call("PUT", "bookmarks/1", expected=204)
+        self.call("PUT", "bookmarks/2", expected=204)
+        self.assertEqual(self.call("GET", "bookmarks"), [1, 2])
+        self.assertEqual(self.call("GET", "bookmarks?include=notes"),
+                         [{"move": 1, "note": ""}, {"move": 2, "note": "private, ✓"}])
+        before = self.file.read_bytes()
+        prior = self.call("GET", "states/2")
+        self.assertEqual(prior["state_index"], 2)
+        self.assertNotIn("seat_control", prior)
+        self.assertEqual(prior["current_playable_actions"], [])
+        self.assertNotIn("private", json.dumps(prior))
+        self.assertEqual(self.call("GET", "controller")["state_index"], 3)
+        self.assertEqual(self.file.read_bytes(), before)
+
+    def test_complete_game_history_and_hidden_information(self):
+        self.call("PUT", "controller", dict(controller="v_17", revision=0, state_index=0))
+        for i in range(2000):
+            cursor = self.call("POST", "controller/step", dict(revision=1, state_index=i))
+            if cursor["finished"]:
+                break
+        self.assertTrue(cursor["finished"])
+        self.call("POST", "controller/step", dict(revision=1, state_index=i + 1), 409)
+        latest = self.call("GET", "states/latest")
+        historical = self.call("GET", "states/" + str(i + 1))
+        self.assertIsNotNone(latest["winning_color"])
+        self.assertEqual(latest["action_records"], historical["action_records"])
+        self.assertEqual(latest["player_state"], historical["player_state"])
+        self.assertEqual(latest["winning_color"], historical["winning_color"])
+        for view in (latest, historical):
+            self.assertNotIn("random_state", view)
+            self.assertNotIn("seed", view["game"])
+            self.assertEqual(list(view["development_listdeck"]), ["UNKNOWN"])
+            for index, color in enumerate(view["colors"]):
+                for field in ("WOOD_IN_HAND", "VICTORY_POINT_IN_HAND", "ACTUAL_VICTORY_POINTS"):
+                    self.assertEqual(f"P{index}_{field}" in view["player_state"], color == "RED")
+            for (color, kind, value), outcome in view["action_records"]:
+                if color != "RED" and kind in ("DISCARD_RESOURCE", "BUY_DEVELOPMENT_CARD"):
+                    self.assertIsNone(value)
+                    self.assertIsNone(outcome)
+        saved = json.loads(self.file.read_text())
+        self.assertFalse(saved["base"]["action_records"])
+        self.assertEqual(len(saved["head"]["action_records"]), i + 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -27,4 +27,5 @@ class PilotPackageTest(unittest.TestCase):
                     self.assertIn(root + f"pilot_policies/_catan_{label}/player.py", names)
                 self.assertEqual(bundle.read(root + "patches/draft-default.patch").count(b"V_17"), 3)
                 self.assertIn(root + "launch.py", names)
+                self.assertIn(root + "feedback.html", names)
                 self.assertIn(root + "Start.command", names)

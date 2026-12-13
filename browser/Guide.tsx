@@ -1,0 +1,30 @@
+import { useRef } from "react";
+
+export default function Guide() {
+  const ref = useRef<HTMLDialogElement>(null);
+  return <>
+    <button type="button" className="rules-toggle" onClick={() => ref.current?.showModal()}>How to play</button>
+    <dialog className="practice-guide" ref={ref} aria-labelledby="guide-title">
+      <form method="dialog"><button autoFocus>Close</button></form>
+      <h2 id="guide-title">Your first game</h2>
+      <p>You’re Red. Reach 10 victory points on your turn to win. A settlement is worth 1 point and a city is worth 2.</p>
+      <h3>Place your first two settlements</h3>
+      <p>Choose a marked corner, then a dashed road next to it. After everyone places once, the order reverses. Try to reach a mix of resources and dice numbers. More dots mean more frequent rolls.</p>
+      <h3>On your turn</h3>
+      <p>Roll the dice. Everyone with a settlement on a matching tile gets a resource. A city earns two. Trade for missing cards, build, then end your turn. A trade only goes through when its proposer confirms.</p>
+      <dl>
+        <dt>Road</dt><dd>1 wood + 1 brick</dd>
+        <dt>Settlement</dt><dd>1 wood + 1 brick + 1 sheep + 1 wheat</dd>
+        <dt>City upgrade</dt><dd>3 ore + 2 wheat</dd>
+        <dt>Development card</dt><dd>1 ore + 1 sheep + 1 wheat</dd>
+      </dl>
+      <p>New settlements must connect to your roads and be at least two edges from any building. Ports offer better bank trades.</p>
+      <h3>When a seven is rolled</h3>
+      <p>Players with more than seven cards discard half, rounded down. The roller moves the robber, blocking production on a tile, and chooses an eligible neighbor to steal from.</p>
+      <h3>Bonus points</h3>
+      <p>Longest Road and Largest Army are worth two points each. Be first to connect five roads or play three Knights. To take an award, beat the current holder. Some development cards are hidden points.</p>
+      <p>Choose Manual under Bot pace to step through moves. Use Home to leave the table and Resume game in this browser to return.</p>
+      <small>Independent practice project powered by <a href="https://github.com/bcollazo/catanatron" target="_blank" rel="noreferrer">Catanatron</a> and Pyodide. <a href="https://github.com/azoghby/optimizing_catan_bots" target="_blank" rel="noreferrer">Source code</a> · <a href="./LICENSE.txt" target="_blank" rel="noreferrer">Engine license</a></small>
+    </dialog>
+  </>;
+}

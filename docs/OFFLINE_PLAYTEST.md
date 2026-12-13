@@ -4,7 +4,14 @@ Can you tell what the other players are trying to do? Would you come back for an
 
 Taking part is voluntary. Stop whenever you like, skip any question, or keep your notes to yourself. A failed start or an unfinished game is useful feedback too.
 
-## Before you play
+## Play in a browser
+
+1. Open [the practice table](https://azoghby.github.io/optimizing_catan_bots/) online. No account or install is needed. If testing offline, wait until **Ready offline** appears, disconnect if convenient and reopen the same link in the same browser.
+2. Click **Play now**. You’re Red. When prompted, choose an outlined corner for a settlement, then a dashed edge for a road. **How to play** explains the rest.
+3. Choose **Slow** to watch moves or **Manual** to advance one bot action at a time. Return to **Home** to resume the latest game. Saves stay in this browser. Clearing site data can erase them.
+4. Open [Give feedback](https://azoghby.github.io/optimizing_catan_bots/feedback.html) to record your experience. You can do this even if the game fails to load. The form downloads a CSV only when requested.
+
+## If you chose the optional desktop ZIP
 
 Use a machine where the prototype is already set up. First-time setup needs internet access. If setup was the obstacle, skip straight to the form. You don't need a Colonist account.
 
@@ -20,7 +27,11 @@ For example, “Move 82, Blue. I thought Blue was saving for a city. After my tr
 
 Use only information you could see at the time. If you couldn't tell what an opponent was doing, say so. There's no need to guess. Finish the game if you can, then restore your connection if you disconnected.
 
-## Feedback to copy
+## Save feedback offline
+
+Open **feedback.html** from the extracted folder in a browser. It works offline and saves a CSV only when you choose to download it. Keep your tester code if you play again. Review the file, then send just the feedback privately to the person who invited you. No results are submitted automatically.
+
+## Plain text or manual CSV
 
 Report your first attempt even if setup failed. A second attempt is optional. Use a separate row for each attempt. You can also reply in plain text using these field names.
 

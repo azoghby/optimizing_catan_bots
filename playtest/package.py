@@ -16,6 +16,7 @@ EXTRAS = {
     "launch.py": PILOT / "launch.py",
     "OFFLINE_PLAYTEST.md": ROOT / "docs/OFFLINE_PLAYTEST.md",
     "template.csv": PILOT / "template.csv",
+    "feedback.html": PILOT / "feedback.html",
     "practice/__init__.py": ROOT / "practice/__init__.py",
     "practice/bookmarks.py": ROOT / "practice/bookmarks.py",
     "setup.sh": ROOT / "setup.sh",

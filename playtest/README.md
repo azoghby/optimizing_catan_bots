@@ -28,3 +28,8 @@ Validation errors identify the input by file number where available. The report 
 From a full checkout, run `python3 playtest/package.py`. The resulting `.local/playtest/Offline-practice.zip` includes the project source, pinned setup patches, exported historical opponents, a launcher and feedback materials. It excludes local saves, notes, training data, the Git repository and installed dependencies. Check the ZIP contents before sharing. Send only the original ZIP. An extracted folder may contain a volunteer's private game database.
 
 The pilot preselects one Human and three v_17 seats. It uses port 5072 so it can coexist with a development server on 5071. The first run requires an internet connection, Git, uv, Node 24 and npm 11. Subsequent starts reuse the installed files. Testers can open Start.command on macOS or run `sh Start.command` in a terminal from the extracted directory. The launcher is unsigned. Only macOS on Apple Silicon has been exercised.
+
+
+## Mac launcher
+
+Run `python3 playtest/easy_package.py` to create `.local/playtest/Offline-practice-Mac.zip`. The Mac launcher uses the built-in shell, curl, tar, patch and shasum. It verifies the runtime and engine downloads against embedded SHA-256 digests, installs dependencies locally and removes temporary build files. Players do not need to install the developer tools listed above separately. The launcher is unsigned. Changes to the runtime versions or engine pin require new verified hashes. Both archives contain the local feedback form.

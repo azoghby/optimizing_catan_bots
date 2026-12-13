@@ -1,0 +1,204 @@
+"""Single-worker local practice API. The worker mounts and flushes /saves."""
+import json
+from pathlib import Path
+import re
+from urllib.parse import parse_qs, urlsplit
+
+from catanatron import Color, Game
+from catanatron.models.map import build_map
+from catanatron.models.player import HumanPlayer
+from catanatron.serialization import (
+    SCHEMA_VERSION, action_from_json, action_record_from_json, state_from_json,
+    state_to_json, web_view,
+)
+from player import BotPlayer
+
+
+SAVES = Path("/saves")
+SEATS = ["HUMAN", "V_17", "V_17", "V_17"]
+GAME_PATH = re.compile(r"/api/games/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})/(.+)")
+
+
+class Rejected(Exception):
+    pass
+
+
+def check(valid, status=400):
+    if not valid:
+        raise Rejected(status)
+
+
+def players():
+    return [HumanPlayer(c) if c == Color.RED else BotPlayer(c) for c in Color]
+
+
+def save(document):
+    # Only two checkpoints regardless of game length. The latest one carries
+    # the single action log, ordered deck and RNG required for exact resumption.
+    SAVES.mkdir(parents=True, exist_ok=True)
+    path = SAVES / (document["head"]["game"]["id"] + ".json")
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(document, separators=(",", ":")), encoding="utf8")
+    temporary.replace(path)
+
+
+def create(body):
+    check(isinstance(body, dict) and isinstance(body.get("players"), list))
+    check([str(p).upper() for p in body["players"]] == SEATS)
+    template = body.get("map_template", "BASE")
+    discard = body.get("discard_limit", 7)
+    target = body.get("vps_to_win", 10)
+    friendly = body.get("friendly_robber", False)
+    check(template in ("BASE", "MINI", "TOURNAMENT"))
+    check(type(discard) is int and 5 <= discard <= 20)
+    check(type(target) is int and 3 <= target <= 20 and type(friendly) is bool)
+    game = Game(players(), catan_map=build_map(template), discard_limit=discard,
+                vps_to_win=target, friendly_robber=friendly)
+    initial = state_to_json(game)
+    save(dict(base=initial, head=initial, controller="human", revision=0, notes={}))
+    return 200, {"game_id": game.id}
+
+
+def load(game_id):
+    path = SAVES / (game_id + ".json")
+    check(path.is_file(), 404)
+    doc = json.loads(path.read_text(encoding="utf8"))
+    for checkpoint in (doc["base"], doc["head"]):
+        check(checkpoint["game"]["id"] == game_id and checkpoint["schema_version"] == SCHEMA_VERSION, 410)
+    return doc
+
+
+def restore(doc, index="latest"):
+    records = doc["head"]["action_records"]
+    if index == "latest":
+        return state_from_json(doc["head"], players())
+    check(re.fullmatch("[0-9]{1,10}", index))
+    target = int(index)
+    check(target <= len(records), 404)
+    game = state_from_json(doc["base"], players())
+    for entry in records[:target]:
+        record = action_record_from_json(entry)
+        game.execute(record.action, validate_action=False, action_record=record)
+    return game
+
+
+def status(game, doc):
+    return dict(seat="RED", controller=doc["controller"], revision=doc["revision"],
+                state_index=len(game.state.action_records), current_color=game.state.current_color().value,
+                finished=game.winning_color() is not None)
+
+
+def view(game, doc, latest=True):
+    data = web_view(game, "RED")
+    data["development_listdeck"] = {"UNKNOWN": len(game.state.development_listdeck)}
+    for entry in data["action_records"]:
+        action = entry[0]
+        if action[0] != "RED" and action[1] == "DISCARD_RESOURCE":
+            action[2] = entry[1] = None
+    if latest:
+        data["seat_control"] = status(game, doc)
+    if (not latest or doc["controller"] != "human" or data["current_color"] != "RED"
+            or data["winning_color"]):
+        data["current_playable_actions"] = []
+    return 200, data
+
+
+def control(doc, body, switch):
+    fields = {"revision", "state_index"}
+    check(isinstance(body, dict) and set(body) == (fields | {"controller"} if switch else fields))
+    check(all(type(body[k]) is int and body[k] >= 0 for k in fields))
+    game = restore(doc)
+    cursor = status(game, doc)
+    check(not cursor["finished"] and all(body[k] == cursor[k] for k in fields), 409)
+    if switch:
+        target = body["controller"]
+        check(target in ("human", "v_17"))
+        if doc["controller"] != target:
+            doc["controller"] = target
+            doc["revision"] += 1
+    else:
+        check(doc["controller"] == "v_17", 409)
+        if game.state.current_player().is_bot:
+            game.play_tick()
+        else:
+            game.play_tick(decide_fn=lambda _, g, actions: BotPlayer(Color.RED).decide(g, actions))
+        doc["head"] = state_to_json(game)
+    save(doc)
+    return 200, status(game, doc)
+
+
+def act(doc, body):
+    check(doc["controller"] == "human", 409)
+    game = restore(doc)
+    if game.winning_color() is not None:
+        return view(game, doc)
+    if game.state.current_player().is_bot:
+        check(body is None or body == {}, 409)
+        game.play_tick()
+    else:
+        check(isinstance(body, list) and len(body) == 3, 409)
+        try:
+            action = action_from_json(body)
+            check(action.color == Color.RED, 409)
+            game.execute(action)
+        except (ValueError, TypeError, KeyError, IndexError):
+            raise Rejected(400) from None
+    doc["head"] = state_to_json(game)
+    save(doc)
+    return view(game, doc)
+
+
+def route(method, path, body):
+    url = urlsplit(path)
+    query = parse_qs(url.query, keep_blank_values=True)
+    if method == "GET" and url.path == "/api/players":
+        return 200, [dict(key=key, name=name, is_bot=key != "HUMAN", source="local",
+                          params=[], description=name) for key, name in (("HUMAN", "Human"), ("V_17", "v_17"))]
+    if method == "POST" and url.path == "/api/games":
+        return create(body)
+    match = GAME_PATH.fullmatch(url.path)
+    check(match, 404)
+    game_id, resource = match.groups()
+    check(all(seat.upper() == "RED" for seat in query.get("as", [])), 403)
+    doc = load(game_id)
+    if method == "GET" and resource.startswith("states/"):
+        index = resource[7:]
+        return view(restore(doc, index), doc, index == "latest")
+    if method == "GET" and resource == "controller":
+        return 200, status(restore(doc), doc)
+    if method == "PUT" and resource == "controller":
+        return control(doc, body, True)
+    if method == "POST" and resource == "controller/step":
+        return control(doc, body, False)
+    if method == "POST" and resource == "actions":
+        return act(doc, body)
+    notes = doc["notes"]
+    if method == "GET" and resource == "bookmarks":
+        moves = sorted(map(int, notes))
+        if query.get("include") == ["notes"]:
+            return 200, [dict(move=i, note=notes[str(i)]) for i in moves]
+        return 200, moves
+    mark = re.fullmatch(r"bookmarks/([1-9][0-9]{0,9})(/note)?", resource)
+    if method == "PUT" and mark:
+        key = mark[1]
+        check(int(key) <= len(doc["head"]["action_records"]), 404)
+        if mark[2]:
+            check(key in notes, 404)
+            check(isinstance(body, dict) and isinstance(body.get("note"), str))
+            notes[key] = body["note"]
+        else:
+            notes.setdefault(key, "")
+        save(doc)
+        return 204, None
+    raise Rejected(404)
+
+
+def request(method, path, body=None):
+    """Return the HTTP status and a JSON-safe body. Never expose save contents on errors."""
+    try:
+        return route(method.upper(), path, body)
+    except Rejected as error:
+        code = error.args[0]
+        return code, {"error": {400: "Invalid request", 403: "Only Red's view is available",
+                                404: "Not found", 409: "Refresh the current turn before continuing",
+                                410: "Incompatible save"}.get(code, "Request failed")}
