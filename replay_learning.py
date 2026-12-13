@@ -1,4 +1,4 @@
-"""Learn the timing of development purchases against a concrete trade alternative."""
+"""Learn paired purchase decisions from trade and expansion alternatives."""
 import json
 from pathlib import Path
 
@@ -18,6 +18,12 @@ def promoted_seats(store):
 
 
 def decision_pair(game, proposed, legal):
+    if proposed.action_type == T.BUILD_ROAD:
+        from road_site_candidate import reconsider, road_context
+        site = reconsider(game, proposed)
+        if site == proposed:
+            return None
+        return "BUILD_ROAD/settle-first/" + road_context(game, proposed), site
     if proposed.action_type not in (T.OFFER_TRADE, T.MARITIME_TRADE):
         return None
     draw = next((a for a in legal if a.action_type == T.BUY_DEVELOPMENT_CARD), None)

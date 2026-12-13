@@ -36,21 +36,21 @@ def sample_board(task):
         action = base.decide(seat, game, game.playable_actions)
         pair = decision_pair(game, action, game.playable_actions)
         if pair:
-            key, draw = pair
+            key, alternative = pair
             counts[key] += 1
             if rng.randrange(counts[key]) == 0:
-                picks[key] = game.copy(), action, draw
+                picks[key] = game.copy(), action, alternative
             if key in rules:
-                action = draw
+                action = alternative
         game.execute(action)
         if game.state.num_turns >= TURNS_LIMIT and not game.winning_color():
             raise RuntimeError(f"Unfinished training game {seed}")
     rows = []
-    for key, (pos, trade, draw) in picks.items():
+    for key, (pos, proposed, alternative) in picks.items():
         pos.state.players = [Player(c) for c in pos.state.colors]
         gained = lost = 0
         for i in range(worlds):
-            old, new = branch_wins(pos, [trade, draw], stable_seed("learn-world", seed, key, i),
+            old, new = branch_wins(pos, [proposed, alternative], stable_seed("learn-world", seed, key, i),
                                    policy_cls=learner)
             gained += int(new > old)
             lost += int(old > new)
@@ -130,7 +130,7 @@ def run_round(store, history, games, worlds, gate_boards, workers):
             rows.extend(batch.get("reviews", []))
             candidate, estimates = fit(rows)
             print(f"Round {index}: {len(batch['rows'])} new paired positions, {len(rows)} cumulative. "
-                  f"Learned draw rules: {candidate}", flush=True)
+                  f"Learned purchase rules: {candidate}", flush=True)
             evaluation = None
             if candidate != champion:
                 for name in {n for table in TABLES for n, _ in table} - {"upstream_weighted_random", "v_17"}:

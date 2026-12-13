@@ -1,0 +1,24 @@
+# Offline player pilot
+
+Start with 6–10 volunteers across experience levels on machines with the prototype already installed. This is a suggested usability pilot. Track invitation and response counts separately. Read the [study plan](../docs/BENCHMARK_REVIEW.md) before recruiting.
+
+## Invitation draft
+
+> Would you try one offline practice game and tell me about one decision that made sense and one that puzzled you? I'm testing whether the opponents feel believable. This independent project is separate from Colonist. Participation is optional and you can stop at any point. Even a failed launch is useful feedback. I'll review your responses privately and report only group results. Please leave out personal details and game files.
+
+Give volunteers the [participant guide](../docs/OFFLINE_PLAYTEST.md). Copy [template.csv](template.csv) to responses.csv in this directory and enter returned records in attempt order. Use random codes with letters, digits, underscores or dashes. Keep files private. Only the blank CSV template is intended for Git. Treat free text as untrusted and import it as plain text if using a spreadsheet.
+
+From this directory run the following with Python 3. No network or packages are needed.
+
+```sh
+python3 summarize.py responses.csv
+python3 summarize.py --first responses.csv
+python3 summarize.py --include-partial responses.csv
+python3 -m unittest -v
+```
+
+The first report uses completed games for ratings and known results for win rates. Each tester has equal weight within a version. The second uses first attempts only. The third includes ratings from unfinished sessions. All reports count failed attempts. Offline status is self-reported. Review experience bands and written examples privately. Keep setup problems separate from judgments of opponent quality.
+
+Each record needs a tester code, an attempt code, a version such as `v_17`, and yes/no answers for offline and completed. Codes start with a letter or digit and can contain up to 48 characters. Leave unknown outcomes blank. Use the experience bands and issue categories in the guide. If required details are missing, keep the response separately and record the exclusion instead of guessing. The CLI rejects duplicates even across files. It reads files in command-line order and rows from top to bottom. The first attempt for a tester and version can be a failed launch. Combine both flags to include ratings from those attempts.
+
+Validation errors identify the input by file number where available. The report omits filenames, codes and notes. Review small groups privately because a summary with one tester can still reveal their responses. Do not paste individual responses into a public issue.

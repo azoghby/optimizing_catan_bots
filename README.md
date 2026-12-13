@@ -34,7 +34,7 @@ Use **Bookmark this move** during play to keep a note. Once the game finishes, t
 | Inspect a particular decision | `./review.sh GAME_ID MOVE` |
 | Play your own copy starting just before that decision | `./practice-turn.sh GAME_ID MOVE --seed 42` |
 | Have v_17 play new games and review its own choices | `./self-review.sh` |
-| Learn from trade-versus-development replays across games | `./learn.sh --rounds 3` |
+| Learn from trades, card purchases and road-versus-settlement decisions | `./learn.sh --rounds 3` |
 
 The automated review samples midgame choices such as saving, settling, upgrading, trading and buying development. It compares the recorded move with legal alternatives on matched dice, development decks and plausible hidden hands. The most promising alternatives get a second test on fresh simulated futures. The report shows how often each move won, including cases where the first result disappeared. A playable copy keeps the original hands, reshuffles the undealt deck, and starts a new dice stream. Your original save and bookmarks stay local. [Example with fresh replay results](docs/SELF_REVIEW.md)
 
@@ -53,3 +53,13 @@ On 80 archived boards where **v_17 chose development and v_16 chose a city**, th
 | Offers, counteroffers and trading toward a build | [Trading policy](trade_policy.py) and [trade-chain tests](test_trade_chains.py) |
 | How counterfactual decisions are evaluated | [Self-review](eval_self_review.py), [hidden-world sampling](experiments/midgame_world.py), [whole-game comparisons](eval_midgame_gate.py) |
 | The experiments behind earlier versions | [Development history](docs/development-history.md) and [the midgame dataset](docs/MIDGAME_LEARNING.md) |
+
+## Player research
+
+See the [offline volunteer guide](docs/OFFLINE_PLAYTEST.md), [private feedback workflow](playtest/README.md) and [benchmark plan](docs/BENCHMARK_REVIEW.md). The [frozen expert baseline](docs/EXPERT_BASELINE.md) and [road versus settlement study](docs/PLAN_OUTCOMES.md) cover separate questions about agreement with recorded players and outcomes in simulation.
+
+### Try a decision or hand off your seat
+
+With the local server running, use `./practice-turn.sh --example road --seed 42` to choose between a settlement and an immediate road award. Use `./practice-turn.sh --example deal --seed 42` to decide whether to confirm a trade with White that would let you upgrade a city. The [negotiation study](docs/NEGOTIATION_OUTCOMES.md) describes the source game. Each command creates an independent local save and prints its URL.
+
+At a table with one human, choose **Manual** pace, then **Let v_17 play**. **Next bot move** advances one decision. **Take back** restores your seat without undoing actions. Normal and Slow pace advance automatically while the page remains open. The controller persists across reloads and local server restarts. This is explicit local delegation. Closing the page stops requests for more moves. There is no remote disconnect detection or connection to Colonist.

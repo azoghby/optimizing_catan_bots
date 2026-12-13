@@ -2,7 +2,9 @@
 
 A replay can tell you which move won more simulated futures in one position. The learner asks whether that finding holds across different boards and whether changing the bot improves its chances of winning a whole game.
 
-The first decision family is a live trade versus an immediately affordable development card. The bot learns separate preferences for bank and player trades. It distinguishes a trade that spends the resources required for development from one that leaves the purchase available, and tracks whether the seat and a rival are close in played Knights. The learner can keep the trade in one situation and switch to development in another. Opening moves, robber placement and the other decision families still use the existing bot logic.
+The first decision family is a live trade versus an immediately affordable development card. The bot learns separate preferences for bank and player trades. It distinguishes a trade that spends the resources required for development from one that leaves the purchase available, and tracks whether the seat and a rival are close in played Knights. The learner can keep the trade in one situation and switch to development in another.
+
+The learner also compares a paid road with an affordable settlement when the [road and site experiment](PLAN_OUTCOMES.md) proposes a change. It learns separately for an immediate road award, new site access and a simple extension. The old trade keys and stored champion rules remain valid. On the 17 changed decisions from the independent 927000 study, the existing fitting procedure selected no expansion rules. Settling first averaged −5 percentage points across ten award boards. The other groups had only four and three boards, below the eight-board minimum. Those diagnostic results were kept separate from local training history. Opening moves and robber placement still use existing policies.
 
 After setup, run one of these commands from the project root:
 
@@ -12,7 +14,7 @@ After setup, run one of these commands from the project root:
 ./learn.sh --continuous        # run in this terminal until interrupted
 ```
 
-Each round plays new games using the previous experimental policy. On eligible turns it records the trade and the alternative purchase. For each type of decision it samples at most one turn per board, then plays both choices to ten points with the same plausible hidden hands, future dice, and opponent styles. Both wins and losses go into the local training history. A new round can learn a preference, strengthen the evidence for it, or reverse it.
+Each round plays new games using the previous experimental policy. On eligible turns it records the proposed move and the alternative purchase. For each type of decision it samples at most one turn per board, then plays both choices to ten points with the same plausible hidden hands, future dice, and opponent styles. Both wins and losses go into the local training history. A new round can learn a preference, strengthen the evidence for it, or reverse it.
 
 Running `./self-review.sh` also saves eligible comparisons from its frozen v_17 self-play screens. The learner uses all matching screens, including losses. Selecting only the most surprising verification results would bias it toward changing the bot. Re-running a report cannot give the same board extra weight. To include a public self-play JSON report from an earlier run, pass `--review-report PATH` to `./learn.sh`. Personal practice saves and bookmark notes are separate.
 

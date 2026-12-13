@@ -80,3 +80,5 @@ main:has(> .game-panel) {position:relative;padding-right:0}
   .table-scores th,.table-scores td {padding:2px}
   .table-scores caption {font-size:15px;margin-bottom:2px}
 }
+.practice-controls .seat-control {display:flex;align-items:center;justify-content:space-between;flex:1 0 100%;gap:6px}
+.practice-controls .seat-control button {min-height:30px}

@@ -1,0 +1,146 @@
+--- a/ui/src/utils/api.types.ts
++++ b/ui/src/utils/api.types.ts
+@@ -127,6 +127,11 @@
+  * Built by catanatron.serialization.web_view.
+  */
+ export type GameState = {
++  seat_control?: {
++    seat: Color;
++    controller: "human" | "v_17";
++    revision: number;
++  };
+   tiles: PlacedTile[];
+   adjacent_tiles: Record<string, Tile[]>;
+   bot_colors: Color[];
+--- a/ui/src/utils/stateUtils.ts
++++ b/ui/src/utils/stateUtils.ts
+@@ -6,7 +6,8 @@
+  * @returns True if a human player needs to play
+  */
+ export function isPlayersTurn(gameState: GameState): boolean {
+-  return !gameState.bot_colors.includes(gameState.current_color);
++  return gameState.seat_control?.controller !== "v_17" &&
++    !gameState.bot_colors.includes(gameState.current_color);
+ }
+
+ export function playerKey(gameState: GameState, color: Color): string {
+--- a/ui/src/pages/ActionsToolbar.tsx
++++ b/ui/src/pages/ActionsToolbar.tsx
+@@ -29,7 +29,7 @@
+ import { store } from "../store";
+ import ACTIONS from "../actions";
+ import type { DomesticTrade, GameAction, ResourceCard } from "../utils/api.types"; // Add GameState to the import, adjust path if needed
+-import { getHumanColor, playerKey } from "../utils/stateUtils";
++import { getHumanColor, isPlayersTurn, playerKey } from "../utils/stateUtils";
+ import { postAction } from "../utils/apiClient";
+ import { humanizeTradeAction } from "../utils/promptUtils";
+ import { useDiscardBatchSubmission } from "../hooks/useDiscardBatchSubmission";
+@@ -398,7 +398,7 @@
+     });
+   }, [dispatch]);
+
+-  const botsTurn = gameState.bot_colors.includes(gameState.current_color);
++  const botsTurn = !isPlayersTurn(gameState);
+   const humanColor = getHumanColor(gameState);
+   return (
+     <>
+--- a/ui/src/pages/GameScreen.tsx
++++ b/ui/src/pages/GameScreen.tsx
+@@ -18,7 +18,7 @@
+   getState,
+   setPerspective,
+ } from "../utils/apiClient";
+-import { getHumanColor } from "../utils/stateUtils";
++import { isPlayersTurn } from "../utils/stateUtils";
+ import AnalysisBox from "../components/AnalysisBox";
+
+
+@@ -60,9 +60,9 @@
+     <main>
+       <header className="turn-heading" aria-live="polite">
+         <strong>{state.gameState.winning_color ? state.gameState.winning_color + " wins" :
+-          state.gameState.current_color === getHumanColor(state.gameState) ? "Your turn · " + state.gameState.current_color :
++          isPlayersTurn(state.gameState) ? "Your turn · " + state.gameState.current_color :
+           state.gameState.current_color + "’s turn"}</strong>
+-        <span>{!state.gameState.winning_color && state.gameState.current_color === getHumanColor(state.gameState) && ({
++        <span>{!state.gameState.winning_color && isPlayersTurn(state.gameState) && ({
+           BUILD_INITIAL_SETTLEMENT: "Choose an outlined corner for your settlement",
+           BUILD_INITIAL_ROAD: "Choose a dashed edge for your road",
+           MOVE_ROBBER: "Move the robber", DISCARD: "Choose cards to discard",
+@@ -75,7 +75,7 @@
+       <LeftDrawer />
+       <aside className="game-panel" aria-label="Game panel">
+         <TableScores state={state.gameState} />
+-        {!replayMode && gameId === state.gameState.game.id && <PracticeControls state={state.gameState} update={update} />}
++        {!replayMode && gameId === state.gameState.game.id && <PracticeControls key={gameId} state={state.gameState} update={update} />}
+         <AnalysisBox stateIndex={"latest"}/>
+       </aside>
+     </main>
+--- a/ui/src/utils/apiClient.ts
++++ b/ui/src/utils/apiClient.ts
+@@ -59,21 +59,26 @@
+   return response.data.game_id;
+ }
+
+-/**
+- * Whose eyes the server renders state through. A seat sees the other hands as
+- * counts rather than cards; null watches as a spectator, every hand face up.
+- *
+- * It lives here rather than as an argument because every request carries it,
+- * and a call site that forgot would silently show the whole table again.
+- */
++// A switch changes who makes decisions, never whose hand the browser sees.
++// Ownership is immutable for a saved game. Avoid a round trip for each action.
+ let perspective: Color | null = null;
++const seats = new Map<string, Color | null>();
+
+ export function setPerspective(color: Color | null) {
+   perspective = color;
+ }
+
+-function viewParams() {
+-  return perspective ? { as: perspective } : {};
++async function viewParams(gameId: string) {
++  if (!seats.has(gameId)) {
++    const response = await axios.get<{seat: Color}>(
++      `${API_URL}/api/games/${encodeURIComponent(gameId)}/controller`,
++      { validateStatus: status => status === 200 || status === 409 }
++    );
++    // 409 means the table does not have exactly one human.
++    seats.set(gameId, response.status === 200 ? response.data.seat : null);
++  }
++  const seat = seats.get(gameId) ?? perspective;
++  return seat ? { as: seat } : {};
+ }
+
+ export async function getState(
+@@ -82,7 +87,7 @@
+ ): Promise<GameState> {
+   const response = await axios.get(
+     `${API_URL}/api/games/${gameId}/states/${stateIndex}`,
+-    { params: viewParams() }
++    { params: await viewParams(gameId) }
+   );
+   return response.data;
+ }
+@@ -92,7 +97,7 @@
+   const response = await axios.post<GameState>(
+     `${API_URL}/api/games/${gameId}/actions`,
+     action,
+-    { params: viewParams() }
++    { params: await viewParams(gameId) }
+   );
+   return response.data;
+ }
+--- a/ui/src/components/LeftDrawer.tsx
++++ b/ui/src/components/LeftDrawer.tsx
+@@ -22,6 +22,9 @@
+   const humanColor = getHumanColor(gameState);
+   if (!humanColor) {
+     return null; // Bots only: there is no seat to sit in.
++  }
++  if (gameState.colors.filter(c => !gameState.bot_colors.includes(c)).length === 1) {
++    return <strong className="panel-seat">Playing as {humanColor}</strong>;
+   }
+   const seated = state.perspective !== null;
+   return (
