@@ -1,6 +1,6 @@
 # What happens after an offer?
 
-Across 40 public seeds starting at 938000, frozen v_17 proposed 1,673 deals in self-play. We ran the same boards again with one seat each using the normal, premium, cautious and reluctant [response styles](../eval_trade_styles.py), rotating assignments by seed. These variants change acceptance and counteroffers. Later events can diverge between runs. All 80 games finished.
+Across 40 public seeds starting at 938000, frozen v_17 proposed 1,673 deals in self-play. We ran the same boards again with one seat each using the normal, premium, cautious and reluctant [response styles](../evaluations/eval_trade_styles.py), rotating assignments by seed. These variants change acceptance and counteroffers. Later events can diverge between runs. All 80 games finished.
 
 | Observation | Normal | Mixed |
 | --- | ---: | ---: |
@@ -42,7 +42,7 @@ The strongest example is Blue on 938016. Six paired futures favored confirming a
 From the configured repository root with the frozen v_17 tag available, run
 
 ```sh
-PYTHONPATH=.upstream/catanatron .venv/bin/python eval_negotiation_outcomes.py --worlds 12
+PYTHONPATH=.upstream/catanatron .venv/bin/python -m evaluations.eval_negotiation_outcomes --worlds 12
 ```
 
 Omit `--worlds 12` to run only the source games. The study verified that enabling the paired checks left the source totals and seven example identifiers unchanged. Move numbers are one-based and identify the proposal, before the replies and cancellation.

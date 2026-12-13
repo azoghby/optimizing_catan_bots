@@ -50,9 +50,9 @@ def runtime():
                 archive.write(path, rel.as_posix())
         archive.write(ROOT / ".upstream/LICENSE", "Catanatron-LICENSE")
         archive.write(HERE / "engine.py", "engine.py")
-        for module in ("army_draw bot card_memory card_timing development discard intelligence land_strategy "
+        for module in ("__init__ army_draw bot card_memory card_timing development discard intelligence land_strategy "
                        "opening_plan player production_forecast race_search trade_policy turn_search threat_routes").split():
-            archive.write(ROOT / (module + ".py"), module + ".py")
+            archive.write(ROOT / "bots" / (module + ".py"), "bots/" + module + ".py")
 
 
 def change(file, old, new):

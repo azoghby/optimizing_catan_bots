@@ -62,8 +62,8 @@ The immediate ore purchase had the lowest observed win rate in v_11 self-play. H
 From the project root after setup, run the recorded decisions or add paired rollouts.
 
 ```sh
-PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python eval_expert_exam.py
-PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python eval_expert_exam.py --world-continuations 256 --continuations 160 --workers 3
+PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python -m evaluations.eval_expert_exam
+PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python -m evaluations.eval_expert_exam --world-continuations 256 --continuations 160 --workers 3
 ```
 
 Use `--policy working` to compare the current Python files. Each rollout uses frozen v_11 for all four seats by default. For the final, the branches share the recorded first seven settlements and roads. The two coastal picks and the bot's inland pick each receive the bot's chosen road. For the sheep-port game, start at the same counteroffer and compare declining, accepting, and accepting followed immediately by the recorded maritime trade. Every simulated branch shares the same starting chance seed as its counterpart. Outcomes may consume random draws in different orders as play diverges. No development cards had been bought in either starting position, so the entire development deck can be reshuffled without changing public knowledge.

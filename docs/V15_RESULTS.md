@@ -29,10 +29,10 @@ After setup, run these commands from the project directory with the release tags
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 .venv/bin/python -m unittest discover -q
-.venv/bin/python eval_opening_builds.py --reference v_14 --candidate v_15 --disagreements-only --start 533000 --boards 420
-.venv/bin/python eval_finishing_offers.py --reference v_14 --candidate v_15 --start 539000 --boards 240
-.venv/bin/python eval_strategy.py --baseline v_14 --candidate v_15 --start 531000 --seeds 400 --workers 6
-.venv/bin/python eval_promotion.py --reference v_14 --candidate v_15 --start 535000 --boards 300
+.venv/bin/python -m evaluations.eval_opening_builds --reference v_14 --candidate v_15 --disagreements-only --start 533000 --boards 420
+.venv/bin/python -m evaluations.eval_finishing_offers --reference v_14 --candidate v_15 --start 539000 --boards 240
+.venv/bin/python -m evaluations.eval_strategy --baseline v_14 --candidate v_15 --start 531000 --seeds 400 --workers 6
+.venv/bin/python -m evaluations.eval_promotion --reference v_14 --candidate v_15 --start 535000 --boards 300
 ```
 
 Tune the return-pick forecast in `opening_plan.py`, the build and confirmation decisions in `bot.py`, and the other seats’ estimated willingness to accept in `trade_policy.py`.

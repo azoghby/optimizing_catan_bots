@@ -44,13 +44,13 @@ export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 study=.local/midgame-study
 mkdir -p "$study/cache"
 for stage in trace scan verify report; do
-    .venv/bin/python eval_midgame_corpus.py --stage "$stage" --cache "$study/cache"
+    .venv/bin/python -m evaluations.eval_midgame_corpus --stage "$stage" --cache "$study/cache"
 done
-.venv/bin/python eval_midgame_index.py --cache "$study/cache" --output "$study/decisions.csv"
-.venv/bin/python eval_midgame_corpus.py --stage label --resume --cache "$study/cache" --output "$study/labels.jsonl"
-.venv/bin/python eval_fit_midgame.py "$study/labels.jsonl" --write "$study/retrained_weights.py"
-.venv/bin/python eval_midgame_gate.py --output "$study/release-games.jsonl"
-.venv/bin/python eval_midgame_examples.py "$study/labels.jsonl" --cache "$study/cache"
+.venv/bin/python -m evaluations.eval_midgame_index --cache "$study/cache" --output "$study/decisions.csv"
+.venv/bin/python -m evaluations.eval_midgame_corpus --stage label --resume --cache "$study/cache" --output "$study/labels.jsonl"
+.venv/bin/python -m evaluations.eval_fit_midgame "$study/labels.jsonl" --write "$study/retrained_weights.py"
+.venv/bin/python -m evaluations.eval_midgame_gate --output "$study/release-games.jsonl"
+.venv/bin/python -m evaluations.eval_midgame_examples "$study/labels.jsonl" --cache "$study/cache"
 ```
 
 The gate loads the checked-in candidate weights. To test a new fit, replace the constants in `midgame_weights.py` with the newly trained ones and choose new held-out boards before evaluating. To review a saved position, pass `--saved-game GAME_ID --move MOVE --worlds 96` to `eval_midgame_examples.py` with the same cache.
@@ -78,8 +78,8 @@ Reconstruct just the city example from a clean project checkout after setup. Thi
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 demo=.local/city-demo
-.venv/bin/python eval_midgame_corpus.py --stage trace --board v_15-573194 --cache "$demo"
-.venv/bin/python eval_midgame_examples.py --cache "$demo" --board v_15-573194 --move 396 --only-kind BUY_DEVELOPMENT_CARD --worlds 128
+.venv/bin/python -m evaluations.eval_midgame_corpus --stage trace --board v_15-573194 --cache "$demo"
+.venv/bin/python -m evaluations.eval_midgame_examples --cache "$demo" --board v_15-573194 --move 396 --only-kind BUY_DEVELOPMENT_CARD --worlds 128
 ```
 
 The standalone command above used another 128 worlds. Blue won 58 after buying development and 30 after building the city. Nine samples were city-only wins and 37 were purchase-only wins. This is a reproducible position-specific advantage under the simulated opponents.

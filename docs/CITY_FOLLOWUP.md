@@ -16,12 +16,12 @@ After setup, run these commands from the project root:
 
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron
-.venv/bin/python eval_city_followup.py --start 856000 --boards 128 --worlds 12
-.venv/bin/python eval_city_followup.py --start 857000 --boards 128 --worlds 12
-.venv/bin/python eval_midgame_gate.py --candidate d05c9be --module city_followup --references v_16 v_17 --start 855000
+.venv/bin/python -m evaluations.eval_city_followup --start 856000 --boards 128 --worlds 12
+.venv/bin/python -m evaluations.eval_city_followup --start 857000 --boards 128 --worlds 12
+.venv/bin/python -m evaluations.eval_midgame_gate --candidate d05c9be --module city_followup --references v_16 v_17 --start 855000
 ```
 
-Each replay batch takes a uniform sample of one changed city decision per board where the two policies disagreed. The old and new sites play to ten points on the same simulated hidden hands and future dice. The separate whole-game comparison rotates the tested seat and opponent mix across 360 untouched boards. [Candidate policy](../city_followup.py) · [Replay evaluator](../eval_city_followup.py)
+Each replay batch takes a uniform sample of one changed city decision per board where the two policies disagreed. The old and new sites play to ten points on the same simulated hidden hands and future dice. The separate whole-game comparison rotates the tested seat and opponent mix across 360 untouched boards. [Candidate policy](../bots/city_followup.py) · [Replay evaluator](../evaluations/eval_city_followup.py)
 
 ## Results
 

@@ -13,7 +13,7 @@ from catanatron.serialization import (
     SCHEMA_VERSION, action_from_json, action_record_from_json, state_from_json,
     state_to_json, web_view,
 )
-from player import BotPlayer
+from bots.player import BotPlayer
 
 
 SAVES = Path("/saves")

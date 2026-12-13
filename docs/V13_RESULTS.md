@@ -23,11 +23,11 @@ After setup, use a full Git clone with the version tags.
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 .venv/bin/python -m unittest -q
-.venv/bin/python eval_promotion.py --candidate v_13 --reference v_12 --start 414000 --boards 600
-.venv/bin/python eval_promotion.py --candidate v_13 --reference v_12 --ordinary-opponents v_12 --start 415000 --boards 240
-.venv/bin/python eval_opening_builds.py --start 331000 --boards 320
-.venv/bin/python eval_opening_builds.py --compare-coverage --start 335000 --boards 180
-.venv/bin/python eval_site_trades.py --start 333000 --boards 180 --repeats 4
+.venv/bin/python -m evaluations.eval_promotion --candidate v_13 --reference v_12 --start 414000 --boards 600
+.venv/bin/python -m evaluations.eval_promotion --candidate v_13 --reference v_12 --ordinary-opponents v_12 --start 415000 --boards 240
+.venv/bin/python -m evaluations.eval_opening_builds --start 331000 --boards 320
+.venv/bin/python -m evaluations.eval_opening_builds --compare-coverage --start 335000 --boards 180
+.venv/bin/python -m evaluations.eval_site_trades --start 333000 --boards 180 --repeats 4
 ```
 
 ## Practice verification
@@ -38,7 +38,7 @@ An offline web API game with a scripted human seat and three v_13 opponents fini
 
 * Across 114 eligible openings, the best available five-resource return won 36 games to 21 for the best four-resource return with ordinary trade. With every domestic offer refused, it won 29 to 15. The same seat and first settlement were used on both branches. The alternative return sites also changed numbers, ports and expansion access. First builds were not consistently faster. [Opening and trade study](OPENING_AND_TRADE_STUDY.md)
 * Among 24 natural disagreements over trade responses, the proposed cutoff defense reduced the number of continuations in which the proposer blocked a reachable site that turn from 80/96 to 48/96. The responder won 22/96 versus 26/96 under the earlier trade evaluation. The board-paired win difference was −4.2 percentage points (95% interval −12.5 to +5.2). Preserving a site has a price when declining a productive trade. [Trade continuations](OPENING_AND_TRADE_STUDY.md)
-* Of 96 fresh boards, 13 produced a late position with an imminent rival and enough purchases to reach ten on draws. Across 156 matched continuations, buying won 84 versus 72 for holding. The 95% board-bootstrap interval for buying's advantage was −2.6 to +18.6 points. Both versions bought in all 13 natural positions. The controlled case shows a changed decision; the game study did not establish an advantage for that change. Reproduce with `.venv/bin/python eval_last_draw.py --candidate v_13`.
+* Of 96 fresh boards, 13 produced a late position with an imminent rival and enough purchases to reach ten on draws. Across 156 matched continuations, buying won 84 versus 72 for holding. The 95% board-bootstrap interval for buying's advantage was −2.6 to +18.6 points. Both versions bought in all 13 natural positions. The controlled case shows a changed decision; the game study did not establish an advantage for that change. Reproduce with `.venv/bin/python -m evaluations.eval_last_draw --candidate v_13`.
 
 ## Local decision speed
 

@@ -45,17 +45,17 @@ Run from the repo after local setup.
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 .venv/bin/python -m unittest discover -q
-.venv/bin/python eval_threat_rank.py --start 561000 --boards 360 --fit
-.venv/bin/python eval_threat_rank.py --start 564000 --boards 320
-.venv/bin/python eval_threat_rank.py --start 565000 --boards 320 --opponent v_11
-.venv/bin/python eval_threat_rank.py --start 573000 --boards 200
-.venv/bin/python eval_defense_shadow.py --race-only --risk-penalty 105 --reference v_15 --finish --start 550000 --boards 180 --continuations 8
-.venv/bin/python eval_defense_shadow.py --race-only --risk-penalty 105 --reference v_15 --finish --start 554000 --boards 120 --continuations 8
-.venv/bin/python eval_trade_defense.py --reference v_15 --candidate v_16 --start 558000 --boards 240 --repetitions 6
-.venv/bin/python eval_plan_pivots.py --reference v_15 --candidate v_16 --start 591300 --boards 96 --repeats 3
-.venv/bin/python eval_strategy.py --baseline v_15 --candidate v_16 --start 567000 --seeds 400
-.venv/bin/python eval_promotion.py --reference v_15 --candidate v_16 --start 568000 --boards 300
-.venv/bin/python eval_promotion.py --reference v_15 --candidate v_16 --start 575000 --boards 360
+.venv/bin/python -m evaluations.eval_threat_rank --start 561000 --boards 360 --fit
+.venv/bin/python -m evaluations.eval_threat_rank --start 564000 --boards 320
+.venv/bin/python -m evaluations.eval_threat_rank --start 565000 --boards 320 --opponent v_11
+.venv/bin/python -m evaluations.eval_threat_rank --start 573000 --boards 200
+.venv/bin/python -m evaluations.eval_defense_shadow --race-only --risk-penalty 105 --reference v_15 --finish --start 550000 --boards 180 --continuations 8
+.venv/bin/python -m evaluations.eval_defense_shadow --race-only --risk-penalty 105 --reference v_15 --finish --start 554000 --boards 120 --continuations 8
+.venv/bin/python -m evaluations.eval_trade_defense --reference v_15 --candidate v_16 --start 558000 --boards 240 --repetitions 6
+.venv/bin/python -m evaluations.eval_plan_pivots --reference v_15 --candidate v_16 --start 591300 --boards 96 --repeats 3
+.venv/bin/python -m evaluations.eval_strategy --baseline v_15 --candidate v_16 --start 567000 --seeds 400
+.venv/bin/python -m evaluations.eval_promotion --reference v_15 --candidate v_16 --start 568000 --boards 300
+.venv/bin/python -m evaluations.eval_promotion --reference v_15 --candidate v_16 --start 575000 --boards 360
 ```
 
 A local API game with three v_16 bots and a scripted human seat finished at ten points after 482 actions. It included a counteroffer, a confirmed trade, robber movement, and Knight, Monopoly and Year of Plenty plays. The existing practice game's 11 bookmarks were readable after restarting the local server.

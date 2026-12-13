@@ -17,9 +17,9 @@ from sqlalchemy import text
 
 from practice.bookmarks import Bookmark
 from server import app
-from player import BotPlayer
-from intelligence import finish_features, finish_probability
-from threat_routes import forecast_route
+from bots.player import BotPlayer
+from bots.intelligence import finish_features, finish_probability
+from bots.threat_routes import forecast_route
 
 
 def describe(position):
@@ -88,8 +88,8 @@ def replay_steps(start, end, seat=None):
 
 
 def scan_saved_game(args, parser):
-    from eval_midgame_corpus import saved_prefix, stable_seed
-    from eval_self_review import print_report, run_review, sample_positions
+    from evaluations.eval_midgame_corpus import saved_prefix, stable_seed
+    from evaluations.eval_self_review import print_report, run_review, sample_positions
 
     if args.move is not None or args.alternative or args.decision_move is not None or args.threats:
         parser.error("--scan reviews the whole game; use it without a move or single-move options")

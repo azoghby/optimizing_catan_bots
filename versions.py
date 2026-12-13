@@ -29,11 +29,16 @@ def export_policy(directory, revision, name):
     (package / "__init__.py").touch()
     names = subprocess.check_output(["git", "ls-tree", "--name-only", revision], text=True,
                                     cwd=Path(__file__).parent).splitlines()
+    # Releases up to v_17 kept their policy files at the repository root.
+    prefix = "bots/" if "bots" in names else ""
+    if prefix:
+        names = subprocess.check_output(["git", "ls-tree", "--name-only", revision + ":bots"],
+                                        cwd=Path(__file__).parent, text=True).splitlines()
     modules = [name[:-3] for name in names if name.endswith(".py")
-               and not name.startswith(("eval_", "test_")) and name not in ("server.py", "versions.py")]
+               and not name.startswith(("eval_", "test_")) and name not in ("server.py", "versions.py", "__init__.py")]
     for module in modules:
         filename = module + ".py"
-        source = subprocess.check_output(["git", "show", f"{revision}:{filename}"],
+        source = subprocess.check_output(["git", "show", f"{revision}:{prefix}{filename}"],
                                          cwd=Path(__file__).parent, text=True)
         for dependency in modules:
             source = source.replace(f"from {dependency} import", f"from .{dependency} import")

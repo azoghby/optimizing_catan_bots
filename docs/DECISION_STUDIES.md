@@ -38,16 +38,16 @@ Run from the project directory after setup. Use a full clone with the version ta
 
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
-.venv/bin/python eval_close_losses.py --start 280000 --seeds 240
-.venv/bin/python eval_close_losses.py --start 284000 --seeds 300
-.venv/bin/python eval_trade_memory.py --start 282000 --boards 120
-.venv/bin/python eval_hidden_points.py --boards 150
-.venv/bin/python eval_trade_replays.py --start 283000 --boards 200 --repetitions 4
-.venv/bin/python eval_trade_replays.py --start 285000 --boards 500 --city-only --repetitions 3
-.venv/bin/python eval_last_block.py --start 282054 --decision 474 --continuations 128
-.venv/bin/python eval_promotion.py --candidate v_12 --reference v_11 --start 307200 --boards 600
-.venv/bin/python eval_promotion.py --candidate v_12 --reference v_9 --start 309000 --boards 240
-.venv/bin/python eval_promotion.py --candidate v_12 --league --start 310000 --boards 120
+.venv/bin/python -m evaluations.eval_close_losses --start 280000 --seeds 240
+.venv/bin/python -m evaluations.eval_close_losses --start 284000 --seeds 300
+.venv/bin/python -m evaluations.eval_trade_memory --start 282000 --boards 120
+.venv/bin/python -m evaluations.eval_hidden_points --boards 150
+.venv/bin/python -m evaluations.eval_trade_replays --start 283000 --boards 200 --repetitions 4
+.venv/bin/python -m evaluations.eval_trade_replays --start 285000 --boards 500 --city-only --repetitions 3
+.venv/bin/python -m evaluations.eval_last_block --start 282054 --decision 474 --continuations 128
+.venv/bin/python -m evaluations.eval_promotion --candidate v_12 --reference v_11 --start 307200 --boards 600
+.venv/bin/python -m evaluations.eval_promotion --candidate v_12 --reference v_9 --start 309000 --boards 240
+.venv/bin/python -m evaluations.eval_promotion --candidate v_12 --league --start 310000 --boards 120
 ```
 
 See the [expert exam](EXPERT_EXAM.md) for the reconstructed boards and decisions from the DandyDrew recordings.
@@ -77,7 +77,7 @@ On board 282054, Orange chose Red's wheat 6. An experimental policy instead bloc
 
 The experimental policy includes opponent expansion recipes, a larger penalty for allowing an immediate finish and changed weighting of hidden cards. Together, these changes improved one-round survival in two independent tests. The first test screened 160 boards and found 42 boards with a disagreement. Survival rose from 344/504 to 365/504 (+4.17 percentage points, board-paired 95% interval +0.79 to +7.74). The replication screened 240 boards and found 78 disagreements. Survival rose from 584/936 to 620/936 (+3.85 points, +1.39 to +6.41). Acting-seat victories rose from 138/936 to 148/936 (+1.07 points, −0.75 to +3.21). These estimates apply to the first disagreement on each qualifying board, selected before its outcome was known. Each branch kept the recorded private hands for evaluation and varied future chance. The experimental decision sees only public information and its own hand.
 
-The candidate remains available for offline study in `experiments/expansion_defense.patch`. To reproduce, run `.venv/bin/python eval_defense_shadow.py` for the first sample, then add `--start 289000 --boards 240 --finish` for the replication.
+The candidate remains available for offline study in `experiments/expansion_defense.patch`. To reproduce, run `.venv/bin/python -m evaluations.eval_defense_shadow` for the first sample, then add `--start 289000 --boards 240 --finish` for the replication.
 
 ## Offer first or buy the development card?
 

@@ -46,11 +46,11 @@ From a full clone with the v_12 tag, after setup:
 
 ```sh
 export PYTHONPATH="$PWD/.upstream/catanatron" PYTHONHASHSEED=0
-.venv/bin/python eval_midgame_stalls.py --start 320000 --boards 32 --repeats 6
-.venv/bin/python eval_midgame_stalls.py --start 321000 --boards 64 --repeats 8 --focus city
-.venv/bin/python eval_midgame_stalls.py --start 322000 --boards 64 --repeats 8 --focus site
-.venv/bin/python eval_midgame_stalls.py --start 322049 --boards 4 --repeats 96 --chance-start 200 --focus site
-.venv/bin/python eval_midgame_stalls.py --start 323000 --boards 48 --repeats 8 --stall-turns 0 --focus city
+.venv/bin/python -m evaluations.eval_midgame_stalls --start 320000 --boards 32 --repeats 6
+.venv/bin/python -m evaluations.eval_midgame_stalls --start 321000 --boards 64 --repeats 8 --focus city
+.venv/bin/python -m evaluations.eval_midgame_stalls --start 322000 --boards 64 --repeats 8 --focus site
+.venv/bin/python -m evaluations.eval_midgame_stalls --start 322049 --boards 4 --repeats 96 --chance-start 200 --focus site
+.venv/bin/python -m evaluations.eval_midgame_stalls --start 323000 --boards 48 --repeats 8 --stall-turns 0 --focus city
 ```
 
 Add `--challenger working` or a Git tag to see how that version would act on each original v_12 state. The branch outcomes continue to measure the first decision with frozen v_12 follow-up play.

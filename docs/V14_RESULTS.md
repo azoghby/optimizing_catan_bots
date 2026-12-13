@@ -44,9 +44,9 @@ From the project directory after setup, use a full clone with version tags.
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 .venv/bin/python -m unittest discover -q
-.venv/bin/python eval_opening_roads.py --reference v_13 --start 492000 --boards 160
-.venv/bin/python eval_strategy.py --baseline v_13 --candidate v_14 --start 493000 --seeds 320 --workers 6
-.venv/bin/python eval_promotion.py --reference v_13 --candidate v_14 --start 496000 --boards 240 --workers 6
+.venv/bin/python -m evaluations.eval_opening_roads --reference v_13 --start 492000 --boards 160
+.venv/bin/python -m evaluations.eval_strategy --baseline v_13 --candidate v_14 --start 493000 --seeds 320 --workers 6
+.venv/bin/python -m evaluations.eval_promotion --reference v_13 --candidate v_14 --start 496000 --boards 240 --workers 6
 ```
 
 Use `./review.sh` locally to find a finished game's ID and bookmark number. For example, use `./review.sh GAME_ID 236 --decision-move 225 --alternative working --samples 48` to compare the working bot's Monopoly decision with the move in the save.

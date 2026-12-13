@@ -22,7 +22,7 @@ These examples suggest measuring time to the next scoring opportunity alongside 
 
 ## Reproduction
 
-Run `PYTHONPATH=.upstream/catanatron .venv/bin/python eval_flip_review.py` in the configured repository with full history. The script calls the existing gate using its original board indices, opponent rotations, frozen v_16 and v_17 references and challenger revision `28483a1`. It checks that both histories match through the move before the divergence, verifies the first actions and win direction, then replays each history to check the final winner and report award transfers, legal follow-ups and purchases.
+Run `PYTHONPATH=.upstream/catanatron .venv/bin/python -m evaluations.eval_flip_review` in the configured repository with full history. The script calls the existing gate using its original board indices, opponent rotations, frozen v_16 and v_17 references and challenger revision `28483a1`. It checks that both histories match through the move before the divergence, verifies the first actions and win direction, then replays each history to check the final winner and report award transfers, legal follow-ups and purchases.
 
 ## Check on new boards
 
@@ -35,4 +35,4 @@ The four flips were selected because the result changed. To check the same assum
 
 After settling, 26 branches produced a road by the end of the following turn without building the originally proposed edge. An exact follow-up was more common than the four selected outcomes suggested, but still occurred in only about a third of branches. This makes it useful to measure a change of destination separately from a complete stall. There were only 14 independent starting boards and two award choices. These results cannot justify changing the award policy or overriding the full-game test.
 
-Reproduce with `PYTHONPATH=.upstream/catanatron .venv/bin/python eval_followthrough.py`. Branches ending early stay in the denominator. Each family count includes exact purchases.
+Reproduce with `PYTHONPATH=.upstream/catanatron .venv/bin/python -m evaluations.eval_followthrough`. Branches ending early stay in the denominator. Each family count includes exact purchases.

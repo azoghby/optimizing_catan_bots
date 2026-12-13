@@ -10,8 +10,8 @@ from catanatron.state_functions import (
     get_dev_cards_in_hand, get_played_dev_cards, get_player_freqdeck,
     get_visible_victory_points, player_key, player_num_resource_cards,
 )
-from card_memory import HandMemory
-from eval_trade_styles import STYLES, styled_decision
+from bots.card_memory import HandMemory
+from evaluations.eval_trade_styles import STYLES, styled_decision
 
 
 def _resource_sample(game, hero, rivals, rng):
@@ -121,7 +121,7 @@ def sampled_game(game, seed):
 def branch_wins(game, actions, seed, *, policy_cls=None, on_finish=None):
     """Play each first move through to a winner in the same sampled world."""
     if policy_cls is None:
-        from player import BotPlayer as policy_cls
+        from bots.player import BotPlayer as policy_cls
     root = sampled_game(game, seed)
     hero = root.state.current_color()
     rng = Random(seed ^ 0x9156)

@@ -21,17 +21,17 @@ After setup, run in the project directory:
 
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron
-.venv/bin/python eval_card_timing.py --mode plays --start 872000
-.venv/bin/python eval_card_timing.py --mode held --start 873000
-.venv/bin/python eval_card_timing.py --mode competing --start 874000
-.venv/bin/python eval_card_timing.py --example --worlds 96
-.venv/bin/python eval_midgame_gate.py --candidate 8a582fe --module card_timing --references v_16 v_17 --start 871000
-.venv/bin/python eval_midgame_gate.py --candidate 1d8add3 --module card_port_candidate --references v_16 v_17 --start 875000
+.venv/bin/python -m evaluations.eval_card_timing --mode plays --start 872000
+.venv/bin/python -m evaluations.eval_card_timing --mode held --start 873000
+.venv/bin/python -m evaluations.eval_card_timing --mode competing --start 874000
+.venv/bin/python -m evaluations.eval_card_timing --example --worlds 96
+.venv/bin/python -m evaluations.eval_midgame_gate --candidate 8a582fe --module card_timing --references v_16 v_17 --start 871000
+.venv/bin/python -m evaluations.eval_midgame_gate --candidate 1d8add3 --module card_port_candidate --references v_16 v_17 --start 875000
 ```
 
 Each timing study plays 48 new v_17 games and samples at most one turn per board per comparison category. From each turn the options play out on six matched futures with sampled hidden information. For a pre-roll play the alternative is rolling first. For a post-roll play it is the bot’s preferred legal decision with that card type temporarily removed; it can reconsider later the same turn. For a held card it is playing the card instead of ending the turn. The competing-card study forces the other available type for that decision. Card targets come from the bot’s existing policy. Each whole-game test uses three opponent lineups and rotates seats over 360 fresh boards.
 
-To play a turn where both resource cards are ready, run `./practice-turn.sh --example cards --seed 42` with the local server running. [Development strategy](../development.py) · [Timing candidate](../card_timing.py) · [Replay evaluator](../eval_card_timing.py)
+To play a turn where both resource cards are ready, run `./practice-turn.sh --example cards --seed 42` with the local server running. [Development strategy](../bots/development.py) · [Timing candidate](../bots/card_timing.py) · [Replay evaluator](../evaluations/eval_card_timing.py)
 
 ## A playable choice at four points
 

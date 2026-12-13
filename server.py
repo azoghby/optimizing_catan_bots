@@ -10,9 +10,9 @@ from tempfile import TemporaryDirectory
 import sys
 
 from practice.bookmarks import routes as bookmark_routes, upgrade_bookmarks
-from player import BotPlayer
+from bots.player import BotPlayer
 from versions import RELEASES, export_policy, load_release
-from replay_learning import BASE, STORE, learned_seat, promoted_seats
+from bots.replay_learning import BASE, STORE, learned_seat, promoted_seats
 
 root = Path(__file__).resolve().parent
 os.environ["DATABASE_URL"] = "sqlite:///" + str(root / "games.sqlite")

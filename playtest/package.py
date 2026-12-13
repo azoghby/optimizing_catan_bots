@@ -28,7 +28,8 @@ def inputs():
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     for name in tracked:
         path = Path(name)
-        if ((path.parent == Path(".") and path.suffix == ".py" and not name.startswith(("test_", "eval_")))
+        if ((path.parent == Path("bots") and path.suffix == ".py")
+                or name in {"server.py", "versions.py"}
                 or (path.parent == Path("ui") and path.suffix in {".css", ".tsx", ".ts"})
                 or (path.parent == Path("patches") and path.suffix == ".patch")):
             files[name] = ROOT / path

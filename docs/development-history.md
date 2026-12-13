@@ -56,7 +56,7 @@ For a finished game, `--threats` also accepts an unbookmarked move. On a late tu
 
 ### Testing trade decisions
 
-Run `.venv/bin/python -m unittest -v test_trades test_counter_offers` for focused trade positions and hidden-information checks. Run `.venv/bin/python eval_trades.py --start 3000 --seeds 200 --workers 6` to compare the working policy with the pre-trade-tuning revision in 400 games. The evaluator uses the same seeded board twice and swaps which two colors use each policy. Each seat plays for its own win. The report counts an offer as accepted if any responder accepted the original terms, and confirmed if the proposer selected either original or amended terms. The evaluator withholds counters from historical proposers, whose policy assumes all confirmations are on original terms. A build after a deal means the proposer built a piece or bought a development card before ending the turn.
+Run `.venv/bin/python -m unittest -v tests.test_trades tests.test_counter_offers` for focused trade positions and hidden-information checks. Run `.venv/bin/python -m evaluations.eval_trades --start 3000 --seeds 200 --workers 6` to compare the working policy with the pre-trade-tuning revision in 400 games. The evaluator uses the same seeded board twice and swaps which two colors use each policy. Each seat plays for its own win. The report counts an offer as accepted if any responder accepted the original terms, and confirmed if the proposer selected either original or amended terms. The evaluator withholds counters from historical proposers, whose policy assumes all confirmations are on original terms. A build after a deal means the proposer built a piece or bought a development card before ending the turn.
 
 
 ### Comparing full-game strategy
@@ -66,9 +66,9 @@ From this directory, run these commands after setup:
 ```sh
 export PYTHONPATH="$PWD/.upstream/catanatron${PYTHONPATH:+:$PYTHONPATH}"
 .venv/bin/python -m unittest discover -v
-.venv/bin/python eval_strategy.py --candidate v_6 --baseline v_5 --start 120000 --seeds 600 --workers 6
-.venv/bin/python eval_strategy.py --candidate v_6 --opponent value --start 121000 --seeds 160 --workers 2
-PYTHONHASHSEED=0 .venv/bin/python eval_card_memory.py --start 55100 --seeds 64
+.venv/bin/python -m evaluations.eval_strategy --candidate v_6 --baseline v_5 --start 120000 --seeds 600 --workers 6
+.venv/bin/python -m evaluations.eval_strategy --candidate v_6 --opponent value --start 121000 --seeds 160 --workers 2
+PYTHONHASHSEED=0 .venv/bin/python -m evaluations.eval_card_memory --start 55100 --seeds 64
 ```
 
 The evaluator loads the v_6 policy from commit `7204a01` by default. To select a different historical opponent use `--baseline SHA`. Use `--candidate SHA` to evaluate a historical challenger. The value-function opponent uses the pinned upstream implementation with a separate simulation RNG. Each board is replayed with complementary seat assignments. Half the boards have two copies of each policy. The others pair one new bot against three old bots, then three new bots against one old bot. Equal strength implies a pooled 50% win share. The interval resamples whole board pairs within those two groups. Decision timings include observation and scoring and exclude engine execution.
@@ -110,9 +110,9 @@ For the reproducible positions run `test_v7_tactics`, `test_trade_timing`, `test
 
 ```sh
 export PYTHONPATH="$PWD/.upstream/catanatron" PYTHONHASHSEED=0
-.venv/bin/python eval_strategy.py --candidate v_7 --baseline v_6 --start 170000 --seeds 600 --workers 6
-.venv/bin/python eval_strategy.py --candidate v_7 --baseline v_6 --cautious-table --start 172000 --seeds 240 --workers 3
-.venv/bin/python eval_positions.py --start 150000 --seeds 1200 --workers 4
+.venv/bin/python -m evaluations.eval_strategy --candidate v_7 --baseline v_6 --start 170000 --seeds 600 --workers 6
+.venv/bin/python -m evaluations.eval_strategy --candidate v_7 --baseline v_6 --cautious-table --start 172000 --seeds 240 --workers 3
+.venv/bin/python -m evaluations.eval_positions --start 150000 --seeds 1200 --workers 4
 ```
 
 The offline web action API completed a 466-action, 66-turn game with three v_7 bots and a scripted human seat. Blue won. The game included 28 confirmed trades, 42 counteroffers and all four playable development-card types. The test used a temporary database, blocked network connections, and reloaded a game with a legacy seat key. The median bot action including database work took 9.5 ms and the 95th percentile was 23.7 ms.
@@ -131,8 +131,8 @@ To reproduce the focused decisions and the combined match, run:
 
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
-.venv/bin/python -m unittest test_development test_opening_plan
-.venv/bin/python eval_strategy.py --candidate v_8 --baseline v_7 --start 209000 --seeds 350 --workers 6
+.venv/bin/python -m unittest tests.test_development tests.test_opening_plan
+.venv/bin/python -m evaluations.eval_strategy --candidate v_8 --baseline v_7 --start 209000 --seeds 350 --workers 6
 ```
 
 Across 3,475 opportunities to buy a development card in 100 frozen-v_7 games, replaying each choice with the new purchase rule deferred 190 purchases and initiated 18 that v_7 passed up. The purchase change alone won 196/400 games in an initial comparison and 400/800 on separate boards. On another 200 drafts, the cutoff rule changed 23 final placements. These are measurements of when the decisions change. Strength is measured separately in complete games.
@@ -151,9 +151,9 @@ We recorded forecasts before observing the intervening moves on 200 frozen v_8 b
 
 ```sh
 export PYTHONPATH="$PWD/.upstream/catanatron" PYTHONHASHSEED=0
-.venv/bin/python eval_return_draft.py --start 225000 --seeds 200
-.venv/bin/python eval_strategy.py --candidate v_9 --baseline v_8 --start 228000 --seeds 250
-.venv/bin/python eval_strategy.py --candidate v_9 --baseline v_7 --start 227000 --seeds 200
+.venv/bin/python -m evaluations.eval_return_draft --start 225000 --seeds 200
+.venv/bin/python -m evaluations.eval_strategy --candidate v_9 --baseline v_8 --start 228000 --seeds 250
+.venv/bin/python -m evaluations.eval_strategy --candidate v_9 --baseline v_7 --start 227000 --seeds 200
 ```
 
 All 900 held-out games finished. v_9 won 251/500 against v_8 (50.2%, paired bootstrap 95% interval 46.4–54.2%) and 188/400 against v_7 (47.0%, interval 42.8–51.5%). The default selects the requested draft behavior. An overall win-rate gain remains unproven. On 20 fresh boards, median CPU time for the first pick was 61 ms for v_9 versus 46 ms for v_8. An offline web API game with one scripted human seat and three v_9 bots finished in 74 turns.
@@ -172,7 +172,7 @@ On fresh boards 240000–240159 the final policy won 159/320 against frozen v_9 
 
 ### Evolutionary self-play league
 
-Run `PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python eval_league.py` for the 3,584-game league. Each entrant starts from frozen v_10. Mutations change either the incentive to buy development cards or the resources valued at building sites. Four distinct bots play every qualifier board four times, rotating through all seats. The best two advance on total wins. Their head-to-head uses fresh boards, including one-against-three tables. An offspring inherits the winning parent's trait and the strongest compatible trait from the other family. The next match selects between that parent and the offspring. Finally the selected bot plays both frozen versions on separate held-out boards. Win shares are expected to average 50% across the balanced head-to-head schedule; uncertainty intervals resample boards within lineup groups.
+Run `PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python -m evaluations.eval_league` for the 3,584-game league. Each entrant starts from frozen v_10. Mutations change either the incentive to buy development cards or the resources valued at building sites. Four distinct bots play every qualifier board four times, rotating through all seats. The best two advance on total wins. Their head-to-head uses fresh boards, including one-against-three tables. An offspring inherits the winning parent's trait and the strongest compatible trait from the other family. The next match selects between that parent and the offspring. Finally the selected bot plays both frozen versions on separate held-out boards. Win shares are expected to average 50% across the balanced head-to-head schedule; uncertainty intervals resample boards within lineup groups.
 
 In the four-way qualifier, the card-buying variant won 162/512 games, expansion 125, ore 114 and city-saving 111. Card buying beat expansion 261–251, then the offspring beat its card-buying parent 258–254. Neither playoff margin established superiority. The aggressive candidates also changed decisions covered by the focused position tests, including when to hold for a productive city. Two lower-risk follow-ups used quarter-sized adjustments or limited the extra card-buying incentive to seats without a knight in reserve or Largest Army.
 
@@ -182,10 +182,10 @@ To reproduce its primary comparisons after setup:
 
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
-.venv/bin/python eval_strategy.py --candidate v_11 --baseline v_10 --start 259000 --seeds 256
-.venv/bin/python eval_strategy.py --candidate v_11 --baseline v_9 --start 260000 --seeds 256
-.venv/bin/python eval_strategy.py --candidate v_11 --baseline v_10 --start 265000 --seeds 384
-.venv/bin/python eval_strategy.py --candidate v_11 --baseline v_7 --cautious-table --start 266000 --seeds 160
+.venv/bin/python -m evaluations.eval_strategy --candidate v_11 --baseline v_10 --start 259000 --seeds 256
+.venv/bin/python -m evaluations.eval_strategy --candidate v_11 --baseline v_9 --start 260000 --seeds 256
+.venv/bin/python -m evaluations.eval_strategy --candidate v_11 --baseline v_10 --start 265000 --seeds 384
+.venv/bin/python -m evaluations.eval_strategy --candidate v_11 --baseline v_7 --cautious-table --start 266000 --seeds 160
 ```
 
 Across all league and follow-up matches, all 6,656 games finished. The full-strength offspring tied v_9 (512/1,024) and won 528/1,024 against v_10. The knight-reserve alternative won 235/480 against v_10 and 254/480 against v_9. v_11 won 274/512 against v_10 (53.5%, board-paired 95% interval 50.2–56.8%) and 394/768 in the independent replication (51.3%, 48.3–54.2%). Against v_9 it won 267/512 (52.1%, 48.8–55.5%). Against v_7 under the cautious-trading condition it won 162/320 (50.6%, 45.9–55.6%). These are mixed-table seat-group win shares. In the two v_10 runs a lone v_11 won 77/320 (24.1%, equal-strength expectation 25%). The browser still defaults to v_9.

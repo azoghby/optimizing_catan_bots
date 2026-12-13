@@ -7,7 +7,7 @@ The existing [expert exam](EXPERT_EXAM.md) found seven exact settlement matches 
 | 2025 World Championship final | 1, 3, 5, 7 | 4/8 | 1/8 |
 | Sheep-port game | 1, 5, 6 | 3/8 | 5/8 |
 
-The [exam script](../eval_expert_exam.py) executes each recorded choice before asking the next question. Each road prediction therefore starts from the recorded settlement even when the bot picked another location. Choices on a single board are dependent. The two recordings were already known to the project. The script's “held out” label refers to the original v_11 study.
+The [exam script](../evaluations/eval_expert_exam.py) executes each recorded choice before asking the next question. Each road prediction therefore starts from the recorded settlement even when the bot picked another location. Choices on a single board are dependent. The two recordings were already known to the project. The script's “held out” label refers to the original v_11 study.
 
 ## Other observations from the sheep-port recording
 
@@ -23,7 +23,7 @@ These observations identify disagreements for independent review. No alternative
 Run from the configured repository root with full Git history. This run used Python 3.12.15, repository revision `25338e8` and frozen tag `v_17` at `4e86ce18a02f9231e68b5af50521b1aaf8fa54f8`.
 
 ```sh
-PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python eval_expert_exam.py --policy v_17
+PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron" .venv/bin/python -m evaluations.eval_expert_exam --policy v_17
 ```
 
 Two repeat runs produced identical standard output with SHA-256 `fb5087c7baf6b2a36d8250e7e008e59e3c265e8f6320695ccb7c9e0be946da80`. Repetition checks reproducibility and adds no independent examples.

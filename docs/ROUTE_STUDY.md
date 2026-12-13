@@ -1,6 +1,6 @@
 # Comparing scoring routes after a purchase
 
-The [experimental policy](../route_candidate.py) starts from v_17's decision and reconsiders paid builds at four through seven actual points. It preserves trades, special prompts and late finishes. For each competing first purchase it projects the public board and the remaining hand. It compares combinations of upgrades, settlements, one or two roads for an award, Knights and hidden point draws that could close the remaining gap. It replans on each decision. No projection requires reading a rival's cards or the order of the deck.
+The [experimental policy](../bots/route_candidate.py) starts from v_17's decision and reconsiders paid builds at four through seven actual points. It preserves trades, special prompts and late finishes. For each competing first purchase it projects the public board and the remaining hand. It compares combinations of upgrades, settlements, one or two roads for an award, Knights and hidden point draws that could close the remaining gap. It replans on each decision. No projection requires reading a rival's cards or the order of the deck.
 
 The score combines estimated rolls to fund the remaining purchases, the current risk of a rival finishing first and a penalty for relying on uncertain draws or contested sites. The 3-unit switching margin is experimental. The model holds projected production fixed after the first move, considers at most two follow-up sites, and approximates rival interference. It uses the unseen development pool as a draw prior and does not model future opponent purchases. Its score is not a calibrated win probability.
 
@@ -14,6 +14,6 @@ Across 360 separate mixed-table boards, the challenger won 101 games, v_17 won 9
 
 ```sh
 export PYTHONPATH=.upstream/catanatron PYTHONHASHSEED=0
-.venv/bin/python eval_routes.py
-.venv/bin/python eval_midgame_gate.py --candidate 7ed2b73 --module route_candidate --references v_16 v_17 --start 952000
+.venv/bin/python -m evaluations.eval_routes
+.venv/bin/python -m evaluations.eval_midgame_gate --candidate 7ed2b73 --module route_candidate --references v_16 v_17 --start 952000
 ```

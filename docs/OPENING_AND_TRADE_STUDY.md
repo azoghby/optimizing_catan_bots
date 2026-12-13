@@ -51,12 +51,12 @@ From the checkout containing these studies:
 
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
-.venv/bin/python -m unittest -v test_opening_races
-.venv/bin/python eval_opening_builds.py --start 330000 --boards 160
-.venv/bin/python eval_opening_builds.py --start 331000 --boards 320
-.venv/bin/python eval_opening_builds.py --compare-coverage --start 335000 --boards 180
-.venv/bin/python eval_site_trades.py --start 333000 --boards 180 --repeats 4
-.venv/bin/python eval_site_trades.py --start 338000 --boards 144 --repeats 5
+.venv/bin/python -m unittest -v tests.test_opening_races
+.venv/bin/python -m evaluations.eval_opening_builds --start 330000 --boards 160
+.venv/bin/python -m evaluations.eval_opening_builds --start 331000 --boards 320
+.venv/bin/python -m evaluations.eval_opening_builds --compare-coverage --start 335000 --boards 180
+.venv/bin/python -m evaluations.eval_site_trades --start 333000 --boards 180 --repeats 4
+.venv/bin/python -m evaluations.eval_site_trades --start 338000 --boards 144 --repeats 5
 ```
 
 Opening comparisons isolate the working `opening_plan.py` on a frozen v_12 player. Trade comparisons use the working chooser in the replying seat for one decision, toggle the contested-site cost and then return every seat to v_12. Within each pair the starting private state and chance seed match. The policy sees its own information and public observations only.

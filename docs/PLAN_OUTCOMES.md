@@ -31,9 +31,9 @@ From the configured repository root with the v_17 tag available, run
 
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron
-.venv/bin/python eval_plan_outcomes.py
-.venv/bin/python eval_plan_outcomes.py --worlds 8
-.venv/bin/python eval_plan_outcomes.py --start 926000 --worlds 8
+.venv/bin/python -m evaluations.eval_plan_outcomes
+.venv/bin/python -m evaluations.eval_plan_outcomes --worlds 8
+.venv/bin/python -m evaluations.eval_plan_outcomes --start 926000 --worlds 8
 ```
 
 Move numbers start at one. The first command also reports how often a skipped purchase occurred on an eventual losing seat. That is a descriptive count, since three seats lose each game. The paired comparisons use all qualifying seats regardless of result.
@@ -42,7 +42,7 @@ Move numbers start at one. The first command also reports how often a skipped pu
 
 Across the two samples, 41 of the 56 roads immediately took Longest Road. Seven opened a new site and five simply extended the network. Three other hands could directly pay for both purchases. These groups are mutually exclusive in that priority order, with direct affordability checked after the award and before new access. The initial results therefore cannot be attributed mainly to wasteful extensions.
 
-The [experimental policy](../road_site_candidate.py) considers turns at three through seven actual points with no rival visibly at eight or more. It keeps the road when both purchases fit directly in hand. Otherwise it selects the representative settlement, except that deferring an immediate award requires at least a 15 percentage point advantage in the forecast chance of funding the second purchase within four rolls. This margin is a hypothesis. The forecast holds the board and robber fixed and assumes continued access to the necessary bank stock. A rival can interfere before the next turn.
+The [experimental policy](../bots/road_site_candidate.py) considers turns at three through seven actual points with no rival visibly at eight or more. It keeps the road when both purchases fit directly in hand. Otherwise it selects the representative settlement, except that deferring an immediate award requires at least a 15 percentage point advantage in the forecast chance of funding the second purchase within four rolls. This margin is a hypothesis. The forecast holds the board and robber fixed and assumes continued access to the necessary bank stock. A rival can interfere before the next turn.
 
 On 100 additional boards starting at 927000, 17 first qualifying decisions changed. Across 204 paired futures the road won 92 and settlement won 93. In 31 pairs only the road won and in 32 only the settlement won. The mean difference was +0.49 percentage points (95% board interval −7.35 to +8.82). The selection rule did not reproduce the earlier advantage. This analysis only covers the first time a settlement was available each turn. The whole-game policy can also act on later decisions.
 
@@ -50,10 +50,10 @@ Try board 925056 at move 188 with `./practice-turn.sh --example road --seed 42`.
 
 ```sh
 export PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron
-.venv/bin/python eval_plan_outcomes.py --classify
-.venv/bin/python eval_plan_outcomes.py --classify --start 926000
-.venv/bin/python eval_plan_outcomes.py --start 927000 --games 100 --challenger --worlds 12
-.venv/bin/python eval_midgame_gate.py --candidate 28483a1 --module road_site_candidate --references v_16 v_17 --start 928000
+.venv/bin/python -m evaluations.eval_plan_outcomes --classify
+.venv/bin/python -m evaluations.eval_plan_outcomes --classify --start 926000
+.venv/bin/python -m evaluations.eval_plan_outcomes --start 927000 --games 100 --challenger --worlds 12
+.venv/bin/python -m evaluations.eval_midgame_gate --candidate 28483a1 --module road_site_candidate --references v_16 v_17 --start 928000
 ```
 
 ## Whole games

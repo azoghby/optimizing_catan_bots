@@ -31,12 +31,12 @@ export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron"
 study=.local/army-chain-study
 cache=.local/midgame-study/cache
 mkdir -p "$study"
-.venv/bin/python eval_army_and_chains.py scan --cache "$cache" --positions "$study/cities.jsonl" --chain-positions "$study/chains.jsonl"
-.venv/bin/python eval_army_and_chains.py decide --cache "$cache" --positions "$study/cities.jsonl" --candidate v_17 --output "$study/decisions-final.jsonl"
-.venv/bin/python eval_army_and_chains.py compare --cache "$cache" --positions "$study/decisions-final.jsonl" --candidate v_17 --city-switches --boards-per-group 80 --worlds 16 --output "$study/switches.jsonl"
-.venv/bin/python eval_army_and_chains.py chains --cache "$cache" --positions "$study/chains.jsonl" --candidate v_17 --boards-per-group 32 --worlds 16 --output "$study/turns-fixed.jsonl"
-.venv/bin/python eval_army_and_chains.py chains --cache "$cache" --positions "$study/chains.jsonl" --candidate v_17 --sampling-key preserved-premium --boards-per-group 48 --worlds 12 --output "$study/turns-fresh.jsonl"
-.venv/bin/python eval_midgame_gate.py --candidate v_17 --start 801000
+.venv/bin/python -m evaluations.eval_army_and_chains scan --cache "$cache" --positions "$study/cities.jsonl" --chain-positions "$study/chains.jsonl"
+.venv/bin/python -m evaluations.eval_army_and_chains decide --cache "$cache" --positions "$study/cities.jsonl" --candidate v_17 --output "$study/decisions-final.jsonl"
+.venv/bin/python -m evaluations.eval_army_and_chains compare --cache "$cache" --positions "$study/decisions-final.jsonl" --candidate v_17 --city-switches --boards-per-group 80 --worlds 16 --output "$study/switches.jsonl"
+.venv/bin/python -m evaluations.eval_army_and_chains chains --cache "$cache" --positions "$study/chains.jsonl" --candidate v_17 --boards-per-group 32 --worlds 16 --output "$study/turns-fixed.jsonl"
+.venv/bin/python -m evaluations.eval_army_and_chains chains --cache "$cache" --positions "$study/chains.jsonl" --candidate v_17 --sampling-key preserved-premium --boards-per-group 48 --worlds 12 --output "$study/turns-fresh.jsonl"
+.venv/bin/python -m evaluations.eval_midgame_gate --candidate v_17 --start 801000
 .venv/bin/python -m unittest discover -q
 ```
 
