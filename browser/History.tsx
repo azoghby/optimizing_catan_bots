@@ -78,7 +78,7 @@ function Seat({color}: {color:Color}) {
 }
 
 function Payout({turn}: {turn:Turn}) {
-  const entries = Object.entries(turn.paid ?? {}).sort(([a],[b])=>Number(b==="RED")-Number(a==="RED"));
+  const entries = Object.entries(turn.paid ?? {}).filter(([,counts])=>counts.some(n=>n>0)).sort(([a],[b])=>Number(b==="RED")-Number(a==="RED"));
   return <>
     <div className="roll-line">
       <Seat color={turn.roller}/> rolled <b>{turn.sum}</b><small>Turn {turn.number}</small>
@@ -89,8 +89,6 @@ function Payout({turn}: {turn:Turn}) {
       {counts.map((n,i) => n > 0 && <span key={i} className="gain" aria-hidden="true"
         title={n+" "+resources[i].toLowerCase()}><Piece name={resources[i]}/>+{n}</span>)}
     </div>)}
-    {!entries.length && <div className="empty-roll">{turn.sum === 7 ? "Robber · no production" :
-      turn.paid ? "No resources produced" : "Payout unavailable"}</div>}
   </>;
 }
 

@@ -453,7 +453,7 @@
 .paid-line .log-seat {min-width:77px;font-size:13px;font-weight:500}
 .gain {gap:2px;font-weight:650}
 .gain .piece {width:23px;height:23px}
-.empty-roll,.turn-entry details {margin-top:5px;font-size:13px;color:#496156}
+.turn-entry details {margin-top:5px;font-size:13px;color:#496156}
 .table-history header {z-index:1}
 .table-history .turn-dashboard h3 {margin-top:12px}
 .turn-dashboard table {width:100%;font-variant-numeric:tabular-nums}

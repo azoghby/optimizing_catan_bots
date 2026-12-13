@@ -1,6 +1,7 @@
 import {expect, test} from "vitest";
 import {makeGameState} from "../test/fixtures";
-import {turnLog,describe} from "./History";
+import {render} from "@testing-library/react";
+import {TurnPanel,turnLog,describe} from "./History";
 
 test("turn log separates public production from trades and accounts for empty rolls",()=>{
   const game = makeGameState({colors:["BLUE","RED","WHITE","ORANGE"],action_records:[
@@ -24,4 +25,21 @@ test("robber log distinguishes tile numbers from cards taken",()=>{
   const game = makeGameState();
   expect(describe(game,[["BLUE","MOVE_ROBBER",[[0,0,0],"WHITE"]],"WOOD"]))
     .toBe("moved the robber to wheat (11) and stole a card from White");
+});
+
+test("rolls without gains show just the roll line",()=>{
+  const game = makeGameState({action_records:[
+    [["RED","ROLL",null],[3,4]],
+    [["BLUE","ROLL",null],[2,2]],
+    [["WHITE","ROLL",null],[1,1]],
+    [["ORANGE","ROLL",null],[4,4]],
+  ],roll_payouts:{1:{},2:{BLUE:[0,0,0,0,0]},4:{RED:[1,0,0,0,0]}}});
+  const {container,unmount} = render(<TurnPanel game={game}/>);
+  const entries = container.querySelectorAll(".turn-entry");
+  expect(entries).toHaveLength(4);
+  expect(entries[0].querySelector(".paid-line")?.textContent).toContain("+1");
+  for (const entry of Array.from(entries).slice(1)) {
+    expect(entry.textContent).toBe(entry.querySelector(".roll-line")?.textContent);
+  }
+  unmount();
 });
