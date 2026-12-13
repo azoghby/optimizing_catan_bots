@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useParams } from "react-router-dom";
-import { Costs, Roll } from "./Pieces";
+import { Roll } from "./Pieces";
 
 import PracticeControls from "./PracticeControls";
 import type { GameState } from "../utils/api.types";
@@ -10,7 +10,7 @@ import ActionsToolbar from "./ActionsToolbar";
 
 import "./GameScreen.scss";
 import { RollFeedback } from "./Production";
-import History from "./History";
+import History, { TurnPanel } from "./History";
 import TableScores from "./TableScores";
 import { store } from "../store";
 import ACTIONS from "../actions";
@@ -110,7 +110,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     <aside className="game-panel" id="table-info" aria-label="Game panel">
       <div className="score-head"><h2>Players</h2><span>First to {game.game.vps_to_win} points</span></div>
       <TableScores state={game} />
-      <Costs/>
+      <TurnPanel game={game}/>
       {!replayMode && <PracticeControls key={gameId} state={game} update={update} />}
       <nav className="web-links"><a href="#/">Home</a>
         {!game.winning_color && !replayMode && <Feedback game={game} />}

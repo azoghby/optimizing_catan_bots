@@ -5,6 +5,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from catanatron import Color, Game
+from catanatron.apply_action import yield_resources
 from catanatron.state_functions import player_key
 from catanatron.models.map import build_map
 from catanatron.models.player import HumanPlayer
@@ -56,7 +57,7 @@ def create(body):
     game = Game(players(), catan_map=build_map(template), discard_limit=discard,
                 vps_to_win=target, friendly_robber=friendly)
     initial = state_to_json(game)
-    save(dict(base=initial, head=initial, controller="human", revision=0, assisted="no", notes={}))
+    save(dict(base=initial, head=initial, controller="human", revision=0, assisted="no", notes={}, payouts={}))
     return 200, {"game_id": game.id}
 
 
@@ -69,18 +70,40 @@ def load(game_id):
     return doc
 
 
+def roll_payout(board, bank, dice):
+    # A roll leaves the board unchanged. Use the bank *before* payment.
+    if sum(dice) == 7:
+        return {}
+    paid, _ = yield_resources(board, bank, sum(dice))
+    return {color.value: counts for color, counts in paid.items() if any(counts)}
+
+
+def checkpoint(doc, game):
+    head = state_to_json(game)
+    action, result = head["action_records"][-1]
+    if action[1] == "ROLL":
+        doc["payouts"][str(len(head["action_records"]))] = roll_payout(
+            game.state.board, doc["head"]["resource_freqdeck"], result)
+    doc["head"] = head
+
+
 def restore(doc, index="latest"):
     records = doc["head"]["action_records"]
-    if index == "latest":
+    if index == "latest" and "payouts" in doc:
         return state_from_json(doc["head"], players())
-    check(re.fullmatch("[0-9]{1,10}", index))
-    target = int(index)
+    check(index == "latest" or re.fullmatch("[0-9]{1,10}", index))
+    target = len(records) if index == "latest" else int(index)
     check(target <= len(records), 404)
     game = state_from_json(doc["base"], players())
-    for entry in records[:target]:
+    # Backfill pre-dashboard saves during replay. Keep the authoritative
+    # checkpoint (including its RNG) for resumed live play.
+    payouts = doc.setdefault("payouts", {})
+    for move, entry in enumerate(records[:target], 1):
+        if entry[0][1] == "ROLL":
+            payouts[str(move)] = roll_payout(game.state.board, game.state.resource_freqdeck, entry[1])
         record = action_record_from_json(entry)
         game.execute(record.action, validate_action=False, action_record=record)
-    return game
+    return state_from_json(doc["head"], players()) if index == "latest" else game
 
 
 def status(game, doc):
@@ -91,6 +114,7 @@ def status(game, doc):
 
 def view(game, doc, latest=True):
     data = web_view(game, "RED")
+    data["roll_payouts"] = {k: v for k, v in doc["payouts"].items() if int(k) <= data["state_index"]}
     winner = game.winning_color()
     if winner is not None:
         key = player_key(game.state, winner)
@@ -128,7 +152,7 @@ def control(doc, body, switch):
         else:
             game.play_tick(decide_fn=lambda _, g, actions: BotPlayer(Color.RED).decide(g, actions))
             doc["assisted"] = "yes"
-        doc["head"] = state_to_json(game)
+        checkpoint(doc, game)
     save(doc)
     return 200, status(game, doc)
 
@@ -149,7 +173,7 @@ def act(doc, body):
             game.execute(action)
         except (ValueError, TypeError, KeyError, IndexError):
             raise Rejected(400) from None
-    doc["head"] = state_to_json(game)
+    checkpoint(doc, game)
     save(doc)
     return view(game, doc)
 

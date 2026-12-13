@@ -424,3 +424,70 @@
   .trade-option {flex-wrap:wrap;gap:5px}
   .trade-option button {flex:1 0 100%}
 }
+
+/* Turn log and roll-only resource totals */
+.log-switch,.log-seat,.roll-line,.paid-line,.gain {display:flex;align-items:center}
+.log-switch {gap:14px;border-bottom:1px solid var(--line,#d3d9cc)}
+.log-switch button,.table-history .log-switch button {
+  background:none;color:#50635c;font:600 14px system-ui;border:0;border-bottom:3px solid transparent;
+  border-radius:0;min-height:36px;padding:3px 0 7px;
+}
+.log-switch button[aria-pressed=true] {color:#124439;border-color:#1d6d54}
+.log-switch button:hover {color:#103d30}
+.log-switch .expand-log {margin-left:auto;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.turn-panel .recipes h2 {display:none}
+.turn-panel .recipes {padding-top:6px}
+.recent-turns {max-height:160px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.turn-entry {padding:10px 4px;font:14px/1.35 system-ui;font-variant-numeric:tabular-nums}
+.turn-entry+.turn-entry {border-top:1px solid #d7dfd3}
+.recent-turns .turn-entry:first-child {background:#e5efe3}
+.roll-line {gap:6px}
+.roll-line small {margin-left:auto;color:#52665c;font-size:12px}
+.roll-line b {font-size:16px}
+.log-seat {gap:6px;font-weight:700;display:inline-flex}
+.log-seat i {width:11px;height:11px;background:#cf3927;border-radius:2px;transform:rotate(45deg);margin:0 3px}
+.log-seat .BLUE {background:#296db9}
+.log-seat .ORANGE {background:#ee9318}
+.log-seat .WHITE {background:#fff;box-shadow:inset 0 0 0 1px #596c63}
+.paid-line {flex-wrap:wrap;gap:3px 10px;margin-top:3px}
+.paid-line .log-seat {min-width:77px;font-size:13px;font-weight:500}
+.gain {gap:2px;font-weight:650}
+.gain .piece {width:23px;height:23px}
+.empty-roll,.turn-entry details {margin-top:5px;font-size:13px;color:#496156}
+.table-history header {z-index:1}
+.table-history .turn-dashboard h3 {margin-top:12px}
+.turn-dashboard table {width:100%;font-variant-numeric:tabular-nums}
+.turn-dashboard :is(td,th):not(:first-child) {text-align:center}
+.turn-dashboard .piece {width:22px;height:22px;vertical-align:middle}
+.turn-dashboard summary {cursor:pointer;font-weight:650;padding-block:4px}
+.turn-dashboard details p {padding:3px 0}
+@media(max-width:365px) {
+  .table-history .MuiDrawer-paper {padding-inline:12px}
+  .turn-dashboard table {font-size:13px}
+  .turn-dashboard .piece {width:19px;height:19px}
+  .log-switch {gap:10px}
+}
+
+/* Leave the drawn pieces small while making the legal spots easier to hit. */
+.board :is(.edge,.node)[role=button] {z-index:2;cursor:pointer}
+.board :is(.edge,.node)[role=button]::before {
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:clamp(23px,7.6vw,32px);aspect-ratio:1;border-radius:50%;
+}
+.board .edge[role=button]::before {width:96%;max-width:38px;max-height:28px}
+.board :is(.edge,.node)[role=button]:focus-visible {outline:3px solid #fff;outline-offset:2px}
+.board :is(.edge,.node)[role=button]:is(:hover,:focus-visible) .pulse:after {background:#ffdc72}
+#root .open-drawer-btn {border:1px solid #ffffff50;background:#224c42;border-radius:6px;line-height:1.2}
+#root .open-drawer-btn:hover {background:#336357}
+#root .game-panel .turn-panel {padding-top:10px;margin-top:14px}
+.recent-turns {height:155px;scroll-snap-type:y proximity}
+.recent-turns .turn-entry {scroll-snap-align:start}
+.recent-turns .turn-entry:first-child {border-left:3px solid #34815f;padding-left:7px}
+.turn-dashboard .turn-entry:first-of-type {background:#e5efe3}
+.turn-dashboard .turn-entry {padding-inline:8px}
+.table-history .turn-dashboard th {white-space:nowrap}
+.turn-dashboard summary {padding-block:7px}
+@media(max-width:590px) {
+  #root .open-drawer-btn {width:48px;white-space:normal}
+  .log-switch button {min-height:44px}
+}

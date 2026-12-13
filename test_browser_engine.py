@@ -126,6 +126,21 @@ class BrowserEngineTests(unittest.TestCase):
         self.assertEqual(latest["winner_points"], historical["winner_points"])
         self.assertEqual(latest["action_records"], historical["action_records"])
         self.assertEqual(latest["player_state"], historical["player_state"])
+        rolls = {str(i): result for i, (action, result) in enumerate(latest["action_records"], 1)
+                 if action[1] == "ROLL"}
+        payouts = latest["roll_payouts"]
+        self.assertEqual(set(payouts), set(rolls))
+        self.assertTrue(any(payouts.values()))
+        self.assertEqual(payouts, historical["roll_payouts"])
+        for move, dice in rolls.items():
+            if sum(dice) == 7:
+                self.assertEqual(payouts[move], {})
+        first = next(iter(rolls))
+        self.assertEqual(self.call("GET", "states/" + first)["roll_payouts"], {first: payouts[first]})
+        legacy = json.loads(self.file.read_text())
+        del legacy["payouts"]
+        self.file.write_text(json.dumps(legacy))
+        self.assertEqual(self.call("GET", "states/latest")["roll_payouts"], payouts)
         self.assertEqual(latest["winning_color"], historical["winning_color"])
         for view in (latest, historical):
             self.assertNotIn("random_state", view)

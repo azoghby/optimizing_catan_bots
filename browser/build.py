@@ -69,7 +69,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
@@ -79,7 +79,7 @@ def main():
         change(page, 'import { API_URL }', 'import { localFetch as fetch } from "../bridge";\nimport { API_URL }')
     change("pages/MoveBookmarks.tsx", 'href={`/games/', 'href={`#/games/')
     change("pages/ActionsToolbar.tsx", '!replayMode && (', '!replayMode && !gameState.is_initial_build_phase && (')
-    change("utils/api.types.ts", "counteroffers?:", "acceptees?: boolean[]; counteroffers?:")
+    change("utils/api.types.ts", "counteroffers?:", "roll_payouts?: Record<number, Partial<Record<Color, number[]>>>; acceptees?: boolean[]; counteroffers?:")
     change("pages/ActionsToolbar.tsx", "proposer={gameState.colors[gameState.current_turn_index]}",
            "proposer={gameState.colors[gameState.current_turn_index]} accepted={gameState.colors.filter((_,i) => gameState.acceptees?.[i])}")
     change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { assisted?: "yes" | "no" | "unknown";')
@@ -94,7 +94,14 @@ def main():
     change("pages/PracticeControls.tsx", "    const timer = window.setTimeout(() => run(), delays[pace]);",
            """    const action = state.action_records[state.action_records.length-1]?.[0][1];
     const minimum = action === "ACCEPT_TRADE" || action === "CONFIRM_TRADE" ? 1800 : action === "ROLL" ? 950 : 0;
-    const timer = window.setTimeout(() => run(), Math.max(minimum, delays[pace]));""")
+    const delay = state.is_initial_build_phase ? Math.min(850, delays[pace]) : Math.max(minimum, delays[pace]);
+    const timer = window.setTimeout(() => run(), delay);""")
+    controls = UI / "src/pages/PracticeControls.tsx"
+    text = controls.read_text().replace('import { humanizeActionRecord } from "../utils/promptUtils";',
+        'import { describe } from "./History";').replace('import { bundleText } from "./TradeComposer";',
+        'import { seatName } from "./Negotiation";')
+    controls.write_text(text[:text.index("  const [color, type, terms]")] +
+        '  return seatName(record[0][0]) + " " + describe(state,record);\n' + text[text.index("}\n\nexport default function PracticeControls"):])
     change("pages/PracticeControls.tsx", "<label>Bot pace", "{!state.winning_color && <><label>Bot pace")
     change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
     change("pages/Board.tsx", "coordinate={gameState.robber_coordinate}",
@@ -104,7 +111,7 @@ def main():
     actions = "pages/ActionsToolbar.tsx"
     change(actions, 'import TradeComposer, { Hand } from "./TradeComposer";',
            'import TradeComposer from "./TradeComposer";\nimport { ResourceHand as Hand } from "./Pieces";')
-    change(actions, "Players &amp; history", "History")
+    change(actions, "Players &amp; history", "Turn log")
     change(actions, '        Use\n', '        Cards\n')
     change(actions, '        Buy\n', '        Build\n')
     change(actions, '        Trade\n', '        Bank\n')
@@ -125,6 +132,17 @@ def main():
     change("pages/Tile.tsx", "      {contents}", """      {contents}
       {flashing && <button type="button" className="robber-target"
         aria-label={"Move robber to " + (tile.type === "RESOURCE_TILE" ? tile.resource.toLowerCase()+" "+tile.number : "desert") + " at " + coordinate}/> }""")
+    change(actions, "  if (isMoveRobber) return null;", """  if (isMoveRobber) return null;
+  if (!isRoadBuilding && (state.isBuildingRoad || state.isBuildingSettlement || state.isBuildingCity)) {
+    return <Button onClick={() => dispatch({type:ACTIONS.SET_GAME_STATE, data:gameState})}>Cancel placement</Button>;
+  }""")
+    for component in ("Node", "Edge"):
+        change("pages/" + component + ".tsx", "      onClick={onClick}", """      role={flashing ? "button" : undefined}
+      tabIndex={flashing ? 0 : undefined}
+      onKeyDown={flashing ? e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); }
+      } : undefined}
+      onClick={onClick}""")
     change(actions, 'href="#"', 'type="button"')
     change(actions, "useRef<HTMLAnchorElement>", "useRef<HTMLButtonElement>")
     change("pages/TableScores.tsx", '<tr key={seat.color}>',
