@@ -10,7 +10,6 @@
 .table-nav {gap:20px;padding:0 22px;min-height:58px}
 .table-home {gap:10px;color:inherit;text-decoration:none;margin-right:auto;font:24px Georgia,serif;letter-spacing:-.6px}
 .last-roll {gap:4px;color:#f0e8d2}
-.last-roll span {margin-left:6px}
 .last-roll b {font-size:17px;color:#ffdc91}
 .table-nav button,.practice-guide button {font:600 14px system-ui;padding:8px 12px;background:#224c42;color:#fff9e9;border:1px solid #ffffff50;border-radius:6px}
 .table-nav button:hover {background:#336357}
@@ -111,7 +110,7 @@
   #root .turn-heading span {font-size:14px}
 }
 @media(max-width:590px) {
-  .table-home span,.last-roll span {display:none}
+  .table-home span {display:none}
   #root .turn-heading {flex-direction:column;justify-content:center;min-height:62px}
   #root .turn-heading strong {font-size:16px}
   .table-nav .table-home {min-width:44px;min-height:44px}
@@ -278,7 +277,7 @@
 .table-nav .last-roll {padding:4px 7px;min-height:42px;border:0;background:transparent;gap:5px}
 .last-roll b {min-width:1.3em;font-variant-numeric:tabular-nums}
 .dice-pair,.roll-log li div {display:flex;gap:5px}
-.dice-pair {--edge:28px;perspective:250px}
+.dice-pair {--edge:32px;perspective:250px}
 .die-cube {width:var(--edge);height:var(--edge);position:relative;transform-style:preserve-3d;transform:translateZ(calc(var(--edge) / -2))}
 .die-cube svg {position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;transform:var(--side,rotateX(0deg)) translateZ(calc(var(--edge) / 2))}
 .die-cube svg:nth-child(2) {--side:rotateY(180deg)}
@@ -288,21 +287,19 @@
 .die-cube svg:nth-child(6) {--side:rotateY(90deg)}
 .die-cube:last-child,.roll-log svg:last-child {--die-face:#ffcf70}
 @media(prefers-reduced-motion:no-preference) {
-  .tumble .die-cube {animation:throw-die 680ms cubic-bezier(.2,.65,.35,1) both}
-  .tumble .die-cube:last-child {animation-delay:55ms;--spin:-360deg}
+  .tumble .die-cube {animation:throw-die 580ms ease-out both}
+  .tumble .die-cube:last-child {animation-delay:65ms;--spin:360deg}
   .tumble~b {animation:reveal-total 760ms ease-out}
 }
 @keyframes throw-die {
-  0% {transform:translateZ(-16px) rotateX(-540deg) rotateY(var(--spin,360deg))}
-  48% {transform:translate3d(0,-4px,2px) rotateX(-122deg) rotateY(50deg)}
-  76% {transform:translate3d(0,3px,-14px) rotateX(13deg) rotateY(-8deg)}
-  90% {transform:translate3d(0,-1px,-14px) rotateX(-5deg)}
-  100% {transform:translateZ(calc(var(--edge) / -2))}
+  from {transform:translateZ(-16px) rotateX(var(--spin,-360deg))}
+  50% {transform:translate3d(0,-3px,-16px) rotateX(calc(var(--spin,-360deg) * .32))}
+  84% {transform:translate3d(0,2px,-16px) rotateX(9deg)}
+  to {transform:translateZ(calc(var(--edge) / -2))}
 }
 @keyframes reveal-total {
-  0%,65% {opacity:0;transform:scale(.85)}
-  85% {opacity:1;transform:scale(1.22)}
-  100% {transform:scale(1)}
+  0%,60% {opacity:0}
+  100% {opacity:1}
 }
 .roll-log {width:min(400px,95vw);padding:18px}
 .roll-log ol {list-style:none;margin:0;padding:0;max-height:56dvh;overflow:auto}
@@ -318,33 +315,34 @@
   .roll-log {padding:12px}
 }
 
-/* The header retains the result after the larger roll leaves the table. */
-.dice-reveal {
-  pointer-events:none;position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);
-  z-index:50;display:grid;justify-items:center;gap:16px;background:#102e28f5;
-  border:1px solid #f9e7bb88;border-radius:18px;padding:24px 30px 14px;
-  box-shadow:0 8px 26px #09191352;color:#fff6de;
+/* Mark the roll separately from what Red actually collected. */
+.tile-ping,.card-ping {position:absolute;inset:0;pointer-events:none}
+.tile-ping {
+  background:#ffe36a85;
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
 }
-@media(min-width:881px) {
-  .island-table .dice-reveal {left:calc((100% - var(--rail)) / 2)}
+.tile:has(.tile-ping) .tile-face {position:relative;z-index:1}
+#root .tile:has(.tile-ping) .number-token {
+  box-shadow:0 0 0 3px #fff9d4,0 0 0 6px #cb7200;
 }
-.dice-reveal .dice-pair {--edge:clamp(62px,9vw,84px);gap:22px;perspective:560px}
-.dice-reveal .roll-result {display:flex;gap:10px;align-items:center;font:600 18px system-ui}
-.dice-reveal strong {font:700 30px/1.25 system-ui;color:#ffcf70}
+.card-ping {border-radius:5px;box-shadow:0 0 0 3px #ffdc67}
+.card-ping em {
+  position:absolute;left:32%;top:-21px;transform:translateX(-50%);
+  padding:2px 7px;border-radius:10px;background:#ffdf73;color:#203326;
+  font:800 15px/1.2 system-ui;white-space:nowrap;
+}
 @media(prefers-reduced-motion:no-preference) {
-  .dice-reveal {animation:show-roll 2100ms ease both}
-  .dice-reveal .die-cube {animation:table-tumble 980ms ease-out both;--direction:1}
-  .dice-reveal .die-cube:last-child {--direction:-1;animation-delay:90ms}
-  .dice-reveal .roll-result {animation:reveal-total 1150ms ease-out both}
+  .tile-ping {animation:harvest 2.3s ease both}
+  .card-ping {animation:collect 2.3s ease both}
 }
-@keyframes show-roll {
-  0%,100% {opacity:0}
-  7%,86% {opacity:1}
+@keyframes harvest {
+  0%,12%,100% {opacity:0}
+  28%,58% {opacity:1}
+  44% {opacity:.45}
 }
-@keyframes table-tumble {
-  0% {transform:translate3d(calc(-42px * var(--direction)),-34px,-80px) rotateX(-620deg) rotateY(calc(310deg * var(--direction)))}
-  44% {transform:translate3d(0,6px,-48px) rotateX(-176deg) rotateY(calc(96deg * var(--direction)))}
-  64% {transform:translate3d(0,-11px,-30px) rotateX(-65deg) rotateY(calc(32deg * var(--direction)))}
-  82% {transform:translate3d(0,3px,-40px) rotateX(10deg) rotateZ(calc(-5deg * var(--direction)))}
-  100% {transform:translateZ(calc(var(--edge) / -2))}
+@keyframes collect {
+  0%,16% {opacity:0;transform:translateY(4px)}
+  30% {opacity:1;transform:translateY(-4px)}
+  40%,83% {opacity:1;transform:none}
+  100% {opacity:0}
 }

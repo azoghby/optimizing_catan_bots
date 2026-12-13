@@ -1,3 +1,4 @@
+import { production } from "./Production";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { Exchange, ResourceHand, Roll } from "./Pieces";
@@ -40,7 +41,7 @@ test("dice animate once per roll, including repeat values, and skip saved rolls"
   rerender(<Roll game={game}/>);
   const pair = container.querySelector(".tumble");
   expect(pair).toBeTruthy();
-  expect(container.querySelector(".roll-result")?.textContent).toBe("Blue rolled 7");
+  expect(container.querySelector(".dice-reveal")).toBeNull();
   game.action_records.push([["BLUE","END_TURN",null],null]);
   rerender(<Roll game={game}/>);
   expect(container.querySelector(".tumble")).toBe(pair);
@@ -49,4 +50,24 @@ test("dice animate once per roll, including repeat values, and skip saved rolls"
   fireEvent.click(screen.getByLabelText("Last roll 3 + 4 = 7"));
   expect(screen.getAllByRole("listitem").map(row=>row.querySelector("small")?.textContent))
     .toEqual(["Move 2","Move 1"]);
+});
+
+test("only unblocked matching tiles pulse and gains use Red’s actual inventory", () => {
+  const before = makeGameState();
+  before.colors = ["RED","BLUE","WHITE","ORANGE"];
+  before.action_records = [];
+  before.player_state = {P0_WOOD_IN_HAND:1};
+  const game = {...before, player_state:{P0_WOOD_IN_HAND:3}, action_records:before.action_records.slice()};
+  game.action_records.push([["BLUE","ROLL",null],[4,4]]);
+  game.robber_coordinate = [0,0,0];
+  game.tiles = [
+    {coordinate:[0,0,0],tile:{type:"RESOURCE_TILE",resource:"ORE",number:8,id:0}},
+    {coordinate:[1,0,-1],tile:{type:"RESOURCE_TILE",resource:"WOOD",number:8,id:1}},
+    {coordinate:[0,1,-1],tile:{type:"RESOURCE_TILE",resource:"BRICK",number:6,id:2}},
+    {coordinate:[-1,1,0],tile:{type:"RESOURCE_TILE",resource:"SHEEP",number:8,id:3}},
+  ];
+  const pulse = production(before,game)!;
+  expect([...pulse.tiles]).toEqual(["1,0,-1","-1,1,0"]);
+  expect([...pulse.gains]).toEqual([["WOOD",2],["SHEEP",0]]);
+  expect(production(game,game)).toBeNull();
 });

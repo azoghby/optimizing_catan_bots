@@ -9,6 +9,7 @@ import ZoomableBoard from "./ZoomableBoard";
 import ActionsToolbar from "./ActionsToolbar";
 
 import "./GameScreen.scss";
+import { RollFeedback } from "./Production";
 import History from "./History";
 import TableScores from "./TableScores";
 import { store } from "../store";
@@ -74,7 +75,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     game.current_prompt === "DECIDE_TRADE" ? name+" is reviewing the offer" :
     game.current_prompt === "DECIDE_ACCEPTEES" ? name+" is choosing a trading partner" :
     game.is_initial_build_phase ? "Placing starting pieces" : "Waiting for " + name;
-  return <main className="island-table" data-panel={panel} onKeyDown={e => {
+  return <RollFeedback game={game} key={gameId}><main className="island-table" data-panel={panel} onKeyDown={e => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]")) setPanel(false);
   }}>
     <nav className="table-nav" aria-label="Table">
@@ -84,10 +85,10 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
           <path fill="#174438" d="m6 17 9-8 9 8v7h-7v-6h-4v6H6Z"/>
         </svg><span>Catan practice</span>
       </a>
-      <Roll key={gameId} game={game}/>
       <Guide/>
       <button className="panel-toggle" aria-expanded={panel} aria-controls="table-info"
         onClick={()=>setPanel(!panel)}>{panel ? "Close" : "Table"}</button>
+      <Roll key={gameId} game={game}/>
     </nav>
     <div className="phone-scores" aria-label="Victory points"><TableScores state={game}/></div>
     <header className="turn-heading" aria-live="polite">
@@ -108,7 +109,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
         {!game.winning_color && !replayMode && <Feedback game={game} />}
       </nav>
     </aside>
-  </main>;
+  </main></RollFeedback>;
 }
 
 export default GameScreen;
