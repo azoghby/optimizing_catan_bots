@@ -45,7 +45,10 @@ def export_policy(directory, revision, name):
 
 def load_release(directory, label):
     package = "_catan_" + label
-    export_policy(directory, RELEASES[label], package)
+    if (Path(__file__).parent / "pilot_policies" / "__init__.py").is_file():
+        package = "pilot_policies." + package
+    else:
+        export_policy(directory, RELEASES[label], package)
     cls = import_module(package + ".player").BotPlayer
     cls.LABEL = label
     return cls

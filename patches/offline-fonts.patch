@@ -1,0 +1,12 @@
+--- a/ui/index.html
++++ b/ui/index.html
+@@ -16,9 +16,6 @@
+   <link rel="manifest" href="/manifest.json" />
+   <title>Catanatron</title>
+
+-  <link rel="preconnect" href="https://fonts.gstatic.com" />
+-  <link href="https://fonts.googleapis.com/css2?family=Bungee+Inline&display=block" rel="stylesheet" />
+-  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons" />
+ </head>
+
+ <body style="background-color: #030000">

@@ -22,3 +22,9 @@ The first report uses completed games for ratings and known results for win rate
 Each record needs a tester code, an attempt code, a version such as `v_17`, and yes/no answers for offline and completed. Codes start with a letter or digit and can contain up to 48 characters. Leave unknown outcomes blank. Use the experience bands and issue categories in the guide. If required details are missing, keep the response separately and record the exclusion instead of guessing. The CLI rejects duplicates even across files. It reads files in command-line order and rows from top to bottom. The first attempt for a tester and version can be a failed launch. Combine both flags to include ratings from those attempts.
 
 Validation errors identify the input by file number where available. The report omits filenames, codes and notes. Review small groups privately because a summary with one tester can still reveal their responses. Do not paste individual responses into a public issue.
+
+## Build the volunteer package
+
+From a full checkout, run `python3 playtest/package.py`. The resulting `.local/playtest/Offline-practice.zip` includes the project source, pinned setup patches, exported historical opponents, a launcher and feedback materials. It excludes local saves, notes, training data, the Git repository and installed dependencies. Check the ZIP contents before sharing. Send only the original ZIP. An extracted folder may contain a volunteer's private game database.
+
+The pilot preselects one Human and three v_17 seats. It uses port 5072 so it can coexist with a development server on 5071. The first run requires an internet connection, Git, uv, Node 24 and npm 11. Subsequent starts reuse the installed files. Testers can open Start.command on macOS or run `sh Start.command` in a terminal from the extracted directory. The launcher is unsigned. Only macOS on Apple Silicon has been exercised.

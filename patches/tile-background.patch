@@ -1,0 +1,11 @@
+--- a/ui/src/pages/Tile.tsx
++++ b/ui/src/pages/Tile.tsx
+@@ -179,6 +179,6 @@
+         width: w,
+         height: h,
+-        backgroundImage: `url("${resourceTile}")`,
+-        ["--tile-art" as string]: `url("${resourceTile}")`,
++        backgroundImage: resourceTile ? `url("${resourceTile}")` : "none",
++        ["--tile-art" as string]: resourceTile ? `url("${resourceTile}")` : "none",
+         backgroundSize: "contain",
+       }}

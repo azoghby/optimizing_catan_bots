@@ -1,0 +1,25 @@
+Offline practice pilot • Mac and Linux
+
+Use a computer with Git, uv, Node.js 24 and npm 11 installed. First launch
+needs internet to download Catanatron and install its dependencies. This is
+a source package for technical volunteers, not a signed desktop installer.
+
+1. Extract the whole folder into a writable location. Keep it there.
+2. On Mac, open Start.command. On Linux, open a terminal in this folder
+   and run sh Start.command. If the computer blocks a downloaded launcher,
+   follow your organization's software policy and report the issue.
+3. Leave the terminal open. The table opens at http://127.0.0.1:5072/
+   Stop the server with Control-C once you have checked that it loads.
+4. Disconnect if convenient. Start again the same way. Choose Base,
+   one Human and three v_17 seats. The pilot preselects these seats.
+   Copy your game URL privately to resume after closing the page.
+5. Read OFFLINE_PLAYTEST.md and reply privately with feedback only.
+   Use template.csv or plain text. Do not send the installed folder.
+
+The app runs on this computer only. Anyone with access to the local machine
+or files may see the saves. Games and notes stay in games.sqlite in this
+folder. No account or automatic report upload is required. Keep separate
+folders on separate machines. The optional handover needs an open page.
+
+This independent pilot is separate from Colonist. It uses Catanatron from
+https://github.com/bcollazo/catanatron at the revision pinned in setup.sh.

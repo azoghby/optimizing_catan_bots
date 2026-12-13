@@ -1,0 +1,119 @@
+diff --git a/ui/src/App.test.tsx b/ui/src/App.test.tsx
+index eb4417e..f97280a 100644
+--- a/ui/src/App.test.tsx
++++ b/ui/src/App.test.tsx
+@@ -1,13 +1,22 @@
+-import { test, expect } from 'vitest';
++import { test, expect, vi } from 'vitest';
+ import { render } from '@testing-library/react';
+ import App from './App';
+
+-test('renders setup controls on the home page', () => {
+-  const { getByText } = render(<App />);
++vi.mock('./utils/apiClient', () => ({
++  getPlayers: async () => [
++    { key: 'HUMAN', name: 'Human', is_bot: false },
++    { key: 'V_9', name: 'v_9', is_bot: true },
++  ],
++}));
++
++test('renders setup controls on the home page', async () => {
++  const { getByText, findByText, getAllByText } = render(<App />);
+   expect(getByText(/Map Template/i)).toBeInTheDocument();
+   expect(getByText(/Points to Win/i)).toBeInTheDocument();
+   expect(getByText(/Card Discard Limit/i)).toBeInTheDocument();
+-  expect(getByText(/Open hands. Random discard choice./i)).toBeInTheDocument();
++  expect(getByText('Choose your seats and game rules.')).toBeInTheDocument();
++  expect(await findByText('Human')).toBeInTheDocument();
++  expect(getAllByText('v_9')).toHaveLength(3);
+   expect(getByText(/^Players$/i)).toBeInTheDocument();
+   expect(getByText(/^Start$/i)).toBeInTheDocument();
+ });
+diff --git a/ui/src/pages/Board.test.tsx b/ui/src/pages/Board.test.tsx
+index 74c35da..79c9e19 100644
+--- a/ui/src/pages/Board.test.tsx
++++ b/ui/src/pages/Board.test.tsx
+@@ -27,5 +27,5 @@ test("renders the nested tile, node, and edge shapes emitted by GameEncoder", ()
+   expect(container.querySelectorAll(".edge")).toHaveLength(1);
+   expect(container.querySelectorAll(".robber")).toHaveLength(1);
+   expect(screen.getByText("11")).toBeInTheDocument();
+-  expect(screen.getByText("3:1")).toBeInTheDocument();
++  expect(screen.getByText("3:1 any")).toBeInTheDocument();
+ });
+diff --git a/ui/src/pages/GameScreen.test.tsx b/ui/src/pages/GameScreen.test.tsx
+index 0477368..8e36039 100644
+--- a/ui/src/pages/GameScreen.test.tsx
++++ b/ui/src/pages/GameScreen.test.tsx
+@@ -7,7 +7,6 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
+ import { StateProvider, store } from "../store";
+ import type { GameState } from "../utils/api.types";
+ import { getState, postAction, setPerspective } from "../utils/apiClient";
+-import { dispatchSnackbar } from "../components/Snackbar";
+ import { makeGameState } from "../test/fixtures";
+ import GameScreen from "./GameScreen";
+
+@@ -76,10 +75,13 @@ function renderGameScreen({
+
+ beforeEach(() => {
+   vi.clearAllMocks();
++  localStorage.removeItem("winter-pace");
++  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ok: true, json: async () => []}));
+ });
+
+ afterEach(() => {
+   cleanup();
++  vi.unstubAllGlobals();
+   vi.useRealTimers();
+ });
+
+@@ -90,12 +92,14 @@ test("loads a persisted API state into the real gameplay controls", async () =>
+
+   expect(await screen.findByTestId("board")).toBeInTheDocument();
+   expect(screen.getByRole("button", { name: "ROLL" })).toBeEnabled();
+-  expect(screen.getAllByTitle("Victory Points").length).toBeGreaterThan(0);
++  expect(screen.getByRole("table", {name: "Player scores and cards in hand"})).toBeVisible();
++  expect(screen.getByRole("columnheader", {name: "VP"})).toBeVisible();
++  expect(screen.getByRole("row", {name: "You 0 2 0"})).toBeVisible();
+   expect(screen.getByTestId("state-index")).toHaveTextContent("12");
+   expect(getState).toHaveBeenCalledWith("game-123", undefined);
+-  // Spectator by default: every request carries the perspective, so it is set
+-  // before the first fetch rather than passed at each call site.
+-  expect(setPerspective).toHaveBeenCalledWith(null);
++  // The client's seat lookup supersedes the Red fallback on single-human tables.
++  expect(setPerspective).toHaveBeenCalledWith("RED");
++  expect(setPerspective).toHaveBeenCalledBefore(vi.mocked(getState));
+   expect(postAction).not.toHaveBeenCalled();
+ });
+
+@@ -111,12 +115,17 @@ test("advances a persisted bot turn and publishes the returned state", async ()
+   vi.mocked(getState).mockResolvedValue(botTurn);
+   vi.mocked(postAction).mockReturnValue(actionResponse.promise);
+
+-  renderGameScreen();
+-
+-  expect(await screen.findByTestId("board")).toBeInTheDocument();
++  vi.useFakeTimers();
++  await act(async () => { renderGameScreen(); });
++  expect(screen.getByTestId("board")).toBeInTheDocument();
++  expect(screen.getByLabelText("Bot pace")).toHaveValue("Slow");
++  await act(async () => { await vi.advanceTimersByTimeAsync(2999); });
++  expect(postAction).not.toHaveBeenCalled();
++  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+   expect(postAction).toHaveBeenCalledWith("game-123");
++  await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
++  expect(postAction).toHaveBeenCalledOnce();
+
+-  vi.useFakeTimers();
+   await act(async () => {
+     actionResponse.resolve(humanTurn);
+     await actionResponse.promise;
+@@ -128,7 +137,8 @@ test("advances a persisted bot turn and publishes the returned state", async ()
+
+   expect(screen.getByTestId("state-index")).toHaveTextContent("13");
+   expect(screen.getByRole("button", { name: "ROLL" })).toBeEnabled();
+-  expect(dispatchSnackbar).toHaveBeenCalledOnce();
++  expect(screen.getByText("RED ENDED TURN")).toBeVisible();
++  expect(postAction).toHaveBeenCalledOnce();
+ });
+
+ test("loads a historical state without advancing bots in replay mode", async () => {

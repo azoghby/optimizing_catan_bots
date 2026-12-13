@@ -9,7 +9,7 @@ Taking part is voluntary. Stop whenever you like, skip any question, or keep you
 Use a machine where the prototype is already set up. First-time setup needs internet access. If setup was the obstacle, skip straight to the form. You don't need a Colonist account.
 
 1. If convenient, disconnect from the internet **before launching** the local app. Skip this if it would interrupt anything else. Record whether you actually disconnected.
-2. Start the app as usual and open [the local table](http://127.0.0.1:5071). Choose **Base**, one **Human** and three **v_17** opponents. Check each seat because the preset uses v_9.
+2. Run Start.command and open [the pilot table](http://127.0.0.1:5072). For a development checkout use [the regular table](http://127.0.0.1:5071). Choose **Base**, one **Human** and three **v_17** opponents. The pilot ZIP preselects v_17. In a development checkout, change the three v_9 seats.
 3. Play as you normally would. **Slow** gives you time to watch. **Manual** lets you advance one bot move at a time.
 
 ## Capture two moments
