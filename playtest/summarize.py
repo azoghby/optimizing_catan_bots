@@ -17,7 +17,7 @@ def read_games(paths):
     for index, path in enumerate(paths, 1):
         with open(path, encoding="utf-8-sig", newline="") as stream:
             rows = csv.DictReader(stream, strict=True)
-            if rows.fieldnames != FIELDS:
+            if rows.fieldnames not in (FIELDS, FIELDS[:-1]):
                 raise ValueError(f"file {index}: expected template.csv header")
             for row in rows:
                 def require(condition, field):
@@ -26,6 +26,8 @@ def read_games(paths):
 
                 require(None not in row and None not in row.values(), "column count")
                 row = {k: v.strip() for k, v in row.items()}
+                row["assisted"] = row.get("assisted", "").lower() or "unknown"
+                require(row["assisted"] in ("yes", "no", "unknown"), "assisted")
                 for field in ("tester_id", "game_id"):
                     require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,47}", row[field]), field)
                 # Only controlled labels may reach printed reports.
@@ -71,29 +73,32 @@ def summarize(games, first=False, include_partial=False):
         output.append(f"{version} | {len(set(r['tester_id'] for r in rows))} testers | "
                       f"{len(completed)}/{len(rows)} attempts completed | "
                       f"{sum(r['completed']=='yes' for r in offline)}/{len(offline)} offline completed")
-        output.append(f"  Human wins {sum(r['human_win']=='yes' for r in completed)}"
-                      f" / {sum(bool(r['human_win']) for r in completed)} known outcomes")
+        for status, label in (("no", "Unassisted"), ("yes", "Assisted"), ("unknown", "Assistance unknown")):
+            pool = [r for r in completed if r["assisted"] == status]
+            wins = defaultdict(list)
+            for row in pool:
+                if row["human_win"]:
+                    wins[row["tester_id"]].append(row["human_win"] == "yes")
+            known = sum(map(len, wins.values()))
+            score = f"{mean(map(mean, wins.values())):.1%}" if wins else "no data"
+            output.append(f"  {label} | Red wins {sum(map(sum, wins.values()))} / {known} known outcomes"
+                          f" | {score} ({len(wins)} testers, {len(pool) - known} missing)")
         for issue in ISSUES:
             affected = [r for r in rows if r["issue_type"] == issue]
             if affected:
                 output.append(f"  {issue}  {len(affected)} attempts from "
                               f"{len(set(r['tester_id'] for r in affected))} testers")
-        for field in ("human_win", *RATINGS):
+        pool = rows if include_partial else completed
+        for field in RATINGS:
             values = defaultdict(list)
-            pool = rows if include_partial and field in RATINGS else completed
             for row in pool:
                 if row[field]:
-                    values[row["tester_id"]].append(
-                        int(row[field] == "yes") if field == "human_win" else int(row[field]))
-            score = "no data"
-            if values:
-                average = mean(map(mean, values.values()))
-                score = f"{average:.1%}" if field == "human_win" else f"{average:.2f}/5"
+                    values[row["tester_id"]].append(int(row[field]))
+            score = f"{mean(map(mean, values.values())):.2f}/5" if values else "no data"
             missing = sum(not r[field] for r in pool)
             output.append(f"  {field}  {score} ({len(values)} testers, {missing} missing)")
-            if field in RATINGS:
-                counts = [sum(r[field] == value for r in pool) for value in "12345"]
-                output.append(f"    Responses from 1 to 5  {counts}")
+            counts = [sum(r[field] == value for r in pool) for value in "12345"]
+            output.append(f"    Responses from 1 to 5  {counts}")
     return "\n".join(output)
 
 

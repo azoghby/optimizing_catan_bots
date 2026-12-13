@@ -69,7 +69,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx"):
+    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
@@ -81,9 +81,19 @@ def main():
     change("pages/ActionsToolbar.tsx", '!replayMode && (', '!replayMode && !gameState.is_initial_build_phase && (')
     change("pages/ActionsToolbar.tsx", 'onClick={handleToggle}', 'onClick={event => { event.preventDefault(); handleToggle(); }}')
     change("pages/PracticeControls.tsx", 'saved === "Normal" || saved === "Manual" ? saved : "Slow"', 'saved === "Slow" || saved === "Manual" ? saved : "Normal"')
-    change("pages/GameScreen.tsx", 'import AnalysisBox from "../components/AnalysisBox";', 'import "./practice.css"; import Guide from "./Guide";')
+    change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { assisted?: "yes" | "no" | "unknown";')
+    change("utils/api.types.ts", "winning_color: Color | null;", "winning_color: Color | null; winner_points?: number;")
+    change("pages/TableScores.tsx", "color, vp: (color === human",
+           "color, vp: (color === state.winning_color ? state.winner_points : undefined) ?? (color === human")
+    toolbar = UI / "src/pages/ActionsToolbar.tsx"
+    toolbar.write_text('import Feedback from "./Feedback";\n' + toolbar.read_text())
+    change("pages/ActionsToolbar.tsx", "{(botsTurn || gameState.winning_color) && (",
+           "{gameState.winning_color && !replayMode ? <Feedback game={gameState} /> : botsTurn && (")
+    change("pages/PracticeControls.tsx", "<label>Bot pace", "{!state.winning_color && <><label>Bot pace")
+    change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
+    change("pages/GameScreen.tsx", 'import AnalysisBox from "../components/AnalysisBox";', 'import "./practice.css"; import Guide from "./Guide"; import Feedback from "./Feedback";')
     change("pages/GameScreen.tsx", '<AnalysisBox stateIndex={"latest"}/>', '''<nav className="web-links"><a href="#/">Home</a><Guide />
-          <a href="./feedback.html" target="_blank" rel="noreferrer">Give feedback</a></nav>''')
+          {!state.gameState.winning_color && !replayMode && <Feedback game={state.gameState} />}</nav>''')
     change("pages/GameScreen.tsx", "  // Load game state", """  const [failed, setFailed] = useState(false);
   // Load game state""")
     change("pages/GameScreen.tsx", "import { useEffect,", "import { useState, useEffect,")

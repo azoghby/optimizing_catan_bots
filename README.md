@@ -6,6 +6,8 @@
 
 **Want to play offline?** Visit once online and wait for **Ready offline** on the home screen. Bookmark the link and reopen it in the same browser. **Resume game** returns to your latest table. Clearing site data removes the game. Share the play link above, since individual game URLs only work where the game was saved.
 
+After a game, choose **Give feedback** at the table. The form fills in the result and whether a bot played for Red. You can edit your answers and download a CSV to share privately. Nothing is submitted automatically.
+
 [Give feedback](https://azoghby.github.io/optimizing_catan_bots/feedback.html) · [Player guide](docs/OFFLINE_PLAYTEST.md) · [How browser saves work](browser/README.md) · [Latest strategy study](docs/ROUTE_STUDY.md)
 
 <details>

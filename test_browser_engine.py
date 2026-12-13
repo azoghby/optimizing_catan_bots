@@ -70,6 +70,23 @@ class BrowserEngineTests(unittest.TestCase):
         self.assertEqual(updated["seat_control"]["revision"], 2)
         self.assertEqual(self.call("GET", "states/latest?as=RED"), updated)
 
+    def test_only_delegated_red_actions_mark_assistance(self):
+        cursor = self.call("PUT", "controller", dict(controller="v_17", revision=0, state_index=0))
+        while cursor["current_color"] != "RED":
+            self.assertEqual(cursor["assisted"], "no")
+            cursor = self.call("POST", "controller/step", dict(revision=1, state_index=cursor["state_index"]))
+        self.assertEqual(cursor["assisted"], "no")
+        cursor = self.call("POST", "controller/step", dict(revision=1, state_index=cursor["state_index"]))
+        self.assertEqual(cursor["assisted"], "yes")
+        self.call("PUT", "controller", dict(controller="human", revision=1, state_index=cursor["state_index"]))
+        self.assertEqual(self.call("GET", "states/latest")["seat_control"]["assisted"], "yes")
+
+    def test_legacy_save_has_unknown_assistance(self):
+        doc = json.loads(self.file.read_text())
+        del doc["assisted"]
+        self.file.write_text(json.dumps(doc))
+        self.assertEqual(self.call("GET", "controller")["assisted"], "unknown")
+
     def test_notes_and_review_are_independent_of_live_cursor(self):
         self.call("PUT", "bookmarks/1", expected=404)
         self.call("PUT", "controller", dict(controller="v_17", revision=0, state_index=0))
@@ -88,6 +105,7 @@ class BrowserEngineTests(unittest.TestCase):
         prior = self.call("GET", "states/2")
         self.assertEqual(prior["state_index"], 2)
         self.assertNotIn("seat_control", prior)
+        self.assertNotIn("winner_points", prior)
         self.assertEqual(prior["current_playable_actions"], [])
         self.assertNotIn("private", json.dumps(prior))
         self.assertEqual(self.call("GET", "controller")["state_index"], 3)
@@ -104,6 +122,8 @@ class BrowserEngineTests(unittest.TestCase):
         latest = self.call("GET", "states/latest")
         historical = self.call("GET", "states/" + str(i + 1))
         self.assertIsNotNone(latest["winning_color"])
+        self.assertGreaterEqual(latest["winner_points"], 10)
+        self.assertEqual(latest["winner_points"], historical["winner_points"])
         self.assertEqual(latest["action_records"], historical["action_records"])
         self.assertEqual(latest["player_state"], historical["player_state"])
         self.assertEqual(latest["winning_color"], historical["winning_color"])

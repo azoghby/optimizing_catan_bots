@@ -66,3 +66,8 @@
   #root .game-panel .table-scores td,#root .game-panel .table-scores th {padding:1px 2px}
   #root .game-panel .practice-controls {padding:6px 0 12px}
 }
+.game-result {width:100%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 16px;font:14px/1.4 system-ui}
+.game-result span {flex-basis:100%;text-align:center;color:#cdded8}
+#root .game-result a {text-align:center;min-width:0;width:auto;padding:10px 8px;color:#ffe29a;font-weight:600;text-underline-offset:4px}
+#root .game-result a:first-of-type {background:#fff1cd;color:#183931;border-radius:7px;padding-inline:16px;text-decoration:none}
+#root .game-result a:first-of-type:hover {background:#ffdf8e}

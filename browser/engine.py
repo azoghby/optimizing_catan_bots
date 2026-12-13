@@ -5,6 +5,7 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 from catanatron import Color, Game
+from catanatron.state_functions import player_key
 from catanatron.models.map import build_map
 from catanatron.models.player import HumanPlayer
 from catanatron.serialization import (
@@ -55,7 +56,7 @@ def create(body):
     game = Game(players(), catan_map=build_map(template), discard_limit=discard,
                 vps_to_win=target, friendly_robber=friendly)
     initial = state_to_json(game)
-    save(dict(base=initial, head=initial, controller="human", revision=0, notes={}))
+    save(dict(base=initial, head=initial, controller="human", revision=0, assisted="no", notes={}))
     return 200, {"game_id": game.id}
 
 
@@ -83,13 +84,17 @@ def restore(doc, index="latest"):
 
 
 def status(game, doc):
-    return dict(seat="RED", controller=doc["controller"], revision=doc["revision"],
+    return dict(seat="RED", assisted=doc.get("assisted", "unknown"), controller=doc["controller"], revision=doc["revision"],
                 state_index=len(game.state.action_records), current_color=game.state.current_color().value,
                 finished=game.winning_color() is not None)
 
 
 def view(game, doc, latest=True):
     data = web_view(game, "RED")
+    winner = game.winning_color()
+    if winner is not None:
+        key = player_key(game.state, winner)
+        data["winner_points"] = game.state.player_state[f"{key}_ACTUAL_VICTORY_POINTS"]
     data["development_listdeck"] = {"UNKNOWN": len(game.state.development_listdeck)}
     for entry in data["action_records"]:
         action = entry[0]
@@ -122,6 +127,7 @@ def control(doc, body, switch):
             game.play_tick()
         else:
             game.play_tick(decide_fn=lambda _, g, actions: BotPlayer(Color.RED).decide(g, actions))
+            doc["assisted"] = "yes"
         doc["head"] = state_to_json(game)
     save(doc)
     return 200, status(game, doc)
