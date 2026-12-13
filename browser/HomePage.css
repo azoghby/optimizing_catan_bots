@@ -92,3 +92,8 @@
   .practice-help summary, .practice-help a { font-size: 15px }
   .practice-help details[open] { width: 100% }
 }
+.practice-home button.preview-dice {
+  background:transparent;color:var(--accent);min-height:44px;min-width:0;
+  font-size:15px;padding:8px 0;text-decoration:underline;text-underline-offset:4px;
+}
+.preview-dice + .practice-status {margin-top:0}

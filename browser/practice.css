@@ -317,3 +317,34 @@
   .table-nav button {padding-inline:7px}
   .roll-log {padding:12px}
 }
+
+/* The header retains the result after the larger roll leaves the table. */
+.dice-reveal {
+  pointer-events:none;position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);
+  z-index:50;display:grid;justify-items:center;gap:16px;background:#102e28f5;
+  border:1px solid #f9e7bb88;border-radius:18px;padding:24px 30px 14px;
+  box-shadow:0 8px 26px #09191352;color:#fff6de;
+}
+@media(min-width:881px) {
+  .island-table .dice-reveal {left:calc((100% - var(--rail)) / 2)}
+}
+.dice-reveal .dice-pair {--edge:clamp(62px,9vw,84px);gap:22px;perspective:560px}
+.dice-reveal .roll-result {display:flex;gap:10px;align-items:center;font:600 18px system-ui}
+.dice-reveal strong {font:700 30px/1.25 system-ui;color:#ffcf70}
+@media(prefers-reduced-motion:no-preference) {
+  .dice-reveal {animation:show-roll 2100ms ease both}
+  .dice-reveal .die-cube {animation:table-tumble 980ms ease-out both;--direction:1}
+  .dice-reveal .die-cube:last-child {--direction:-1;animation-delay:90ms}
+  .dice-reveal .roll-result {animation:reveal-total 1150ms ease-out both}
+}
+@keyframes show-roll {
+  0%,100% {opacity:0}
+  7%,86% {opacity:1}
+}
+@keyframes table-tumble {
+  0% {transform:translate3d(calc(-42px * var(--direction)),-34px,-80px) rotateX(-620deg) rotateY(calc(310deg * var(--direction)))}
+  44% {transform:translate3d(0,6px,-48px) rotateX(-176deg) rotateY(calc(96deg * var(--direction)))}
+  64% {transform:translate3d(0,-11px,-30px) rotateX(-65deg) rotateY(calc(32deg * var(--direction)))}
+  82% {transform:translate3d(0,3px,-40px) rotateX(10deg) rotateZ(calc(-5deg * var(--direction)))}
+  100% {transform:translateZ(calc(var(--edge) / -2))}
+}

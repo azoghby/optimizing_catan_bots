@@ -4,6 +4,7 @@ import { createGame, getState } from "../utils/apiClient";
 import forest from "../assets/tile_wood.svg";
 import fields from "../assets/tile_wheat.svg";
 import hills from "../assets/tile_brick.svg";
+import { DiceReveal } from "./Pieces";
 import "./HomePage.css";
 
 const lastGameKey = "practice:last";
@@ -49,6 +50,7 @@ function OpeningExample() {
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const [preview,setPreview] = useState(0);
   const [lastGame] = useState(readLastGame);
   const [status, setStatus] = useState(runtime.practiceStatus ?? "");
   const [intent, setIntent] = useState<Intent | null>(null);
@@ -106,6 +108,7 @@ export default function HomePage() {
     <div className="practice-home" role="main">
       <div className="practice-lobby">
         <OpeningExample />
+        {preview > 0 && <DiceReveal key={preview} a={5} b={3}/>}
         <div className="practice-intro">
           <h1>Catan practice</h1>
           <p>Play as <strong>Red</strong> against three bots. Trade, build and be the first to reach 10 points.</p>
@@ -123,6 +126,7 @@ export default function HomePage() {
               </>
             )}
           </div>
+          <button className="preview-dice" onClick={()=>setPreview(n=>n+1)}>Preview dice</button>
           <div className="practice-status" role="status">
             {failed ? "The game couldn’t load. Check your connection and reload." :
               error || (!ready ? status || "Getting the game ready…" :

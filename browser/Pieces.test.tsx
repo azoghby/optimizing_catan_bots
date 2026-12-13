@@ -40,6 +40,7 @@ test("dice animate once per roll, including repeat values, and skip saved rolls"
   rerender(<Roll game={game}/>);
   const pair = container.querySelector(".tumble");
   expect(pair).toBeTruthy();
+  expect(container.querySelector(".roll-result")?.textContent).toBe("Blue rolled 7");
   game.action_records.push([["BLUE","END_TURN",null],null]);
   rerender(<Roll game={game}/>);
   expect(container.querySelector(".tumble")).toBe(pair);

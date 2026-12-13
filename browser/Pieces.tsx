@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GameState } from "../utils/api.types";
 
 export const resources = ["WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"] as const;
@@ -117,6 +117,19 @@ function Cube({value}: {value:number}) {
   return <div className="die-cube">{faces[value].map(n => <Die key={n} value={n}/>)}</div>;
 }
 
+export function DiceReveal({a,b,player}: {a:number; b:number; player?:string}) {
+  const [visible,setVisible] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(()=>setVisible(false), 2150);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  return <div className="dice-reveal" aria-hidden="true">
+    <div className="dice-pair"><Cube value={a}/><Cube value={b}/></div>
+    <div className="roll-result">{player ? player+" rolled" : "Preview"} <strong>{a+b}</strong></div>
+  </div>;
+}
+
 export function Roll({game}: {game:GameState}) {
   const history = useRef<HTMLDialogElement>(null);
   const rolls = [];
@@ -138,6 +151,8 @@ export function Roll({game}: {game:GameState}) {
       </div>
       <span>Last roll</span><b key={"sum"+i} aria-live="polite">{a+b}</b>
     </button>
+    {i !== initial.current && <DiceReveal key={i} a={a} b={b}
+      player={latest.color[0]+latest.color.slice(1).toLowerCase()}/>}
     <dialog ref={history} className="practice-guide roll-log" aria-labelledby="roll-title">
       <form method="dialog"><button autoFocus>Close</button></form>
       <h2 id="roll-title">Roll history</h2>
