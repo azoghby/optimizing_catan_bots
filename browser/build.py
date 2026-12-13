@@ -69,7 +69,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Pieces.tsx", "History.tsx", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Pieces.tsx", "History.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
@@ -90,6 +90,8 @@ def main():
            "{gameState.winning_color && !replayMode ? <Feedback game={gameState} /> : botsTurn && (")
     change("pages/PracticeControls.tsx", "<label>Bot pace", "{!state.winning_color && <><label>Bot pace")
     change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
+    change("pages/Board.tsx", "coordinate={gameState.robber_coordinate}",
+           'coordinate={gameState.robber_coordinate} desert={gameState.tiles.some(({coordinate,tile}) => tile.type === "DESERT" && String(coordinate) === String(gameState.robber_coordinate))}')
     actions = "pages/ActionsToolbar.tsx"
     change(actions, 'import TradeComposer, { Hand } from "./TradeComposer";',
            'import TradeComposer from "./TradeComposer";\nimport { ResourceHand as Hand } from "./Pieces";')

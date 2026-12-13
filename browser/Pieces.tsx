@@ -2,23 +2,80 @@ import type { GameState } from "../utils/api.types";
 
 export const resources = ["WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"] as const;
 
+// Editable Figma originals, grouped into 64-unit icon cells.
 const art = {
-  WOOD: <><path fill="#87502e" d="M18 29h6v10h-6z"/><path fill="#29704c" d="M21 2 10 18h5L5 29h7l-5 5h28l-6-6h7L26 17h5Z"/><path fill="#67a85e" stroke="none" d="M20 6v25H12l6-5h-8l10-10h-6Z"/></>,
-  BRICK: <><path fill="#b64827" d="m3 19 19-8 17 8v11l-20 9-16-9Z"/><path fill="#ec9056" d="m3 19 19-8 17 8-20 9Z"/><path fill="#cf643d" d="M19 28v11L3 30V19Z"/><path fill="#c1542e" d="M8 10 22 4l12 6v9l-15 7-11-6Z"/><path fill="#ffa972" d="m8 10 14-6 12 6-15 7Z"/><path d="M19 17v9"/></>,
-  SHEEP: <><path d="M12 25v11m16-11v11" strokeWidth="4"/><path fill="#fffdf2" d="M8 28C0 26 2 18 6 17c-2-6 4-10 9-8 4-6 11-5 13 0 8-1 10 7 7 11 4 7-4 12-9 10-5 5-10 3-12 0-2 1-5 0-6-2Z"/><path fill="#484945" d="M24 17q-8-5-7 1l6 4q2 10 7 8 5 0 5-9l5-4q0-5-7-1-5-3-9 1Z"/><path stroke="#fff" d="M27 21v1m5-1v1"/></>,
-  WHEAT: <g fill="#f4b833"><path d="M10 39 30 6"/><path d="M27 12Q26 4 36 2q-1 10-9 10ZM23 19Q15 15 21 6q7 6 2 13Zm0 0q4-9 15-5-5 8-15 5ZM18 27q-9-3-5-14 8 6 5 14Zm0 0q5-9 16-5-5 8-16 5ZM13 34Q3 31 6 20q9 4 7 14Zm0 0q5-9 16-4-6 8-16 4Z"/></g>,
-  ORE: <><path fill="#697885" d="m3 29 6-17 14-7 10 7 6 19-18 7Z"/><path fill="#b5c3c9" d="m9 12 14-7 10 7-14 8Z"/><path fill="#889dac" d="M3 29 9 12l10 8 2 18Z"/><path fill="#536575" d="m20 34 6-12 8-1 6 11-10 6Z"/><path fill="#ced6d9" d="m20 34 6-12 8-1-5 10Z"/></>,
+  WOOD: <g transform="translate(0 0)">
+    <path d="M9 32L29 20C33 18 36.6667 19 40 23L53 38C56.3333 42.6667 55.6667 46.6667 51 50L30 57L9 32Z" fill="#6C432B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M8 34L28 22C31.3333 20.6667 34.3333 21.6667 37 25L39 30L19 44L8 34Z" fill="#A66B3B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M21 39L42 27C45.3333 25.6667 48.3333 27 51 31L56 40L34 53L21 39Z" fill="#BC8449" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M30 34L44 26ZM35 39L49 31ZM15 33L29 25Z" fill="#865130"/>
+    <path d="M30 34L44 26M35 39L49 31M15 33L29 25" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M21.6337 52.5954C26.51 50.0026 27.9409 43.1569 24.8295 37.3053C21.7181 31.4536 15.2427 28.8118 10.3663 31.4046C5.48996 33.9975 4.05914 40.8431 7.17052 46.6947C10.2819 52.5464 16.7573 55.1882 21.6337 52.5954Z" fill="#E4B77A" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M35.6337 57.5954C40.51 55.0026 41.9409 48.1569 38.8295 42.3053C35.7181 36.4536 29.2427 33.8118 24.3663 36.4046C19.49 38.9975 18.0591 45.8431 21.1705 51.6947C24.2819 57.5464 30.7573 60.1882 35.6337 57.5954Z" fill="#EDC58B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M15 37C11 37.6667 10.3333 40.3333 13 45C15.6667 49.6667 18 49.3333 20 44C20.6667 41.3333 19.6667 40 17 40M29 42C25 42.6667 24.3333 45.3333 27 50C29.6667 54.6667 32 54.3333 34 49C34.6667 46.3333 33.6667 45 31 45" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" stroke="#A97440"/>
+    <path d="M31 25C30.3333 19 32.3333 14 37 10" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M32 20C22.6667 21.3333 17.6667 18 17 10C25 8.66667 30 12 32 20Z" fill="#64964B" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M33 16C33.6667 8.66667 38.6667 5.66667 48 7C48 15 43 18 33 16Z" fill="#85AE57" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M33 16L42 11M31 19L23 14" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" stroke="#45683A"/>
+  </g>,
+  BRICK: <g transform="translate(-64 0)">
+    <path d="M70 37L91 28L111 34V48L90 57L70 50V37Z" fill="#BF5140" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M70 37L91 28L111 34L90 44L70 37Z" fill="#E48162" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M90 44L111 34V48L90 57V44Z" fill="#923F36" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M91 28L109 21L122 27V42L111 48V34L91 28Z" fill="#CF624B" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M91 28L109 21L122 27L105 35L91 28Z" fill="#ED9270" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M105 35L122 27V42L111 48V34L105 35Z" fill="#AD493B" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M77 20L99 10L117 17V30L96 40L77 33V20Z" fill="#CE6049" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M77 20L99 10L117 17L96 27L77 20Z" fill="#F09876" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M96 27L117 17V30L96 40V27Z" fill="#A64437" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M81 25L90 28M74 42L83 45" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#F2A17E"/>
+  </g>,
+  SHEEP: <g transform="translate(-128 0)">
+    <path d="M141 43V55H148L150 44M164 44L166 55H173L172 41" fill="#615449" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M140 27C134 23 131.667 25 133 33L138 37L140 27Z" fill="#E4D9BB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M140 21C138.667 15 141.333 12 148 12C151.333 7.33333 155.333 7 160 11C166.667 7.66667 171.333 9.33333 174 16C180.667 16.6667 183 20.3333 181 27C185 32.3333 184.333 37 179 41C178.333 47 174.667 49.3333 168 48C163.333 52 158.667 52 154 48C147.333 50.6667 142.667 49 140 43C134.667 40.3333 133.333 36.3333 136 31C133.333 26.3333 134.667 23 140 21Z" fill="#FFF4D8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M139 36C141.667 41.3333 145.667 43 151 41C155 46.3333 159.667 47 165 43C171 45.6667 176.333 43 181 35C181.667 39 180.667 41.6667 178 43C177.333 47.6667 174 49.3333 168 48C163.333 50.6667 158.667 50.3333 154 47C148 49.6667 143.667 48.3333 141 43C137 41 135.333 38.3333 136 35L139 36Z" fill="#E4D9BB"/>
+    <path d="M161 26C155 21.3333 151.667 21.6667 151 27C152.333 31 155.667 32.6667 161 32M176 26C181.333 21.3333 184.667 21.3333 186 26C184.667 30 181.667 32 177 32" fill="#62564D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M160 26C166 22.6667 171.667 23 177 27V36C176.333 42 173.667 45.3333 169 46C163 45.3333 159.667 42 159 36L160 26Z" fill="#514940" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M157 24C155.667 20 157 17.6667 161 17C163 13.6667 165.667 13.6667 169 17C174.333 15 178 16.6667 180 22C178 25.3333 175.667 26 173 24C170.333 26.6667 167.667 26.6667 165 24C161.667 26.6667 159 26.6667 157 24Z" fill="#FFF4D8" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M165 35C165.884 35 166.6 34.1046 166.6 33C166.6 31.8954 165.884 31 165 31C164.116 31 163.4 31.8954 163.4 33C163.4 34.1046 164.116 35 165 35Z" fill="#FFF4D8"/>
+    <path d="M173 35C173.884 35 174.6 34.1046 174.6 33C174.6 31.8954 173.884 31 173 31C172.116 31 171.4 31.8954 171.4 33C171.4 34.1046 172.116 35 173 35Z" fill="#FFF4D8"/>
+    <path d="M167 40C168.333 41.3333 169.667 41.3333 171 40" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" stroke="#A0917D"/>
+  </g>,
+  WHEAT: <g transform="translate(-192 0)">
+    <path d="M214 36H232L239 55L231 54L225 57L218 54L210 55L214 36Z" fill="#DBA13E" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M219 43L217 52M224 43L225 53M229 43L233 51" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" stroke="#92602E"/>
+    <path d="M222 42L207 15M224 42V7M227 42L241 14" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M224 16C218.667 12 218.667 8.33333 224 5C229.333 8.33333 229.333 12 224 16ZM223 25C217 23.6667 214.333 20.3333 215 15C221 15.6667 223.667 19 223 25ZM225 25C224.333 19.6667 227 16.3333 233 15C233.667 20.3333 231 23.6667 225 25ZM223 34C216.333 32 213.333 28.6667 214 24C220 24.6667 223 28 223 34ZM225 34C225 28.6667 228 25.3333 234 24C234.667 29.3333 231.667 32.6667 225 34Z" fill="#F5C656" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M210 21C204 19.6667 201.333 16.3333 202 11C208 11.6667 210.667 15 210 21ZM214 29C207.333 29.6667 203.333 27.3333 202 22C208 20.6667 212 23 214 29ZM216 29C212 24.3333 212 20.3333 216 17C220 21 220 25 216 29ZM220 38C213.333 38.6667 209.333 36.3333 208 31C214 29.6667 218 32 220 38Z" fill="#EDB347" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M238 21C237.333 15 240 11.6667 246 11C246.667 16.3333 244 19.6667 238 21ZM234 29C233.333 23.6667 235.667 20.3333 241 19C243.667 23.6667 241.333 27 234 29ZM232 37C233.333 31 237.333 28.3333 244 29C243.333 34.3333 239.333 37 232 37Z" fill="#FFCF61" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M215 38C221 40 227 40 233 38L234 44C227.333 46 220.667 46 214 44L215 38Z" fill="#B76C36" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M218 41L229 42" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" stroke="#E8A252"/>
+  </g>,
+  ORE: <g transform="translate(-256 0)">
+    <path d="M263 45L265 25L275 19L287 28L286 51L274 56L263 45Z" fill="#596D7A" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M265 25L275 19L278 31L269 37L265 25Z" fill="#A9C2CD" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M269 37L278 31L286 51L274 56L269 37Z" fill="#7893A3" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M277 42L280 14L290 6L302 17L301 43L289 54L277 42Z" fill="#7794A7" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M280 14L290 6L293 23L284 29L280 14Z" fill="#BBD3DC" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M293 23L302 17L301 43L289 54L293 23Z" fill="#4E677B" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M280 14L284 29L289 54L277 42L280 14Z" fill="#8FABBC" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M291 48L299 29L310 24L317 35L311 51L300 57L291 48Z" fill="#7691A1" strokeWidth="2.5" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M299 29L310 24L307 38L297 41L299 29Z" fill="#B2CAD4" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M307 38L317 35L311 51L300 57L307 38Z" fill="#526B7B" strokeWidth="2.2" strokeLinejoin="round" stroke="#493529"/>
+    <path d="M284 15L289 11M269 26L273 24M301 31L306 29" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" stroke="#DCE8E9"/>
+  </g>,
 };
 
 export function Piece({name}: {name: keyof typeof art}) {
-  return <svg className="piece" viewBox="0 0 42 42" aria-hidden="true" stroke="#3b3929" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">{art[name]}</svg>;
+  return <svg className="piece" viewBox="0 0 64 64" fill="none" aria-hidden="true">{art[name]}</svg>;
 }
 
 export function ResourceHand({counts}: {counts:number[]}) {
   const total = counts.reduce((sum, n) => sum+n, 0);
   return <section className="rack" aria-label="Your resources">
     <div>Your hand<small>{total} {total === 1 ? "card" : "cards"}</small></div>
-    {resources.map((r,i) => <div key={r} className={"stock stock-"+r}>
+    {resources.map((r,i) => <div key={r} data-count={counts[i]} className={"stock stock-"+r}>
       <Piece name={r}/><span>{r.toLowerCase()}</span><b>{counts[i]}</b>
     </div>)}
   </section>;
