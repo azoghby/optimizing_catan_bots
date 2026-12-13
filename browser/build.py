@@ -69,7 +69,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Pieces.tsx", "History.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Pieces.tsx", "History.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
@@ -79,7 +79,6 @@ def main():
         change(page, 'import { API_URL }', 'import { localFetch as fetch } from "../bridge";\nimport { API_URL }')
     change("pages/MoveBookmarks.tsx", 'href={`/games/', 'href={`#/games/')
     change("pages/ActionsToolbar.tsx", '!replayMode && (', '!replayMode && !gameState.is_initial_build_phase && (')
-    change("pages/PracticeControls.tsx", 'saved === "Normal" || saved === "Manual" ? saved : "Slow"', 'saved === "Slow" || saved === "Manual" ? saved : "Normal"')
     change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { assisted?: "yes" | "no" | "unknown";')
     change("utils/api.types.ts", "winning_color: Color | null;", "winning_color: Color | null; winner_points?: number;")
     change("pages/TableScores.tsx", "color, vp: (color === human",
@@ -111,15 +110,6 @@ def main():
     change("pages/PracticeControls.tsx", '"Let v_17 play"', '"Let bot play"')
     change("pages/PracticeControls.tsx", '"v_17 plays your seat"', '"Bot playing Red"')
     change("pages/PracticeControls.tsx", '"Take back"', '"Take back seat"')
-    change("pages/Negotiation.tsx", 'import { useState }', 'import { Exchange } from "./Pieces";\nimport { useState }')
-    change("pages/Negotiation.tsx", '<p>You give {bundleText(original.slice(5))}<br/>You get {bundleText(original.slice(0,5))}</p>',
-           '<Exchange give={original.slice(5)} get={original.slice(0,5)} hand={hand}/>')
-    change("pages/TradeComposer.tsx", 'import { useState }', 'import { Exchange, Piece, resources } from "./Pieces";\nimport { useState }')
-    change("pages/TradeComposer.tsx", 'export const resources = ["WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"] as const;', "export { resources };")
-    change("pages/TradeComposer.tsx", '<th>{r.toLowerCase()}</th>', '<th><Piece name={r}/>{r.toLowerCase()}</th>')
-    change("pages/TradeComposer.tsx", '<p>You give {bundleText(give) || "—"}<br/>You get {bundleText(ask) || "—"}</p>',
-           '<Exchange give={give} get={ask}/>')
-    change("pages/TradeComposer.tsx", 'input type="number"', 'input type="number" inputMode="numeric"')
     shutil.copy(HERE / "practice.css", UI / "src/pages")
     index = UI / "index.html"
     index.write_text(index.read_text().replace('href="/', 'href="./').replace("Strong Catan AI Player", "Practice against three computer players in your browser.")

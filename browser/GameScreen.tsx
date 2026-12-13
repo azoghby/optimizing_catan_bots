@@ -71,6 +71,8 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     state.isMovingRobber ? "Choose a tile for the robber" : "";
   const hint = game.winning_color ? "Game over" : replayMode ? "Saved position" :
     delegated ? "A bot is playing for you" : mine ? placement || instruction[game.current_prompt] :
+    game.current_prompt === "DECIDE_TRADE" ? name+" is reviewing the offer" :
+    game.current_prompt === "DECIDE_ACCEPTEES" ? name+" is choosing a trading partner" :
     game.is_initial_build_phase ? "Placing starting pieces" : "Waiting for " + name;
   return <main className="island-table" data-panel={panel} onKeyDown={e => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]")) setPanel(false);

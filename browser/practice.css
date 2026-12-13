@@ -236,3 +236,40 @@
   .stock .piece {height:34px;padding:1px}
   .stock span {position:absolute;clip-path:inset(50%)}
 }
+
+/* Keep quantities and actions anchored while the offer changes. */
+.trade-stock,.stepper {display:flex;align-items:center}
+.trade-stock b {margin-left:auto;padding-right:6px}
+.trade-grid th {font-weight:600}
+.trade-grid th:first-child {width:32%}
+.stepper {background:#efefe6;border-radius:7px;justify-content:space-between}
+.stepper[data-selected=true] {background:#d6ebdc}
+.stepper button,.trade-grid .stepper input {
+  min-width:0;flex:1;padding:0;height:44px;color:#163e33;background:transparent;border:0;
+  font:600 21px system-ui;cursor:pointer;touch-action:manipulation
+}
+.trade-grid .stepper input {width:30px;font:650 16px system-ui;appearance:textfield;cursor:text}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button {appearance:none;margin:0}
+.stepper button:disabled {opacity:.27;cursor:default}
+.stepper button:enabled:hover {background:#c5decd;border-radius:7px}
+.stepper :focus-visible {outline:2px solid #29644f;border-radius:6px}
+.trade-grid td {padding:5px}
+.offer-preview {margin-top:12px;min-height:66px;font:15px/1.45 system-ui}
+.trade-option .exchange {margin:4px 0}
+.trade-option .exchange>div {padding:3px 0;border:0}
+.trade-option .exchange strong {min-width:68px;font-size:14px}
+.trade-option button {flex:0 0 105px}
+.MuiDialog-paper:has(#negotiation-title) .MuiDialogActions-root {display:grid;grid-template-columns:1fr 1fr}
+.MuiDialog-paper:has(#negotiation-title) .MuiDialogActions-root button:last-child:nth-child(odd) {grid-column:1/-1}
+@media(max-width:420px) {
+  .trade-grid td {padding:4px 2px}
+  .trade-stock {font-size:13px}
+  .trade-stock b {padding:0 2px}
+  .trade-grid th:first-child {width:30%}
+  .MuiDialog-paper:has(#trade-title) .MuiDialogActions-root {padding-inline:10px}
+}
+@media(max-width:355px) {
+  .trade-stock .piece {display:none}
+  .trade-option {flex-wrap:wrap}
+  .trade-option button {flex:1 0 100%}
+}
