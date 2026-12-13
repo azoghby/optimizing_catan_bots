@@ -79,10 +79,14 @@ footer p { font-size: 15px; margin-bottom: 16px }
         <select id="offline" required><option value="">Choose one</option><option value="yes">Yes, disconnected throughout</option><option value="no">No, online at least once</option></select>
       </label>
       <label>How did it end?
-        <select id="outcome" required><option value="">Choose one</option><option value="unfinished">Didn’t start or finish</option><option value="yes">I won</option><option value="no">A bot won</option><option value="unknown">Finished, winner unknown</option></select>
+        <select id="outcome" required><option value="">Choose one</option><option value="unfinished">Didn’t start or finish</option><option value="yes">My seat won</option><option value="no">An opponent won</option><option value="unknown">Finished, winner unknown</option></select>
       </label>
       <label>Games played before today
         <select id="experience"><option value="">Skip</option><option value="0-5">0–5</option><option value="6-30">6–30</option><option value="31-100">31–100</option><option value="101+">101 or more</option></select>
+      </label>
+      <label>Did a bot play for Red?
+        <select id="assisted"><option value="unknown">Not sure or skip</option><option value="yes">Yes</option><option value="no">No</option></select>
+        <small>Choose Yes only if the bot made at least one move for Red. Switching control alone doesn’t count.</small>
       </label>
     </div>
   </section>
@@ -117,6 +121,16 @@ footer p { font-size: 15px; margin-bottom: 16px }
 "use strict";
 const byId = id => document.getElementById(id);
 const form = byId("feedback");
+// Only read the three public outcome fields. Keep the answers editable.
+const fragment = new URLSearchParams(location.hash.slice(1));
+function answer(key) {
+  const values = fragment.getAll(key);
+  return values.length === 1 && ["yes", "no"].includes(values[0]) ? values[0] : "";
+}
+const finished = answer("completed");
+byId("outcome").value = finished === "no" ? "unfinished" :
+  answer("human_win") || (finished === "yes" ? "unknown" : "");
+byId("assisted").value = answer("assisted") || "unknown";
 const topics = [
   ["credibility", "Credibility", "How believable were the bots’ decisions?"],
   ["negotiation", "Negotiation", "How reasonable were their trade responses?"],
@@ -147,7 +161,7 @@ const random = crypto.getRandomValues(new Uint8Array(5));
 byId("tester").value = "P" + Array.from(random, n => n.toString(16).padStart(2, "0")).join("").toUpperCase();
 byId("save").disabled = false;
 form.addEventListener("input", () => { byId("status").textContent = ""; });
-const header = "tester_id,game_id,version,experience,offline,completed,human_win,credibility,negotiation,adaptation,issue_move,issue_type,notes";
+const header = "tester_id,game_id,version,experience,offline,completed,human_win,credibility,negotiation,adaptation,issue_move,issue_type,notes,assisted";
 form.addEventListener("submit", event => {
   event.preventDefault();
   const tester = byId("tester").value;
@@ -161,7 +175,8 @@ form.addEventListener("submit", event => {
     tester, tester.length <= 46 ? tester + "-" + attempt : "attempt-" + attempt,
     byId("version").value, byId("experience").value, byId("offline").value,
     completed ? "yes" : "no", completed && outcome !== "unknown" ? outcome : "",
-    ...topics.map(([key]) => answers.get(key)), byId("move").value, byId("issue").value, notes
+    ...topics.map(([key]) => answers.get(key)), byId("move").value, byId("issue").value, notes,
+    byId("assisted").value
   ];
   const csv = header + "\r\n" + row.map(value => '"' + value.replaceAll('"', '""') + '"').join(",") + "\r\n";
   const url = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
