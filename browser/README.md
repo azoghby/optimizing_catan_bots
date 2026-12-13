@@ -13,3 +13,9 @@ Run `./setup.sh` with the full repository and then `python3 browser/build.py`. T
 The static site uses [Catanatron](https://github.com/bcollazo/catanatron/tree/ecf931181b9a65bb4116a2153fb78c16f1438e00) with the modifications in [patches](../patches) and [ui](../ui). The Catanatron license is included in the generated site. Python runs through [Pyodide 0.29.3](https://github.com/pyodide/pyodide/tree/0.29.3). NetworkX is included with its license and NumPy with its wheel metadata. The browser target does not load the Flask server, local SQLite files, personal notes, training data or previous saves.
 
 Before a release, verify TypeScript in the generated UI, play both opening placements, reload a bookmarked game offline and check the published page with a fresh browser profile. The browser table uses Normal bot pace by default. Manual advances one decision at a time. The desktop package retains its original Slow default.
+
+## Recovering from an incomplete update
+
+Open [the alternate launch page](https://azoghby.github.io/optimizing_catan_bots/play.html) while online in the same browser. It shares the original saves. Avoid clearing site data. **Try again** asks for a fresh copy while preserving the game route.
+
+On each Pages deployment, retain the previous hashed JS and CSS files under `assets/` alongside the new build. Old HTML can still request them. Keep these compatibility files outside the new offline manifest by adding them after the build. With a temporary deployment index already populated from dist, use `git ls-tree -r origin/gh-pages -- assets | git update-index --index-info` before writing the tree for a release with unchanged terrain assets.

@@ -2,7 +2,15 @@ const version = "practice-@BUILD@";
 const files = @FILES@;
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(version);
-  await cache.addAll(files);
+  // A stale HTML response can reference scripts absent from this build.
+  await cache.addAll(files.map(path => new Request(path, {cache: "reload"})));
+  for (const path of ["./", "./index.html", "./play.html"]) {
+    const html = await (await cache.match(path)).text();
+    if (!files.filter(f => /^\.\/assets\/index-.*\.(js|css)$/.test(f)).every(f => html.includes(f))) {
+      await caches.delete(version);
+      throw new Error("Incomplete practice update");
+    }
+  }
 })()));
 self.addEventListener("activate", event => event.waitUntil((async () => {
   await Promise.all((await caches.keys()).filter(k => k.startsWith("practice-") && k !== version)
@@ -14,6 +22,12 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET" || !url.href.startsWith(self.registration.scope)) return;
   event.respondWith((async () => {
     const cache = await caches.open(version);
+    if (event.request.mode === "navigate" && url.searchParams.has("retry")) {
+      try {
+        const fresh = await fetch(event.request, {cache:"reload"});
+        if (fresh.ok) return fresh;
+      } catch { /* Still allow offline play. */ }
+    }
     return await cache.match(event.request, {ignoreSearch: true}) || fetch(event.request);
   })());
 });

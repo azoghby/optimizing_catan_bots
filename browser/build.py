@@ -124,7 +124,13 @@ def main():
     index = UI / "index.html"
     index.write_text(index.read_text().replace('href="/', 'href="./').replace("Strong Catan AI Player", "Practice against three computer players in your browser.")
                      .replace("<title>Catanatron", "<title>Catan practice"))
+    change_start = index.read_text().replace('background-color: #030000', 'background-color: #faf8ef')
+    if '<div id="root"></div>' not in change_start:
+        raise ValueError("Missing startup container")
+    index.write_text(change_start.replace('<div id="root"></div>', (HERE / "startup.html").read_text()))
     run("npm", "run", "build", "--", "--base", "./", cwd=UI)
+    # Distinct navigation path for browsers still serving an old cached root.
+    shutil.copy(DIST / "index.html", DIST / "play.html")
     manifest = DIST / "manifest.json"
     info = json.loads(manifest.read_text())
     info.update(short_name="Practice", name="Catan practice", theme_color="#113730", background_color="#f6f6ef")

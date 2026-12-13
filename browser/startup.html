@@ -1,0 +1,19 @@
+<div id="root"><div id="startup" style="position:fixed;inset:0;display:grid;place-content:center;background:#faf8ef;color:#183d34;padding:24px;text-align:center;font:16px/1.5 system-ui">
+  <h1 style="font:32px Georgia,serif;margin:0">Catan practice</h1>
+  <p id="startup-status" role="status">Opening the game…</p>
+  <a id="retry-game" style="color:#145741;padding:12px" href="./play.html">Try again</a>
+</div></div>
+<script>
+  // Run before the module so a missing bundle cannot leave an empty screen.
+  const retryGame = document.getElementById('retry-game');
+  retryGame.href = './play.html?retry=' + Date.now() + location.hash;
+  function showStartupError() {
+    const status = document.getElementById('startup-status');
+    if (status) status.textContent = 'The game didn’t open. Check your connection or try opening this link in Chrome or Safari.';
+  }
+  window.addEventListener('error', showStartupError, true);
+  window.setTimeout(showStartupError, 12000);
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./offline.js', {updateViaCache:'none'}).catch(() => {});
+  }
+</script>
