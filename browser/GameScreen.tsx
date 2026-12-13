@@ -88,7 +88,6 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
       <Guide/>
       <button className="panel-toggle" aria-expanded={panel} aria-controls="table-info"
         onClick={()=>setPanel(!panel)}>{panel ? "Close" : "Table"}</button>
-      <Roll key={gameId} game={game}/>
     </nav>
     <div className="phone-scores" aria-label="Victory points"><TableScores state={game}/></div>
     <header className="turn-heading" aria-live="polite">
@@ -96,6 +95,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
       <span>{hint}</span>
     </header>
     <ZoomableBoard replayMode={replayMode} />
+    {replayMode && <div className="roll-corner"><Roll key={gameId} game={game}/></div>}
     <footer className="player-tray">
       <ActionsToolbar isBotThinking={false} replayMode={replayMode} />
     </footer>

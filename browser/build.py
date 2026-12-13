@@ -87,6 +87,9 @@ def main():
     toolbar.write_text('import Feedback from "./Feedback";\n' + toolbar.read_text())
     change("pages/ActionsToolbar.tsx", "{(botsTurn || gameState.winning_color) && (",
            "{gameState.winning_color && !replayMode ? <Feedback game={gameState} /> : botsTurn && (")
+    change("pages/PracticeControls.tsx", 'import MoveBookmarks', 'import { Roll } from "./Pieces";\nimport MoveBookmarks')
+    change("pages/PracticeControls.tsx", '<MoveBookmarks key={state.game.id} game={state.game.id} move={state.state_index} />',
+           '<div className="move-row"><MoveBookmarks key={state.game.id} game={state.game.id} move={state.state_index} /><Roll game={state}/></div>')
     change("pages/PracticeControls.tsx", "<label>Bot pace", "{!state.winning_color && <><label>Bot pace")
     change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
     change("pages/Board.tsx", "coordinate={gameState.robber_coordinate}",
