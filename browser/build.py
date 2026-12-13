@@ -69,7 +69,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx"):
+    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Pieces.tsx", "History.tsx", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
@@ -79,7 +79,6 @@ def main():
         change(page, 'import { API_URL }', 'import { localFetch as fetch } from "../bridge";\nimport { API_URL }')
     change("pages/MoveBookmarks.tsx", 'href={`/games/', 'href={`#/games/')
     change("pages/ActionsToolbar.tsx", '!replayMode && (', '!replayMode && !gameState.is_initial_build_phase && (')
-    change("pages/ActionsToolbar.tsx", 'onClick={handleToggle}', 'onClick={event => { event.preventDefault(); handleToggle(); }}')
     change("pages/PracticeControls.tsx", 'saved === "Normal" || saved === "Manual" ? saved : "Slow"', 'saved === "Slow" || saved === "Manual" ? saved : "Normal"')
     change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { assisted?: "yes" | "no" | "unknown";')
     change("utils/api.types.ts", "winning_color: Color | null;", "winning_color: Color | null; winner_points?: number;")
@@ -91,15 +90,34 @@ def main():
            "{gameState.winning_color && !replayMode ? <Feedback game={gameState} /> : botsTurn && (")
     change("pages/PracticeControls.tsx", "<label>Bot pace", "{!state.winning_color && <><label>Bot pace")
     change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
-    change("pages/GameScreen.tsx", 'import AnalysisBox from "../components/AnalysisBox";', 'import "./practice.css"; import Guide from "./Guide"; import Feedback from "./Feedback";')
-    change("pages/GameScreen.tsx", '<AnalysisBox stateIndex={"latest"}/>', '''<nav className="web-links"><a href="#/">Home</a><Guide />
-          {!state.gameState.winning_color && !replayMode && <Feedback game={state.gameState} />}</nav>''')
-    change("pages/GameScreen.tsx", "  // Load game state", """  const [failed, setFailed] = useState(false);
-  // Load game state""")
-    change("pages/GameScreen.tsx", "import { useEffect,", "import { useState, useEffect,")
-    change("pages/GameScreen.tsx", "    })();", "    })().catch(() => setFailed(true));")
-    change("pages/GameScreen.tsx", "  if (!state.gameState) {", """  if (failed) return <div className="web-error">This game isn’t available in this browser. <a href="#/">Go home</a></div>;
-  if (!state.gameState || state.gameState.game.id !== gameId) {""")
+    actions = "pages/ActionsToolbar.tsx"
+    change(actions, 'import TradeComposer, { Hand } from "./TradeComposer";',
+           'import TradeComposer from "./TradeComposer";\nimport { ResourceHand as Hand } from "./Pieces";')
+    change(actions, "Players &amp; history", "History")
+    change(actions, '        Use\n', '        Cards\n')
+    change(actions, '        Buy\n', '        Build\n')
+    change(actions, '        Trade\n', '        Bank\n')
+    change(actions, '? "ROLL"\n                : "END"', '? "Roll dice"\n                : "End turn"')
+    change(actions, '? "ROB"', '? "Move robber"')
+    change(actions, 'href="#"', 'type="button"')
+    change(actions, "useRef<HTMLAnchorElement>", "useRef<HTMLButtonElement>")
+    change("pages/TableScores.tsx", '<tr key={seat.color}>',
+           '<tr key={seat.color} aria-current={seat.color === (state.winning_color || state.current_color)}>')
+    change("pages/TableScores.tsx", ">Devs<", ">Dev cards<")
+    change("pages/TableScores.tsx", ">VP<", '>Points<')
+    change("pages/PracticeControls.tsx", 'aria-label="Practice controls">', 'aria-label="Practice controls"><h2>Practice</h2>')
+    change("pages/PracticeControls.tsx", '"Let v_17 play"', '"Let bot play"')
+    change("pages/PracticeControls.tsx", '"v_17 plays your seat"', '"Bot playing Red"')
+    change("pages/PracticeControls.tsx", '"Take back"', '"Take back seat"')
+    change("pages/Negotiation.tsx", 'import { useState }', 'import { Exchange } from "./Pieces";\nimport { useState }')
+    change("pages/Negotiation.tsx", '<p>You give {bundleText(original.slice(5))}<br/>You get {bundleText(original.slice(0,5))}</p>',
+           '<Exchange give={original.slice(5)} get={original.slice(0,5)} hand={hand}/>')
+    change("pages/TradeComposer.tsx", 'import { useState }', 'import { Exchange, Piece, resources } from "./Pieces";\nimport { useState }')
+    change("pages/TradeComposer.tsx", 'export const resources = ["WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"] as const;', "export { resources };")
+    change("pages/TradeComposer.tsx", '<th>{r.toLowerCase()}</th>', '<th><Piece name={r}/>{r.toLowerCase()}</th>')
+    change("pages/TradeComposer.tsx", '<p>You give {bundleText(give) || "—"}<br/>You get {bundleText(ask) || "—"}</p>',
+           '<Exchange give={give} get={ask}/>')
+    change("pages/TradeComposer.tsx", 'input type="number"', 'input type="number" inputMode="numeric"')
     shutil.copy(HERE / "practice.css", UI / "src/pages")
     index = UI / "index.html"
     index.write_text(index.read_text().replace('href="/', 'href="./').replace("Strong Catan AI Player", "Practice against three computer players in your browser.")

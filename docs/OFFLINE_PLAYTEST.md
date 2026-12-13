@@ -8,8 +8,8 @@ Taking part is voluntary. Stop whenever you like, skip any question, or keep you
 
 1. Open [the practice table](https://azoghby.github.io/optimizing_catan_bots/) online. No account or install is needed. If testing offline, wait until **Ready offline** appears, disconnect if convenient and reopen the same link in the same browser.
 2. Click **Play now**. You’re Red. When prompted, choose an outlined corner for a settlement, then a dashed edge for a road. **How to play** explains the rest.
-3. Choose **Slow** to watch moves or **Manual** to advance one bot action at a time. Return to **Home** to resume the latest game. Saves stay in this browser. Clearing site data can erase them.
-4. Open [Give feedback](https://azoghby.github.io/optimizing_catan_bots/feedback.html) to record your experience. You can do this even if the game fails to load. The form downloads a CSV only when requested.
+3. On a phone, tap **Table** for building costs and bot settings. Open **History** to review moves and development cards. Choose **Slow** to watch moves or **Manual** to advance one bot action at a time. Return to **Home** to resume the latest game. Saves stay in this browser. Clearing site data can erase them.
+4. Choose **Give feedback** at the table to include the outcome. If the game fails to load, use the [standalone form](https://azoghby.github.io/optimizing_catan_bots/feedback.html). The form downloads a CSV only when requested.
 
 ## If you chose the optional desktop ZIP
 
@@ -55,4 +55,4 @@ tester_id,game_id,version,experience,offline,completed,human_win,credibility,neg
 
 ## Optional check after the first game
 
-If you have time, try the following in a second game. Pick **Manual**, choose **Let v_17 play**, then **Next bot move** once. Reload the same local game and choose **Take back**. Check that the move happened once, your seat was preserved and your private cards are visible only in your own view. If the next player is an opponent, continue with **Next bot move** until it is your turn. Describe anything unexpected in the second attempt's notes. Please mention whether watching the bot play your seat changed your impression.
+If you have time, try the following in a second game. Pick **Manual**, choose **Let bot play** (**Let v_17 play** on desktop ZIP), then **Next bot move** once. Reload the same local game and choose **Take back seat** (**Take back** on desktop ZIP). Check that the move happened once, your seat was preserved and your private cards are visible only in your own view. If the next player is an opponent, continue with **Next bot move** until it is your turn. Describe anything unexpected in the second attempt's notes. Please mention whether watching the bot play your seat changed your impression.

@@ -1,0 +1,112 @@
+import { useState, useEffect, useCallback, useContext } from "react";
+import { useParams } from "react-router-dom";
+import { Costs, Roll } from "./Pieces";
+
+import PracticeControls from "./PracticeControls";
+import type { GameState } from "../utils/api.types";
+
+import ZoomableBoard from "./ZoomableBoard";
+import ActionsToolbar from "./ActionsToolbar";
+
+import "./GameScreen.scss";
+import History from "./History";
+import TableScores from "./TableScores";
+import { store } from "../store";
+import ACTIONS from "../actions";
+import {
+  type StateIndex,
+  getState,
+  setPerspective,
+} from "../utils/apiClient";
+import { isPlayersTurn } from "../utils/stateUtils";
+import "./practice.css";
+import Guide from "./Guide";
+import Feedback from "./Feedback";
+
+function GameScreen({ replayMode }: { replayMode: boolean }) {
+  const { gameId, stateIndex } = useParams();
+  const { state, dispatch } = useContext(store);
+  const update = useCallback((data: GameState) => dispatch({type: ACTIONS.SET_GAME_STATE, data}), [dispatch]);
+
+  const [panel, setPanel] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!gameId) {
+      return;
+    }
+
+    setPerspective(state.perspective);
+    (async () => {
+      const gameState = await getState(gameId, stateIndex as StateIndex);
+      dispatch({ type: ACTIONS.SET_GAME_STATE, data: gameState });
+    })().catch(() => setFailed(true));
+  }, [gameId, stateIndex, state.perspective, dispatch]);
+
+  if (failed) return <div className="web-error">This game isn’t available in this browser. <a href="#/">Go home</a></div>;
+  if (!state.gameState || state.gameState.game.id !== gameId) {
+    return <main className="web-error" role="status">Opening the table…</main>;
+  }
+
+  const game = state.gameState;
+  const mine = isPlayersTurn(game);
+  const delegated = game.seat_control?.controller === "v_17";
+  const color = game.winning_color || game.current_color;
+  const name = color[0]+color.slice(1).toLowerCase();
+  const rolling = game.current_playable_actions.some(a => a[1] === "ROLL");
+  const instruction: Record<string,string> = {
+    BUILD_INITIAL_SETTLEMENT: "Choose an outlined corner for your settlement",
+    BUILD_INITIAL_ROAD: "Choose a dashed edge for your road",
+    MOVE_ROBBER: "Move the robber to a different tile",
+    DISCARD: "Choose which cards to discard",
+    DECIDE_TRADE: "Review the trade offer",
+    DECIDE_ACCEPTEES: "Choose a trading partner",
+    PLAY_TURN: rolling ? "Roll the dice to collect resources" : "Trade, build or end your turn",
+  };
+  const title = game.winning_color ? name+" wins" : replayMode ? "Move "+game.state_index :
+    mine ? "Your turn" : name+"’s turn";
+  const placement = state.isBuildingSettlement ? "Choose a corner for your settlement" :
+    state.isBuildingCity ? "Choose a settlement to upgrade" :
+    state.isBuildingRoad || state.isRoadBuilding ? "Choose a dashed edge for your road" :
+    state.isMovingRobber ? "Choose a tile for the robber" : "";
+  const hint = game.winning_color ? "Game over" : replayMode ? "Saved position" :
+    delegated ? "A bot is playing for you" : mine ? placement || instruction[game.current_prompt] :
+    game.is_initial_build_phase ? "Placing starting pieces" : "Waiting for " + name;
+  return <main className="island-table" data-panel={panel} onKeyDown={e => {
+    if (e.key === "Escape" && !document.querySelector("dialog[open]")) setPanel(false);
+  }}>
+    <nav className="table-nav" aria-label="Table">
+      <a className="table-home" href="#/" aria-label="Home">
+        <svg width="29" height="32" viewBox="0 0 30 34" aria-hidden="true">
+          <path fill="#ebc777" d="M15 1 29 9v16l-14 8L1 25V9Z"/>
+          <path fill="#174438" d="m6 17 9-8 9 8v7h-7v-6h-4v6H6Z"/>
+        </svg><span>Catan practice</span>
+      </a>
+      <Roll game={game}/>
+      <Guide/>
+      <button className="panel-toggle" aria-expanded={panel} aria-controls="table-info"
+        onClick={()=>setPanel(!panel)}>{panel ? "Close" : "Table"}</button>
+    </nav>
+    <div className="phone-scores" aria-label="Victory points"><TableScores state={game}/></div>
+    <header className="turn-heading" aria-live="polite">
+      <strong><i className={"house "+color} />{title}</strong>
+      <span>{hint}</span>
+    </header>
+    <ZoomableBoard replayMode={replayMode} />
+    <footer className="player-tray">
+      <ActionsToolbar isBotThinking={false} replayMode={replayMode} />
+    </footer>
+    <History game={game} />
+    <aside className="game-panel" id="table-info" aria-label="Game panel">
+      <div className="score-head"><h2>Players</h2><span>First to {game.game.vps_to_win} points</span></div>
+      <TableScores state={game} />
+      <Costs/>
+      {!replayMode && <PracticeControls key={gameId} state={game} update={update} />}
+      <nav className="web-links"><a href="#/">Home</a>
+        {!game.winning_color && !replayMode && <Feedback game={game} />}
+      </nav>
+    </aside>
+  </main>;
+}
+
+export default GameScreen;

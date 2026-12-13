@@ -2,7 +2,7 @@
 
 ## [Play now in your browser →](https://azoghby.github.io/optimizing_catan_bots/)
 
-**No install or account needed.** Click **Play now** to sit down as Red against three v_17 bots. When it’s your turn, pick an outlined corner for a settlement, then a dashed edge for your road. Open **How to play** at the table for rules and building costs.
+**No install or account needed.** Click **Play now** to sit down as Red against three v_17 bots. When it’s your turn, pick an outlined corner for a settlement, then a dashed edge for your road. Open **How to play** for rules. On a phone, tap **Table** for building costs and bot settings. **History** shows past moves and your development cards.
 
 **Want to play offline?** Visit once online and wait for **Ready offline** on the home screen. Bookmark the link and reopen it in the same browser. **Resume game** returns to your latest table. Clearing site data removes the game. Share the play link above, since individual game URLs only work where the game was saved.
 
@@ -87,6 +87,6 @@ See the [offline volunteer guide](docs/OFFLINE_PLAYTEST.md), [private feedback w
 
 With the local server running, use `./practice-turn.sh --example road --seed 42` to choose between a settlement and an immediate road award. Use `./practice-turn.sh --example deal --seed 42` to decide whether to confirm a trade with White that would let you upgrade a city. The [negotiation study](docs/NEGOTIATION_OUTCOMES.md) describes the source game. Each command creates an independent local save and prints its URL.
 
-At a table with one human, choose **Manual** pace, then **Let v_17 play**. **Next bot move** advances one decision. **Take back** restores your seat without undoing actions. Normal and Slow pace advance automatically while the page remains open. The controller persists across reloads and local server restarts. This is explicit local delegation. Closing the page stops requests for more moves. There is no remote disconnect detection or connection to Colonist.
+At a table with one human, choose **Manual** pace, then **Let bot play** (**Let v_17 play** in the desktop package). **Next bot move** advances one decision. **Take back seat** (**Take back** in the desktop package) restores your seat without undoing actions. Normal and Slow pace advance automatically while the page remains open. The controller persists across reloads and local server restarts. This is explicit local delegation. Closing the page stops requests for more moves. There is no remote disconnect detection or connection to Colonist.
 
 To prepare a separate [volunteer pilot](playtest/README.md#build-the-volunteer-package), run `python3 playtest/package.py`. The pilot includes the frozen opponents and defaults to v_17. Read the [follow-up review](docs/FLIP_REVIEW.md) for the outcomes of changing plans across turns.

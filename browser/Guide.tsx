@@ -23,7 +23,7 @@ export default function Guide() {
       <p>Players with more than seven cards discard half, rounded down. The roller moves the robber, blocking production on a tile, and chooses an eligible neighbor to steal from.</p>
       <h3>Bonus points</h3>
       <p>Longest Road and Largest Army are worth two points each. Be first to connect five roads or play three Knights. To take an award, beat the current holder. Some development cards are hidden points.</p>
-      <p>Choose Manual under Bot pace to step through moves. Use Home to leave the table and Resume game in this browser to return.</p>
+      <p>Open Table on a phone to see building costs and practice controls. Choose Manual under Bot pace to step through moves. Use Home to leave the table and Resume game in this browser to return.</p>
       <small>Independent practice project powered by <a href="https://github.com/bcollazo/catanatron" target="_blank" rel="noreferrer">Catanatron</a> and Pyodide. <a href="https://github.com/azoghby/optimizing_catan_bots" target="_blank" rel="noreferrer">Source code</a> · <a href="./LICENSE.txt" target="_blank" rel="noreferrer">Engine license</a></small>
     </dialog>
   </>;

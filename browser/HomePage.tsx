@@ -114,12 +114,12 @@ export default function HomePage() {
               <button onClick={() => window.location.reload()}>Reload game</button>
             ) : (
               <>
-                <button disabled={!!intent} onClick={() => start("new")}>
-                  {intent === "new" ? "Starting game…" : lastGame ? "New game" : "Play now"}
-                </button>
                 {lastGame && <button className="resume-game" disabled={!!intent} onClick={() => start("resume")}>
                   {intent === "resume" ? "Opening…" : "Resume game"}
                 </button>}
+                <button className={lastGame ? "new-game" : undefined} disabled={!!intent} onClick={() => start("new")}>
+                  {intent === "new" ? "Starting game…" : lastGame ? "New game" : "Play now"}
+                </button>
               </>
             )}
           </div>
@@ -134,7 +134,7 @@ export default function HomePage() {
             <summary>How to start</summary>
             <p>When it’s your turn, choose an outlined corner for a settlement, then a dashed edge for a road. You’ll place two of each before rolling.</p>
             <p>Try to cover different resources and numbers. A 6 or 8 comes up more often than a 2 or 12.</p>
-            <p>Use <strong>Bot pace</strong> to speed up play or choose <strong>Manual</strong> to see one move at a time.</p>
+            <p>On a phone, tap <strong>Table</strong> for scores, costs and settings. Use <strong>Bot pace</strong> to speed up play or choose <strong>Manual</strong> to see one move at a time.</p>
           </details>
           <a href="./feedback.html" target="_blank" rel="noopener noreferrer">Give feedback</a>
         </div>

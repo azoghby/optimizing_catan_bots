@@ -42,8 +42,8 @@
   font: 650 17px/1.3 system-ui, sans-serif;
 }
 .practice-home button:hover { background: var(--ink) }
-.practice-home .resume-game { background: #e4ebdf; color: var(--ink) }
-.practice-home .resume-game:hover { background: #d6e1d1 }
+.practice-home .new-game { background: #e4ebdf; color: var(--ink) }
+.practice-home .new-game:hover { background: #d6e1d1 }
 .practice-home button:disabled { cursor: progress; opacity: .74 }
 .practice-home :focus-visible { outline: 3px solid #b14a1d; outline-offset: 4px }
 .practice-status { min-height: 1.5em; color: var(--muted); margin-top: 14px; font-size: 15px; overflow-wrap: anywhere }
