@@ -79,6 +79,9 @@ def main():
         change(page, 'import { API_URL }', 'import { localFetch as fetch } from "../bridge";\nimport { API_URL }')
     change("pages/MoveBookmarks.tsx", 'href={`/games/', 'href={`#/games/')
     change("pages/ActionsToolbar.tsx", '!replayMode && (', '!replayMode && !gameState.is_initial_build_phase && (')
+    change("utils/api.types.ts", "counteroffers?:", "acceptees?: boolean[]; counteroffers?:")
+    change("pages/ActionsToolbar.tsx", "proposer={gameState.colors[gameState.current_turn_index]}",
+           "proposer={gameState.colors[gameState.current_turn_index]} accepted={gameState.colors.filter((_,i) => gameState.acceptees?.[i])}")
     change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { assisted?: "yes" | "no" | "unknown";')
     change("utils/api.types.ts", "winning_color: Color | null;", "winning_color: Color | null; winner_points?: number;")
     change("pages/TableScores.tsx", "color, vp: (color === human",
@@ -87,6 +90,11 @@ def main():
     toolbar.write_text('import Feedback from "./Feedback";\n' + toolbar.read_text())
     change("pages/ActionsToolbar.tsx", "{(botsTurn || gameState.winning_color) && (",
            "{gameState.winning_color && !replayMode ? <Feedback game={gameState} /> : botsTurn && (")
+    # Give the roll and trade feedback time to settle at Normal speed.
+    change("pages/PracticeControls.tsx", "    const timer = window.setTimeout(() => run(), delays[pace]);",
+           """    const action = state.action_records[state.action_records.length-1]?.[0][1];
+    const minimum = action === "ACCEPT_TRADE" || action === "CONFIRM_TRADE" ? 1800 : action === "ROLL" ? 950 : 0;
+    const timer = window.setTimeout(() => run(), Math.max(minimum, delays[pace]));""")
     change("pages/PracticeControls.tsx", "<label>Bot pace", "{!state.winning_color && <><label>Bot pace")
     change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
     change("pages/Board.tsx", "coordinate={gameState.robber_coordinate}",
@@ -101,7 +109,22 @@ def main():
     change(actions, '        Buy\n', '        Build\n')
     change(actions, '        Trade\n', '        Bank\n')
     change(actions, '? "ROLL"\n                : "END"', '? "Roll dice"\n                : "End turn"')
-    change(actions, '? "ROB"', '? "Move robber"')
+    change(actions, """  const setIsMovingRobber = useCallback(() => {
+    dispatch({ type: ACTIONS.SET_IS_MOVING_ROBBER });
+  }, [dispatch]);""", "  if (isMoveRobber) return null;")
+    change(actions, ": isMoveRobber\n              ? setIsMovingRobber\n              :", ":")
+    change(actions, ': isMoveRobber\n            ? "ROB"\n            :', ':')
+    zoom = "pages/ZoomableBoard.tsx"
+    change(zoom, "state.isMovingRobber && isPlayersTurn(gameState)",
+           'isPlayersTurn(gameState) && gameState.current_prompt === "MOVE_ROBBER"')
+    change(zoom, "state.isMovingRobber", "canMove")
+    change(zoom, "    setVictims(matches);",
+           "    if (matches.length === 1) void steal(matches[0]);\n    else setVictims(matches);")
+    change(zoom, "      setFailed(true);", "      setVictims([action]);\n      setFailed(true);")
+    change("pages/Board.tsx", "<Robber", "<Robber active={isMovingRobber}")
+    change("pages/Tile.tsx", "      {contents}", """      {contents}
+      {flashing && <button type="button" className="robber-target"
+        aria-label={"Move robber to " + (tile.type === "RESOURCE_TILE" ? tile.resource.toLowerCase()+" "+tile.number : "desert") + " at " + coordinate}/> }""")
     change(actions, 'href="#"', 'type="button"')
     change(actions, "useRef<HTMLAnchorElement>", "useRef<HTMLButtonElement>")
     change("pages/TableScores.tsx", '<tr key={seat.color}>',

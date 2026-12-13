@@ -30,7 +30,7 @@ export function production(before:GameState, game:GameState) {
     for (let j=0; j<count; j++) from.push(String(coordinate));
     if (from.length) sources.set(tile.resource,from);
   }
-  return {i,tiles,gains,sources};
+  return {i,tiles,gains,sources,seven:a+b === 7};
 }
 
 // Measure once after the board and hand have both committed. The temporary
@@ -85,7 +85,8 @@ export function RollFeedback({game,children}: {game:GameState; children:ReactNod
   const [pulse,setPulse] = useState<ReturnType<typeof production>>(null);
   useEffect(()=>{
     const result = production(previous.current,game);
-    if (result || game.game.id !== previous.current.game.id ||
+    if (result || game.action_records[game.action_records.length-1]?.[0][1] === "MOVE_ROBBER" ||
+        game.game.id !== previous.current.game.id ||
         game.action_records.length < previous.current.action_records.length) setPulse(result);
     previous.current = game;
   },[game]);
@@ -96,6 +97,10 @@ export function RollFeedback({game,children}: {game:GameState; children:ReactNod
     return ()=>{stop?.(); window.clearTimeout(timer)};
   },[pulse]);
   return <Production.Provider value={pulse}>{children}</Production.Provider>;
+}
+
+export function useSevenRoll() {
+  return useContext(Production)?.seven ?? false;
 }
 
 export function TilePing({coordinate}:{coordinate:TileCoordinate}) {

@@ -16,7 +16,11 @@ function describe(game: GameState, record: GameActionRecord) {
   if (type === "ACCEPT_TRADE") return "accepted the offer";
   if (type === "REJECT_TRADE") return "declined the offer";
   if (type === "CANCEL_TRADE") return "cancelled the offer";
-  if (type === "CONFIRM_TRADE") return "confirmed the trade";
+  if (type === "CONFIRM_TRADE" && terms) {
+    const partner = String(terms[10]);
+    return "traded "+bundleText(terms.slice(0,5))+" for "+bundleText(terms.slice(5,10))+
+      " with "+(partner === "RED" ? "you" : partner[0]+partner.slice(1).toLowerCase());
+  }
   const text = humanizeActionRecord(game, record);
   return text.replace(/^(BOT|YOU) /,"").replace(color+" ","").replace(/^· /,"").toLowerCase();
 }

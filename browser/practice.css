@@ -298,15 +298,17 @@
 .die-cube svg:nth-child(6) {--side:rotateY(90deg)}
 .die-cube:last-child,.roll-log svg:last-child {--die-face:#ffcf70;--die-edge:#be792a}
 @media(prefers-reduced-motion:no-preference) {
-  .tumble .die-cube {animation:throw-die 580ms ease-out both}
-  .tumble .die-cube:last-child {animation-delay:65ms;--spin:360deg;--tilt:12deg}
-  .tumble~b {animation:reveal-total 760ms ease-out}
+  .tumble .die-cube {--spin:-360deg;--lean:-16deg;--depth:calc(var(--edge) / -2);animation:throw-die 740ms ease-out both}
+  .tumble .die-cube:last-child {animation-delay:65ms;--spin:360deg;--lean:16deg}
+  .tumble~b {animation:reveal-total 860ms ease-out}
 }
+/* Matching transform lists preserve the full rotations when interpolated. */
 @keyframes throw-die {
-  from {transform:translateZ(calc(var(--edge) / -2)) rotateZ(var(--tilt,-12deg)) rotateX(var(--spin,-360deg))}
-  50% {transform:translate3d(0,-3px,calc(var(--edge) / -2)) rotateX(calc(var(--spin,-360deg) * .32))}
-  84% {transform:translate3d(0,2px,calc(var(--edge) / -2)) rotateX(9deg)}
-  to {transform:translateZ(calc(var(--edge) / -2))}
+  from {transform:translate3d(0,0,var(--depth)) rotateZ(0deg) rotateX(var(--spin)) rotateY(85deg)}
+  36% {transform:translate3d(0,-9px,var(--depth)) rotateZ(var(--lean)) rotateX(calc(var(--spin) * .52)) rotateY(45deg)}
+  75% {transform:translate3d(0,1px,var(--depth)) rotateZ(4deg) rotateX(-16deg) rotateY(-6deg)}
+  88% {transform:translate3d(0,-2px,var(--depth)) rotateZ(-2deg) rotateX(7deg) rotateY(2deg)}
+  to {transform:translate3d(0,0,var(--depth)) rotateZ(0deg) rotateX(0deg) rotateY(0deg)}
 }
 @keyframes reveal-total {
   0%,60% {opacity:0}
@@ -372,4 +374,53 @@
   0%,44% {opacity:0;transform:translateY(5px)}
   52%,86% {opacity:1;transform:none}
   100% {opacity:0}
+}
+
+/* The rings mark only destinations returned by the game engine. */
+.board .robber-target {
+  position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:transparent;
+}
+.board:has(.robber-target) .tile:is(.wood,.brick,.wheat,.sheep,.ore,.desert) {
+  clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+}
+.board:has(.robber-target) :is(.edge,.node) {pointer-events:none}
+.board .tile:has(.robber-target) :is(.number-token,.tile-face>span:only-child) {
+  animation:none;outline:2px dashed #352923;outline-offset:1px;box-shadow:0 0 0 4px #fffbe3,0 2px 4px 4px #102f3155;
+}
+.board .tile:has(.robber-target) .tile-face {gap:5px}
+.board .tile:has(.robber-target) .tile-face>span:only-child {border-radius:50%;aspect-ratio:1;display:grid;place-items:center;padding:1px}
+.board .tile:has(.robber-target:is(:hover,:focus-visible)) :is(.number-token,.tile-face>span:only-child) {
+  background:#ffdd79;box-shadow:0 0 0 3px #fff,0 0 0 6px #15463e;
+}
+.board img.robber[data-lift=true] {
+  z-index:4;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffd04f) drop-shadow(0 2px 1px #36250e);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .board img.robber[data-lift=true] {animation:robber-lift 1.1s ease-in-out infinite}
+  @keyframes robber-lift {
+    0%,100% {transform:translate(-50%,-50%)}
+    50% {transform:translate(-50%,-77%) scale(1.12)}
+  }
+}
+
+#root .turn-heading[data-trade=true] {background:#d4f1d8;color:#154c36}
+#root .turn-heading[data-trade=true] span {color:#244433}
+.accepted-note,.trade-seat {display:flex;align-items:center;gap:7px}
+.accepted-note:before,.trade-seat small:before {
+  content:"";display:inline-block;width:10px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;
+  transform:translateY(-2px) rotate(-45deg);flex-shrink:0;
+}
+.trade-seat small,.accepted-note:not(strong) {padding:4px 8px;border-radius:6px;background:#d8efda;color:#155538;font:700 13px system-ui}
+.trade-seat small:before {margin-right:6px}
+.trade-option[data-accepted=false] small {background:#fae7c3;color:#743e13}
+.trade-option[data-accepted=false] small:before {display:none}
+.trade-seat .house {width:14px;height:14px;flex-shrink:0}
+.trade-seat .house.BLUE {background:#296db9}
+.trade-seat .house.ORANGE {background:#ee9318}
+.trade-seat .house.WHITE {background:#596b62;position:relative}
+.trade-seat .house.WHITE:after {content:"";position:absolute;inset:2px;background:white;clip-path:inherit}
+.confirm-note {margin:0 0 5px;font-size:14px}
+@media(max-width:460px) {
+  .trade-option {flex-wrap:wrap;gap:5px}
+  .trade-option button {flex:1 0 100%}
 }

@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import TradeComposer from "./TradeComposer";
-import Negotiation from "./Negotiation";
+import { makeGameState } from "../test/fixtures";
+import Negotiation, { tradeUpdate } from "./Negotiation";
 
 afterEach(cleanup);
 const click = (name:string) => fireEvent.click(screen.getByRole("button",{name}));
@@ -32,4 +33,29 @@ test("counteroffer stays in one dialog and sends proposer-oriented terms", () =>
   click("Increase Give brick");
   click("Send counteroffer");
   expect(submit).toHaveBeenCalledWith(["RED","COUNTER_TRADE",[1,0,0,0,0,0,2,0,0,0]]);
+});
+
+test("accepted offers come before counteroffers and require explicit confirmation", () => {
+  const submit = vi.fn().mockResolvedValue(undefined);
+  const offer = [1,0,0,0,0,0,1,0,0,0];
+  const counter = [2,0,0,0,0,0,1,0,0,0];
+  render(<Negotiation color="RED" proposer="RED" hand={[2,0,0,0,0]} counters={{BLUE:counter}}
+    replies={[["RED","CONFIRM_TRADE",[...counter,"BLUE"]],["RED","CONFIRM_TRADE",[...offer,"WHITE"]],
+      ["RED","CANCEL_TRADE",null]]} submit={submit}/>);
+  expect(screen.getByRole("dialog",{name:"White accepted your offer"})).toBeTruthy();
+  expect(screen.getAllByRole("button",{name:/Trade with/})[0].textContent).toBe("Trade with White");
+  expect(submit).not.toHaveBeenCalled();
+  click("Trade with White");
+  expect(submit).toHaveBeenCalledWith(["RED","CONFIRM_TRADE",[...offer,"WHITE"]]);
+});
+
+test("show all acceptances until resolved, and report confirmed terms from your side", () => {
+  const game = makeGameState({colors:["BLUE","RED","WHITE","ORANGE"],current_turn_index:0,
+    current_prompt:"DECIDE_ACCEPTEES",acceptees:[false,false,true,true],action_records:[]});
+  expect(tradeUpdate(game)?.headline).toBe("White and Orange accepted Blue’s offer");
+  game.current_prompt = "PLAY_TURN";
+  game.action_records.push([["BLUE","CANCEL_TRADE",null],null]);
+  expect(tradeUpdate(game)).toBeUndefined();
+  game.action_records.push([["BLUE","CONFIRM_TRADE",[1,0,0,0,0,0,2,0,0,0,"RED"]],null]);
+  expect(tradeUpdate(game)).toEqual({headline:"You traded with Blue",detail:"2 brick for 1 wood"});
 });

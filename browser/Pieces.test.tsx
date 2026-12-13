@@ -76,3 +76,14 @@ test("only unblocked matching tiles pulse and gains use Red’s actual inventory
   expect([...pulse.gains]).toEqual([["WOOD",2],["SHEEP",0]]);
   expect(production(game,game)).toBeNull();
 });
+
+test("a new seven triggers the robber without a resource payout", () => {
+  const before = makeGameState({action_records:[]});
+  const game = {...before,action_records:before.action_records.slice()};
+  game.action_records.push([["BLUE","ROLL",null],[4,3]]);
+  const pulse = production(before,game)!;
+  expect(pulse.seven).toBe(true);
+  expect(pulse.tiles.size).toBe(0);
+  expect(pulse.sources.size).toBe(0);
+  expect(production(game,game)).toBeNull();
+});

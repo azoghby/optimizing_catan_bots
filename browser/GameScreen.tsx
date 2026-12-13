@@ -23,6 +23,7 @@ import { isPlayersTurn } from "../utils/stateUtils";
 import "./practice.css";
 import Guide from "./Guide";
 import Feedback from "./Feedback";
+import { tradeUpdate } from "./Negotiation";
 
 function GameScreen({ replayMode }: { replayMode: boolean }) {
   const { gameId, stateIndex } = useParams();
@@ -58,7 +59,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
   const instruction: Record<string,string> = {
     BUILD_INITIAL_SETTLEMENT: "Choose an outlined corner for your settlement",
     BUILD_INITIAL_ROAD: "Choose a dashed edge for your road",
-    MOVE_ROBBER: "Move the robber to a different tile",
+    MOVE_ROBBER: "Tap a circled tile to move the robber",
     DISCARD: "Choose which cards to discard",
     DECIDE_TRADE: "Review the trade offer",
     DECIDE_ACCEPTEES: "Choose a trading partner",
@@ -69,12 +70,13 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
   const placement = state.isBuildingSettlement ? "Choose a corner for your settlement" :
     state.isBuildingCity ? "Choose a settlement to upgrade" :
     state.isBuildingRoad || state.isRoadBuilding ? "Choose a dashed edge for your road" :
-    state.isMovingRobber ? "Choose a tile for the robber" : "";
+    "";
   const hint = game.winning_color ? "Game over" : replayMode ? "Saved position" :
     delegated ? "A bot is playing for you" : mine ? placement || instruction[game.current_prompt] :
     game.current_prompt === "DECIDE_TRADE" ? name+" is reviewing the offer" :
     game.current_prompt === "DECIDE_ACCEPTEES" ? name+" is choosing a trading partner" :
     game.is_initial_build_phase ? "Placing starting pieces" : "Waiting for " + name;
+  const trade = !replayMode && !game.winning_color && !placement && tradeUpdate(game);
   return <RollFeedback game={game} key={gameId}><main className="island-table" data-panel={panel} onKeyDown={e => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]")) setPanel(false);
   }}>
@@ -90,9 +92,14 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
         onClick={()=>setPanel(!panel)}>{panel ? "Close" : "Table"}</button>
     </nav>
     <div className="phone-scores" aria-label="Victory points"><TableScores state={game}/></div>
-    <header className="turn-heading" aria-live="polite">
-      <strong><i className={"house "+color} />{title}</strong>
-      <span>{hint}</span>
+    <header className="turn-heading" aria-live="polite" aria-atomic="true" data-trade={!!trade}>
+      {trade ? <>
+        <strong key={trade.headline} className="accepted-note">{trade.headline}</strong>
+        <span>{trade.detail ?? (mine ? hint : name+(game.current_prompt === "DECIDE_TRADE" ? " is reviewing the offer" : " is choosing a partner"))}</span>
+      </> : <>
+        <strong><i className={"house "+color} />{title}</strong>
+        <span>{hint}</span>
+      </>}
     </header>
     <ZoomableBoard replayMode={replayMode} />
     <div className="roll-corner"><Roll key={gameId} game={game}/></div>

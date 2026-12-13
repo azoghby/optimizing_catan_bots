@@ -20,7 +20,7 @@ export default function Guide() {
       </dl>
       <p>New settlements must connect to your roads and be at least two edges from any building. Ports offer better bank trades.</p>
       <h3>When a seven is rolled</h3>
-      <p>Players with more than seven cards discard half, rounded down. The roller moves the robber, blocking production on a tile, and chooses an eligible neighbor to steal from.</p>
+      <p>Players with more than seven cards discard half, rounded down. Tap a circled tile to move the robber and block production. If you can steal from multiple neighbors, choose one.</p>
       <h3>Bonus points</h3>
       <p>Longest Road and Largest Army are worth two points each. Be first to connect five roads or play three Knights. To take an award, beat the current holder. Some development cards are hidden points.</p>
       <p>Open Table on a phone to see building costs and practice controls. Choose Manual under Bot pace to step through moves. Use Home to leave the table and Resume game in this browser to return.</p>
