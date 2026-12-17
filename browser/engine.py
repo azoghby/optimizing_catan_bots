@@ -14,9 +14,10 @@ from catanatron.serialization import (
     state_to_json, web_view,
 )
 from bots.player import BotPlayer
-from bots.v20 import Advanced, Expert, Fast
+from bots.v20 import Advanced, Expert
+from bots.v20_5 import Fast25
 
-MODES = {"V_17": BotPlayer, "FAST": Fast, "ADVANCED": Advanced, "EXPERT": Expert}
+MODES = {"V_17": BotPlayer, "FAST": Fast25, "ADVANCED": Advanced, "EXPERT": Expert}
 
 
 SAVES = Path("/saves")
