@@ -10,9 +10,9 @@ from .player import BotPlayer as Champion
 MODEL = Path(__file__).resolve().parents[1] / ".local/v18/model.json"
 
 
-@lru_cache(maxsize=1)
-def load_model():
-    model = json.loads(MODEL.read_text())
+@lru_cache(maxsize=2)
+def load_model(path=MODEL):
+    model = json.loads(path.read_text())
     if model["features"] != list(FEATURES) or not model["weights"]:
         raise ValueError("Incompatible v18 model")
     return model
@@ -32,6 +32,7 @@ def choose_index(features, model):
 
 class BotPlayer(Champion):
     LABEL = "v18 experimental"
+    model_path = MODEL
 
     def decide(self, game, playable_actions):
         baseline = super().decide(game, playable_actions)
@@ -40,5 +41,5 @@ class BotPlayer(Champion):
         choices = options(game, baseline)
         if not choices:
             return baseline
-        index = choose_index([f for _, f in choices], load_model())
+        index = choose_index([f for _, f in choices], load_model(self.model_path))
         return choices[index][0]

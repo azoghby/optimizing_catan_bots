@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from catanatron import Color, Game
 from catanatron.models.player import Player
 
-from bots.v18 import MODEL
+from bots.v18 import MODEL, BotPlayer, load_model
 from bots.v18_offers import TRADE_MODEL
 from versions import RELEASES, export_policy
 from .v18_gate import V17, TABLES, check_block, latency, play, summarize
@@ -36,13 +36,20 @@ def schedule(index):
     return table, seat, opponents[offset:] + opponents[:offset]
 
 
-def freeze_model(path, digest):
-    from bots import v18
-    if sha256(path.read_bytes()).hexdigest() != digest:
-        raise RuntimeError("Model changed before worker start")
-    v18.MODEL = path
-    v18.load_model.cache_clear()
-    v18.load_model()
+class ReferencePlayer(BotPlayer):
+    LABEL = "v18 earlier checkpoint"
+
+
+def freeze_model(path, digest, reference=None, reference_digest=None):
+    load_model.cache_clear()
+    for cls, source, expected in ((BotPlayer, path, digest),
+                                  (ReferencePlayer, reference, reference_digest)):
+        if source is None:
+            continue
+        if sha256(source.read_bytes()).hexdigest() != expected:
+            raise RuntimeError("Model changed before worker start")
+        cls.model_path = source
+        load_model(source)
 
 
 def run_board(task):
@@ -55,6 +62,9 @@ def run_board(task):
                for s in styles if s in RELEASES}
     policies = {"v17": V17}
     for name in names:
+        if name == "reference":
+            policies[name] = ReferencePlayer
+            continue
         module, attr = POLICIES[name]
         policies[name] = getattr(import_module(module), attr)
     winners, times, traces = {}, {}, {}
@@ -91,10 +101,16 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--variants", nargs="*", choices=list(POLICIES)[1:], default=list(POLICIES)[1:])
     ap.add_argument("--model", type=Path, default=MODEL)
+    ap.add_argument("--reference", type=Path, help="Also seat a second frozen midgame checkpoint")
     args = ap.parse_args()
     if args.boards < 1 or args.boards % 16 or args.workers < 1 or args.start < 0:
         ap.error("Use positive workers, nonnegative start and a positive multiple of 16 boards")
     names = ["v18", *dict.fromkeys(args.variants)]
+    reference = args.reference.resolve() if args.reference else None
+    reference_digest = None
+    if reference:
+        names.append("reference")
+        reference_digest = sha256(reference.read_bytes()).hexdigest()
     check_block(MODEL.parent, args.start, args.boards)
     digest = sha256(args.model.read_bytes()).hexdigest()
     trade_digest = sha256(TRADE_MODEL.read_bytes()).hexdigest() if "offers" in names else None
@@ -106,7 +122,7 @@ def main():
         sys.path.insert(0, home)
         try:
             with ProcessPoolExecutor(args.workers, initializer=freeze_model,
-                                     initargs=(args.model.resolve(), digest)) as pool:
+                                     initargs=(args.model.resolve(), digest, reference, reference_digest)) as pool:
                 for row, hist in pool.map(run_board, ((i, args.start+i, names) for i in range(args.boards))):
                     rows.append(row)
                     for name, counts in hist.items():
@@ -115,6 +131,8 @@ def main():
             sys.path.remove(home)
     if sha256(args.model.read_bytes()).hexdigest() != digest:
         raise RuntimeError("Model changed during evaluation")
+    if reference and sha256(reference.read_bytes()).hexdigest() != reference_digest:
+        raise RuntimeError("Reference changed during evaluation")
     if trade_digest and sha256(TRADE_MODEL.read_bytes()).hexdigest() != trade_digest:
         raise RuntimeError("Trade model changed during evaluation")
     results = {}
@@ -129,7 +147,8 @@ def main():
             by_seat=[comparison([r for r in rows if r["seat"] == s], base, name)
                      for s in range(4)])
         print(name, base, results[name]["changed_boards"], results[name]["summary"])
-    report = dict(screening_only=True, trade_sha256=trade_digest, model_sha256=digest, results=results, boards=rows,
+    report = dict(screening_only=True, trade_sha256=trade_digest, model_sha256=digest,
+                  reference_sha256=reference_digest, results=results, boards=rows,
                   latency={n: latency(h) for n, h in timing.items()})
     with (MODEL.parent / f"league-{args.start}.json").open("x") as out:
         json.dump(report, out, indent=2)

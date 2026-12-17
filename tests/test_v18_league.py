@@ -1,3 +1,4 @@
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,12 +7,27 @@ from unittest.mock import patch
 
 import numpy as np
 from catanatron.models.enums import ActionType as T
+from bots.v18 import BotPlayer, FEATURES, load_model
 from bots.v18_offers import funding_terms, offer_before_purchase
-from evaluations.v18_league import check_block, comparison, schedule
+from evaluations.v18_league import ReferencePlayer, check_block, comparison, freeze_model, schedule
 from .test_trades import opening, set_hand, set_public_points
 
 
 class LeagueTests(unittest.TestCase):
+    def test_two_frozen_checkpoints_are_isolated(self):
+        with TemporaryDirectory() as folder, patch.object(BotPlayer, "model_path"), \
+                patch.object(ReferencePlayer, "model_path"):
+            a, b = (Path(folder) / name for name in ("a", "b"))
+            for i, path in enumerate([a, b]):
+                path.write_text(json.dumps(dict(features=FEATURES, margin=i, weights=[[0]*len(FEATURES)])))
+            digest = sha256(a.read_bytes()).hexdigest()
+            with self.assertRaises(RuntimeError):
+                freeze_model(a, digest, b, digest)
+            freeze_model(a, digest, b, sha256(b.read_bytes()).hexdigest())
+            self.assertEqual(load_model(BotPlayer.model_path)["margin"], 0)
+            self.assertEqual(load_model(ReferencePlayer.model_path)["margin"], 1)
+        load_model.cache_clear()
+
     def test_crosses_seats_tables_and_rotates_opponents(self):
         self.assertEqual(len({schedule(i)[:2] for i in range(16)}), 16)
         self.assertEqual(len({schedule(i)[2] for i in (3, 19, 35)}), 3)

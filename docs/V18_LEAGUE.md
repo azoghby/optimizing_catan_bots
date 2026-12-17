@@ -35,7 +35,18 @@ The opening gain is sensitive to a single position with four extra wins. Saving 
 
 ## Frozen checkpoint
 
-The first 512 newly labeled decisions combined with legacy examples yielded 713 unique training decisions on 607 seeds and 11,832 full-game branches. On seeds 18511000 through 18511095 this model changed play on 73 boards and won 27 to v17’s 21. Nine games became wins, three became losses. The wide 95% interval for the difference spans −21.5 to +34.0 percentage points. This is an exploratory screen. A separate 384-board comparison starting at 18512000 uses the same frozen model.
+The first 512 newly labeled decisions combined with legacy examples yielded 713 unique training decisions on 607 seeds and 11,832 full-game branches. On seeds 18511000 through 18511095 this model changed play on 73 boards and won 27 to v17’s 21. Nine games became wins, three became losses. The wide 95% interval for the difference spans −21.5 to +34.0 percentage points. This is an exploratory screen. The separate 384-board comparison starting at 18512000 used the identical model digest. It won 116 games to v17’s 104, gaining 37 and losing 25. The observed gain was 3.125 percentage points with a conservative 95% interval from −10.7 to +17.0 points. The v18 and v17 95th percentile decision times were at most 11.5 and 11.3 ms under concurrent load.
+
+| Opponents | v17 wins | v18 wins | Paired boards |
+| --- | ---: | ---: | ---: |
+| Three v17 players | 18 | 24 | 96 |
+| Varied trade styles | 25 | 27 | 96 |
+| Weighted random mix | 33 | 33 | 96 |
+| Older versions | 28 | 32 | 96 |
+
+The first seat dropped from 31 to 29 wins. The fourth seat accounted for seven of the twelve net wins. These slices are exploratory. No policy was promoted.
+
+To compare two checkpoints on the same boards, supply `--model` and `--reference` together. The report compares the primary model to v17, then the reference to the primary model and to v17. The control run starting at 18513000 used identical files and yielded identical choices and outcomes for both checkpoints across all 16 boards.
 
 ## Repeat
 
