@@ -51,8 +51,17 @@ def runtime():
         archive.write(ROOT / ".upstream/LICENSE", "Catanatron-LICENSE")
         archive.write(HERE / "engine.py", "engine.py")
         for module in ("__init__ army_draw bot card_memory card_timing development discard intelligence land_strategy "
-                       "opening_plan player production_forecast race_search trade_policy turn_search threat_routes").split():
+                       "opening_plan player production_forecast race_search trade_policy turn_search threat_routes "
+                       "midgame_policy v18 v18_phases v18_offers v18_plan v19 v20 v20_trade").split():
             archive.write(ROOT / "bots" / (module + ".py"), "bots/" + module + ".py")
+
+
+        for item in ("bots/models/fast.json", "bots/models/responses.json",
+                     "experiments/midgame_world.py", "evaluations/eval_trade_styles.py",
+                     "evaluations/v18_corpus.py", "evaluations/v18_trades.py"):
+            archive.write(ROOT / item, item)
+        for package in ("experiments", "evaluations"):
+            archive.writestr(package + "/__init__.py", "")
 
 
 def change(file, old, new):
@@ -82,7 +91,7 @@ def main():
     change("utils/api.types.ts", "counteroffers?:", "roll_payouts?: Record<number, Partial<Record<Color, number[]>>>; acceptees?: boolean[]; counteroffers?:")
     change("pages/ActionsToolbar.tsx", "proposer={gameState.colors[gameState.current_turn_index]}",
            "proposer={gameState.colors[gameState.current_turn_index]} accepted={gameState.colors.filter((_,i) => gameState.acceptees?.[i])}")
-    change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { assisted?: "yes" | "no" | "unknown";')
+    change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { mode?: string; assisted?: "yes" | "no" | "unknown";')
     change("utils/api.types.ts", "winning_color: Color | null;", "winning_color: Color | null; winner_points?: number;")
     change("pages/TableScores.tsx", "color, vp: (color === human",
            "color, vp: (color === state.winning_color ? state.winner_points : undefined) ?? (color === human")
@@ -102,6 +111,8 @@ def main():
         'import { seatName } from "./Negotiation";')
     controls.write_text(text[:text.index("  const [color, type, terms]")] +
         '  return seatName(record[0][0]) + " " + describe(state,record);\n' + text[text.index("}\n\nexport default function PracticeControls"):])
+    change("pages/PracticeControls.tsx", ": lastMove(state)}",
+           ': pending && active ? "Bot is thinking…" : lastMove(state)}')
     change("pages/PracticeControls.tsx", "<label>Bot pace", "{!state.winning_color && <><label>Bot pace")
     change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
     change("pages/Board.tsx", "coordinate={gameState.robber_coordinate}",
@@ -149,7 +160,7 @@ def main():
            '<tr key={seat.color} aria-current={seat.color === (state.winning_color || state.current_color)}>')
     change("pages/TableScores.tsx", ">Devs<", ">Dev cards<")
     change("pages/TableScores.tsx", ">VP<", '>Points<')
-    change("pages/PracticeControls.tsx", 'aria-label="Practice controls">', 'aria-label="Practice controls"><h2>Practice</h2>')
+    change("pages/PracticeControls.tsx", 'aria-label="Practice controls">', 'aria-label="Practice controls"><h2>Practice · {state.seat_control?.mode && state.seat_control.mode !== "V_17" ? state.seat_control.mode[0] + state.seat_control.mode.slice(1).toLowerCase() : "Classic"}</h2>')
     change("pages/PracticeControls.tsx", '"Let v_17 play"', '"Let bot play"')
     change("pages/PracticeControls.tsx", '"v_17 plays your seat"', '"Bot playing Red"')
     change("pages/PracticeControls.tsx", '"Take back"', '"Take back seat"')

@@ -29,7 +29,7 @@ class BrowserEngineTests(unittest.TestCase):
     def test_registry_validation_and_isolation(self):
         code, entries = engine.request("GET", "/api/players")
         self.assertEqual(code, 200)
-        self.assertEqual([p["key"] for p in entries], ["HUMAN", "V_17"])
+        self.assertEqual([p["key"] for p in entries], ["HUMAN", "V_17", "FAST", "ADVANCED", "EXPERT"])
         for invalid in ({"players": ["V_17"] * 4}, {"players": engine.SEATS, "discard_limit": True},
                         {"players": engine.SEATS, "map_template": "UNKNOWN"}):
             self.assertEqual(engine.request("POST", "/api/games", invalid)[0], 400)

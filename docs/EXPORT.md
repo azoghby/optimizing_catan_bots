@@ -10,6 +10,7 @@ The download stays on your device. Review the file before sharing it privately w
 
 - `rules`, `seats`, `tiles` and `nodes` describe the table and how to locate pieces.
 - `moves` contains ordered triples of seat, action and public argument. A roll includes both dice. A robber move includes its destination and victim. Trade terms use wood, brick, sheep, wheat and ore counts in engine order.
+- `bot_mode` records the selected opponent strategy. Older logs can omit it.
 - `winner` is a seat color. `red_assisted` is `yes`, `no` or `unknown`. Use only `no` games when attributing Red's actions to a human. An assisted game has no per-move controller record.
 
 The export omits hands, development draws, stolen and discarded resource identities, deck order, seed, game ID, notes and feedback answers. Some actions have a null argument. Public actions can still reveal information about holdings. These files support analysis of trade responses, openings and other visible choices. Exact hidden-state replay and legal alternative reconstruction require additional information. Keep all decisions from one game together when splitting data for evaluation.

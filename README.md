@@ -6,6 +6,8 @@ Play as Red against three bots. First to 10 points wins. **No install or account
 
 [Player guide](docs/OFFLINE_PLAYTEST.md) · [Give feedback](https://azoghby.github.io/optimizing_catan_bots/feedback.html) · [Developer guide](docs/DEVELOPMENT.md)
 
+Choose **Classic**, **Fast**, **Advanced** or **Expert** before starting a game. [How the v20 bots think](docs/V20.md)
+
 ### Your first game
 
 1. Select **Play now**. Choose an outlined corner for your settlement, then a dashed edge for your road.

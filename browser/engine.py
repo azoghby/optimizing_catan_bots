@@ -14,6 +14,9 @@ from catanatron.serialization import (
     state_to_json, web_view,
 )
 from bots.player import BotPlayer
+from bots.v20 import Advanced, Expert, Fast
+
+MODES = {"V_17": BotPlayer, "FAST": Fast, "ADVANCED": Advanced, "EXPERT": Expert}
 
 
 SAVES = Path("/saves")
@@ -30,8 +33,8 @@ def check(valid, status=400):
         raise Rejected(status)
 
 
-def players():
-    return [HumanPlayer(c) if c == Color.RED else BotPlayer(c) for c in Color]
+def players(mode="V_17"):
+    return [HumanPlayer(c) if c == Color.RED else MODES[mode](c) for c in Color]
 
 
 def save(document):
@@ -46,7 +49,9 @@ def save(document):
 
 def create(body):
     check(isinstance(body, dict) and isinstance(body.get("players"), list))
-    check([str(p).upper() for p in body["players"]] == SEATS)
+    keys = [str(p).upper() for p in body["players"]]
+    check(len(keys) == 4 and keys[1] in MODES and keys == ["HUMAN"] + [keys[1]]*3)
+    mode = keys[1]
     template = body.get("map_template", "BASE")
     discard = body.get("discard_limit", 7)
     target = body.get("vps_to_win", 10)
@@ -54,10 +59,10 @@ def create(body):
     check(template in ("BASE", "MINI", "TOURNAMENT"))
     check(type(discard) is int and 5 <= discard <= 20)
     check(type(target) is int and 3 <= target <= 20 and type(friendly) is bool)
-    game = Game(players(), catan_map=build_map(template), discard_limit=discard,
+    game = Game(players(mode), catan_map=build_map(template), discard_limit=discard,
                 vps_to_win=target, friendly_robber=friendly)
     initial = state_to_json(game)
-    save(dict(base=initial, head=initial, controller="human", revision=0, assisted="no", notes={}, payouts={}))
+    save(dict(mode=mode, base=initial, head=initial, controller="human", revision=0, assisted="no", notes={}, payouts={}))
     return 200, {"game_id": game.id}
 
 
@@ -88,13 +93,14 @@ def checkpoint(doc, game):
 
 
 def restore(doc, index="latest"):
+    mode = doc.get("mode", "V_17")
     records = doc["head"]["action_records"]
     if index == "latest" and "payouts" in doc:
-        return state_from_json(doc["head"], players())
+        return state_from_json(doc["head"], players(mode))
     check(index == "latest" or re.fullmatch("[0-9]{1,10}", index))
     target = len(records) if index == "latest" else int(index)
     check(target <= len(records), 404)
-    game = state_from_json(doc["base"], players())
+    game = state_from_json(doc["base"], players(mode))
     # Backfill pre-dashboard saves during replay. Keep the authoritative
     # checkpoint (including its RNG) for resumed live play.
     payouts = doc.setdefault("payouts", {})
@@ -103,11 +109,11 @@ def restore(doc, index="latest"):
             payouts[str(move)] = roll_payout(game.state.board, game.state.resource_freqdeck, entry[1])
         record = action_record_from_json(entry)
         game.execute(record.action, validate_action=False, action_record=record)
-    return state_from_json(doc["head"], players()) if index == "latest" else game
+    return state_from_json(doc["head"], players(mode)) if index == "latest" else game
 
 
 def status(game, doc):
-    return dict(seat="RED", assisted=doc.get("assisted", "unknown"), controller=doc["controller"], revision=doc["revision"],
+    return dict(seat="RED", mode=doc.get("mode", "V_17"), assisted=doc.get("assisted", "unknown"), controller=doc["controller"], revision=doc["revision"],
                 state_index=len(game.state.action_records), current_color=game.state.current_color().value,
                 finished=game.winning_color() is not None)
 
@@ -150,7 +156,7 @@ def control(doc, body, switch):
         if game.state.current_player().is_bot:
             game.play_tick()
         else:
-            game.play_tick(decide_fn=lambda _, g, actions: BotPlayer(Color.RED).decide(g, actions))
+            game.play_tick(decide_fn=lambda _, g, actions: MODES[doc.get("mode", "V_17")](Color.RED).decide(g, actions))
             doc["assisted"] = "yes"
         checkpoint(doc, game)
     save(doc)
@@ -183,7 +189,8 @@ def route(method, path, body):
     query = parse_qs(url.query, keep_blank_values=True)
     if method == "GET" and url.path == "/api/players":
         return 200, [dict(key=key, name=name, is_bot=key != "HUMAN", source="local",
-                          params=[], description=name) for key, name in (("HUMAN", "Human"), ("V_17", "v_17"))]
+                          params=[], description=name) for key, name in (("HUMAN", "Human"),
+                          *((key, cls.LABEL) for key, cls in MODES.items()))]
     if method == "POST" and url.path == "/api/games":
         return create(body)
     match = GAME_PATH.fullmatch(url.path)

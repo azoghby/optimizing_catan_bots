@@ -21,6 +21,9 @@ from .v18_gate import V17, TABLES, check_block, latency, play, summarize
 LINEUPS = TABLES + (("v_7", "v_15", "v_16"),)
 POLICIES = {
     "v18": ("bots.v18", "BotPlayer"),
+    "advanced": ("bots.v20", "Advanced"),
+    "expert": ("bots.v20", "Expert"),
+    "fast": ("bots.v20", "Fast"),
     "negotiator": ("bots.v19", "Negotiator"),
     "combined": ("bots.v19", "Combined"),
     "forecast": ("bots.v19", "BotPlayer"),
@@ -136,6 +139,10 @@ def main():
         challenger_digest = sha256(challenger.read_bytes()).hexdigest()
     check_block(MODEL.parent, args.start, args.boards)
     digest = sha256(args.model.read_bytes()).hexdigest()
+    if {"advanced", "expert", "fast"}.intersection(names):
+        from bots.v20_trade import MODELS
+        if digest != sha256((MODELS / "fast.json").read_bytes()).hexdigest():
+            ap.error("For v20 use --model bots/models/fast.json")
     trade_digest = sha256(TRADE_MODEL.read_bytes()).hexdigest() if {"offers", "negotiator", "combined"}.intersection(names) else None
     rows = []
     timing = {n: Counter() for n in ["v17", *names]}

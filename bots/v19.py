@@ -114,7 +114,7 @@ class Trades(BotPlayer):
     sites = False
 
 
-def adjust_offer(game, base, points):
+def adjust_offer(game, base, points, predict=None):
     """Preserve the requested bundle and compare payment alternatives."""
     from catanatron.game import is_valid_action
     from catanatron.state_functions import get_visible_victory_points
@@ -155,7 +155,8 @@ def adjust_offer(game, base, points):
     moves = [(a.color.name, a.action_type.name, list(a.value) if a.action_type == T.OFFER_TRADE else None)
              for a in (r.action for r in state.action_records)]
     inputs = [x for deal in deals for x in offer_features(moves, color.name, deal, [c.name for c in others])]
-    acceptance = predictor().predict_proba(inputs, thread_count=1)[:, 2].reshape(-1, 3).max(axis=1)
+    estimates = predict(inputs) if predict else predictor().predict_proba(inputs, thread_count=1)
+    acceptance = estimates[:, 2].reshape(-1, 3).max(axis=1)
 
     def value(h):
         immediate = max((.35 if cost == DEVELOPMENT else 1. for cost in costs
@@ -176,11 +177,12 @@ def adjust_offer(game, base, points):
 
 class Negotiator(Parent):
     LABEL = "v19 outgoing offers"
+    predict = None
 
     def decide(self, game, playable_actions):
         action = super().decide(game, playable_actions)
         if action.action_type == T.OFFER_TRADE and game.vps_to_win == 10 and len(game.state.colors) == 4:
-            return adjust_offer(game, action, get_actual_victory_points(game.state, self.color))
+            return adjust_offer(game, action, get_actual_victory_points(game.state, self.color), self.predict)
         return action
 
 

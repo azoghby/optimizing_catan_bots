@@ -22,6 +22,7 @@ test("public log preserves dice and locations but drops all private results", ()
     [["BLUE","BUILD_ROAD",[1,2]],null],
   ]});
   const log = researchLog(game);
+  expect(log.bot_mode).toBe("unknown");
   expect(log.red_assisted).toBe("unknown");
   expect(log.moves).toEqual([
     ["RED","ROLL",[4,3]],["RED","DISCARD_RESOURCE",null],

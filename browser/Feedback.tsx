@@ -29,6 +29,7 @@ export function researchLog(game: GameState) {
     format: "practice-public-moves-v1",
     rules: { vps_to_win, discard_limit, friendly_robber },
     seats: game.colors,
+    bot_mode: game.seat_control?.mode ?? "unknown",
     red_assisted: game.seat_control?.assisted ?? "unknown",
     winner: game.winning_color,
     tiles: game.tiles.map(({coordinate,tile}) => {
@@ -77,7 +78,7 @@ function ExportMoves({ game }: { game: GameState }) {
     <dialog className="practice-guide" ref={dialog} aria-labelledby="export-title"
       onClose={()=>{setConsent(false); setFailed(false)}}>
       <h2 id="export-title">Export this game</h2>
-      <p>Save a JSON file with the board, public moves, dice rolls, winner and whether a bot helped Red.</p>
+      <p>Save a JSON file with the board, bot mode, public moves, dice rolls, winner and whether a bot helped Red.</p>
       <p>It leaves out private hands, card draws, stolen and discarded card types, notes and game IDs.</p>
       <p><strong>Nothing is sent.</strong> You can review the file before deciding whether to share it.</p>
       <label style={{display:"flex",alignItems:"baseline",gap:8,cursor:"pointer"}}>

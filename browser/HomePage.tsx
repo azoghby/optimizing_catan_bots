@@ -49,6 +49,7 @@ function OpeningExample() {
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const [mode, setMode] = useState("V_17");
   const [lastGame] = useState(readLastGame);
   const [status, setStatus] = useState(runtime.practiceStatus ?? "");
   const [intent, setIntent] = useState<Intent | null>(null);
@@ -79,7 +80,7 @@ export default function HomePage() {
           await getState(id);
         } else {
           id = await createGame({
-            players: ["HUMAN", "V_17", "V_17", "V_17"],
+            players: ["HUMAN", mode, mode, mode],
             mapTemplate: "BASE", vpsToWin: 10, discardLimit: 7, friendlyRobber: false,
           });
           if (!id) throw new Error("Game ID missing");
@@ -95,7 +96,7 @@ export default function HomePage() {
       }
     }
     void enter();
-  }, [ready, intent, lastGame, navigate]);
+  }, [ready, intent, lastGame, mode, navigate]);
 
   function start(next: Intent) {
     setError("");
@@ -109,6 +110,20 @@ export default function HomePage() {
         <div className="practice-intro">
           <h1>Catan practice</h1>
           <p>Play as <strong>Red</strong> against three bots. Trade, build and be the first to reach 10 points.</p>
+          <div className="practice-level">
+            <label htmlFor="bot-level">Bots for new games</label>
+            <select id="bot-level" value={mode} disabled={!!intent} aria-describedby="bot-hint"
+              onChange={event => setMode(event.target.value)}>
+              <option value="V_17">Classic</option>
+              <option value="FAST">Fast</option>
+              <option value="ADVANCED">Advanced</option>
+              <option value="EXPERT">Expert</option>
+            </select>
+            <small id="bot-hint">{mode === "V_17" ? "Original practice bots. Adjust the pace at the table." :
+              mode === "FAST" ? "Quick decisions with two-turn planning." :
+              mode === "ADVANCED" ? "Simulates close calls before committing to a move." :
+              "Looks further ahead. Tricky moves may take a moment."}</small>
+          </div>
           <div className="practice-choices">
             {failed ? (
               <button onClick={() => window.location.reload()}>Reload game</button>
