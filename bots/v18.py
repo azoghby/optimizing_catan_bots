@@ -10,7 +10,7 @@ from .player import BotPlayer as Champion
 MODEL = Path(__file__).resolve().parents[1] / ".local/v18/model.json"
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=4)
 def load_model(path=MODEL):
     model = json.loads(path.read_text())
     if model["features"] != list(FEATURES) or not model["weights"]:

@@ -9,28 +9,35 @@ import numpy as np
 from catanatron.models.enums import ActionType as T
 from bots.v18 import BotPlayer, FEATURES, load_model
 from bots.v18_offers import funding_terms, offer_before_purchase
-from evaluations.v18_league import ReferencePlayer, check_block, comparison, freeze_model, schedule
+from evaluations.v18_league import (ChallengerPlayer, ReferencePlayer, check_block,
+                                    comparison, freeze_model, schedule)
 from .test_trades import opening, set_hand, set_public_points
 
 
 class LeagueTests(unittest.TestCase):
-    def test_two_frozen_checkpoints_are_isolated(self):
+    def test_three_frozen_checkpoints_are_isolated(self):
         with TemporaryDirectory() as folder, patch.object(BotPlayer, "model_path"), \
-                patch.object(ReferencePlayer, "model_path"):
-            a, b = (Path(folder) / name for name in ("a", "b"))
-            for i, path in enumerate([a, b]):
+                patch.object(ReferencePlayer, "model_path"), patch.object(ChallengerPlayer, "model_path"):
+            a, b, c = (Path(folder) / name for name in ("a", "b", "c"))
+            for i, path in enumerate([a, b, c]):
                 path.write_text(json.dumps(dict(features=FEATURES, margin=i, weights=[[0]*len(FEATURES)])))
             digest = sha256(a.read_bytes()).hexdigest()
             with self.assertRaises(RuntimeError):
                 freeze_model(a, digest, b, digest)
-            freeze_model(a, digest, b, sha256(b.read_bytes()).hexdigest())
+            freeze_model(a, digest, b, sha256(b.read_bytes()).hexdigest(),
+                         c, sha256(c.read_bytes()).hexdigest())
             self.assertEqual(load_model(BotPlayer.model_path)["margin"], 0)
             self.assertEqual(load_model(ReferencePlayer.model_path)["margin"], 1)
+            self.assertEqual(load_model(ChallengerPlayer.model_path)["margin"], 2)
         load_model.cache_clear()
 
     def test_crosses_seats_tables_and_rotates_opponents(self):
         self.assertEqual(len({schedule(i)[:2] for i in range(16)}), 16)
         self.assertEqual(len({schedule(i)[2] for i in (3, 19, 35)}), 3)
+
+    def test_practice_table_always_faces_three_v17_bots(self):
+        self.assertEqual([schedule(i, True) for i in range(16)],
+                         [(0, i % 4, ("normal",)*3) for i in range(16)])
 
     def test_rejects_partial_overlap_across_runs(self):
         with TemporaryDirectory() as folder:

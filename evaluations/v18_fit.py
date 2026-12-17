@@ -11,14 +11,22 @@ from .eval_fit_midgame import fit, MARGIN
 from .v18_corpus import ARCHIVE, ROOT, split_for_seed
 
 
-def partitions(paths, *, fresh_limit=None, selfplay=()):
+def partitions(paths, *, fresh_limit=None, selfplay=(), counts=None):
+    if counts is not None and (len(counts) != len(selfplay) or any(n < 1 for n in counts)):
+        raise ValueError("Provide one positive count per self-play file")
+    limits = dict(zip(selfplay, counts)) if counts is not None else {}
     unique = {}
     fresh_keys = set()
     generated_seeds = set()
     for path in [*paths, *selfplay]:
         if not path.exists() and path not in selfplay:
             continue
-        for line in path.read_text().splitlines():
+        lines = path.read_text().splitlines()
+        if path in limits:
+            if len(lines) < limits[path]:
+                raise ValueError(f"Not enough completed games in {path.name}")
+            lines = lines[:limits[path]]
+        for line in lines:
             r = json.loads(line)
             if path in selfplay:
                 seed = r["seed"]
@@ -72,11 +80,12 @@ def main():
     ap.add_argument('--output-dir', type=Path, default=MODEL.parent)
     ap.add_argument("--selfplay", type=Path, nargs="+", default=[],
                     help="Explicit self-play files to mix into the training partition")
+    ap.add_argument("--counts", type=int, nargs="+", help="Read the first N games of each self-play file")
     args = ap.parse_args()
     if args.fresh_limit is not None and args.fresh_limit < 1:
         ap.error("Use a positive fresh limit")
     data = partitions([ROOT / "midgame-study/labels.jsonl", MODEL.with_name("labels.jsonl")],
-                      fresh_limit=args.fresh_limit, selfplay=args.selfplay)
+                      fresh_limit=args.fresh_limit, selfplay=args.selfplay, counts=args.counts)
     model = train(data["train"])
     report = {k: len(rows) for k, rows in data.items()}
     generated = [r for r in data["train"] if r["source"] == "v18_selfplay"]

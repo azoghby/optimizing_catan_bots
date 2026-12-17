@@ -33,13 +33,20 @@ def training_seeds(start, games):
     raise ValueError("Not enough training seeds in the self-play range")
 
 
+def replace_sample(rng, sampling, count, disagreements, changed):
+    """Keep a uniform reservoir, switching to overrides when one first occurs."""
+    if sampling == "disagreement" and disagreements:
+        return changed and rng.randrange(disagreements) == 0
+    return rng.randrange(count) == 0
+
+
 def selfplay(task):
-    seed, worlds, digest = task
+    seed, worlds, digest, sampling = task
     if split_for_seed(seed) != "train":
         raise ValueError("Self-play requires a training seed")
     rng = Random(stable_seed("reservoir", seed))
     game = Game([BotPlayer(c) for c in Color], seed=seed)
-    count = 0
+    count = disagreements = 0
     while game.winning_color() is None and game.state.num_turns < TURNS_LIMIT:
         player = game.state.current_player()
         action = player.decide(game, game.playable_actions)
@@ -50,18 +57,21 @@ def selfplay(task):
             choices = options(game, base)
             if choices:
                 count += 1
-                if rng.randrange(count) == 0:
+                changed = action != base
+                disagreements += int(changed)
+                if replace_sample(rng, sampling, count, disagreements, changed):
                     chosen = game.copy(), choices, action, len(game.state.action_records)+1
         game.execute(action)
     if game.winning_color() is None or not count:
         raise ValueError(f"No complete eligible game for seed {seed}")
-    # Uniform sampling over eligible moves, independent of the final outcome.
+    # Selection uses only the two decisions, never the game outcome.
     position, choices, action, move = chosen
     moves = [a for a, _ in choices]
     paired = [branch_wins(position, moves, stable_seed("selfplay", seed, move, i),
                           policy_cls=BotPlayer) for i in range(worlds)]
     return dict(source="v18_selfplay", board=f"v18-{seed}", seed=seed, move=move,
                 parent_sha256=digest, eligible=count, played=action_to_json(action),
+                sampling=sampling, disagreements=disagreements,
                 paired=paired, samples=worlds, options=[
                     dict(action=action_to_json(a), kind=a.action_type.name,
                          features=list(f), wins=sum(w[i] for w in paired))
@@ -75,6 +85,8 @@ def main():
     ap.add_argument("--worlds", type=int, default=4)
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--model", type=Path, default=MODEL)
+    ap.add_argument("--sampling", choices=("uniform", "disagreement"), default="uniform",
+                    help="Prefer moves where the parent changed v17's action")
     args = ap.parse_args()
     if not 19_000_000 <= args.start < 20_000_000 or min(args.games, args.workers, args.worlds) < 1:
         ap.error("Use a start in [19000000, 20000000) and positive counts")
@@ -85,6 +97,8 @@ def main():
     if path.exists():
         for line in path.read_text().splitlines():
             row = json.loads(line)
+            if row.get("sampling", "uniform") != args.sampling:
+                ap.error("Choose another block for a different sampling strategy")
             if row["parent_sha256"] != digest or row["samples"] != args.worlds:
                 ap.error("This block already uses a different parent or sample count")
             completed.append(row["seed"])
@@ -92,7 +106,7 @@ def main():
         ap.error("Existing file does not match requested prefix")
     if len(completed) < len(seeds):
         check_block(MODEL.parent, seeds[len(completed)], seeds[-1] - seeds[len(completed)] + 1)
-        tasks = [(s, args.worlds, digest) for s in seeds[len(completed):]]
+        tasks = [(s, args.worlds, digest, args.sampling) for s in seeds[len(completed):]]
         with ProcessPoolExecutor(args.workers, initializer=freeze_model,
                                  initargs=(args.model.resolve(), digest)) as pool, path.open("a") as out:
             for row in pool.map(selfplay, tasks):

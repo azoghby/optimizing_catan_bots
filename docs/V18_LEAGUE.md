@@ -95,3 +95,25 @@ export PYTHONPATH="$PWD/.upstream/catanatron:$PWD/.local/v18/deps"
 To isolate a checkpoint once enough new labels exist, run `.venv/bin/python -m evaluations.v18_fit --fresh-limit 512 --output-dir .local/v18/prefix-512` and pass `--model .local/v18/prefix-512/model.json` to the league. Every worker verifies and loads that file. The recheck command uses the default model.
 
 Use a fresh nonoverlapping seed range each time. Append `--variants` alone to run only v17 and v18, or follow it with a subset of `planning opening offers endgame`. The recheck accepts one variant or `v18`. Reports and model files stay in `.local/v18/`. Human exports are optional and scored separately.
+
+## More self-play before volunteer testing
+
+We extended the original 64 games to 256 and played 96 additional games focused on disagreements with v17. The 352 games were unique and all used the frozen 512-position parent. They supplied 19,616 eligible decisions, of which we sampled 352 and evaluated 4,824 action branches across matched worlds. The original 64-game child can still be reproduced byte for byte by requesting the first 64 rows.
+
+Each new model trained on 969 positions from 863 seeds. The [uniform and mixed sampling experiment](V18.md#compare-self-play-sampling-strategies) kept the training position count fixed. The uniform child saw 44 parent overrides among its 256 selected moves. The mixed child saw 126. The number of branches differed because the legal options varied. The uniform child used 15,148 branches overall and the mixed child used 15,416.
+
+All 1,536 games on seeds 18518000 through 18518383 finished. Each lineup contributed 96 boards, with the four focal policies playing separately on the same board.
+
+| Opponents | v17 | Parent | Uniform | Mixed |
+| --- | ---: | ---: | ---: | ---: |
+| Three v17 bots | 22 | 22 | 19 | 24 |
+| Varied trade styles | 29 | 36 | 29 | 29 |
+| Weighted random mix | 34 | 25 | 29 | 32 |
+| Older versions | 29 | 35 | 34 | 33 |
+| **Total wins** | **114** | **118** | **111** | **118** |
+
+The mixed child gained 15 wins and lost eight relative to the uniform child. Against its parent it gained 28 and lost 28. The observed difference from the parent is zero, with a conservative 95% interval of −13.86 to +13.86 percentage points. Focusing on disagreements substantially changed which games the bot won. It did not establish a stronger policy.
+
+### Practice-only follow-up
+
+On fresh seeds 18519000 through 18519383 we used `--practice-only` and rotated the focal policy through all four seats, with 96 boards per seat and three v17 opponents throughout. The parent won 107 games, the mixed child won 94 and v17 won 90. All 1,152 games finished. Against the parent the mixed child gained 23 wins and lost 36. Its small lead in the 96-board practice slice above did not carry over. The parent’s 4.43 percentage point gain over v17 has a conservative 95% interval from −9.43 to +18.29 points. Keep the original 512-position parent for further research and v17 for practice. No volunteer games were used.
