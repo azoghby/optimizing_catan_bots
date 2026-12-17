@@ -68,6 +68,7 @@ On 80 archived boards where **v_17 chose development and v_16 chose a city**, th
 | Opening placements, expansion and development | [Opening pairs](../bots/opening_plan.py), [land strategy](../bots/land_strategy.py), [Army races and draw odds](../bots/army_draw.py) |
 | Offers, counteroffers and trading toward a build | [Trading policy](../bots/trade_policy.py) and [trade-chain tests](../tests/test_trade_chains.py) |
 | How counterfactual decisions are evaluated | [Self-review](../evaluations/eval_self_review.py), [hidden-world sampling](../experiments/midgame_world.py), [whole-game comparisons](../evaluations/eval_midgame_gate.py) |
+| Training from past games | [v18 pilot and repeatable training cycle](V18.md) · [Optional public move exports](EXPORT.md) |
 | The experiments behind earlier versions | [Development history](development-history.md) and [the midgame dataset](MIDGAME_LEARNING.md) |
 
 ## Player research

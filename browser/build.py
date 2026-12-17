@@ -69,7 +69,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
