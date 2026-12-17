@@ -146,7 +146,7 @@ def finish_probability(features):
     return 1 / (1 + exp(-sum(w * x for w, x in zip(FINISH_WEIGHTS, features))))
 
 
-def robber_scores(board, color, table, goal, hand, actions):
+def robber_scores(board, color, table, goal, hand, actions, pressure=None):
     seats = {s.color: s for s in table.seats}
     colors = set(seats) | {owner for owner, _ in board.buildings.values()} | {color}
     rates = production_rates(board, colors)
@@ -169,6 +169,10 @@ def robber_scores(board, color, table, goal, hand, actions):
         peak = max(chances.values())
         for rival, chance in chances.items():
             block_weights[rival] = max(.35, weights[rival] - .8 * (peak - chance))
+    if pressure:
+        for rival, strength in pressure.items():
+            block_weights[rival] *= .45 + .75 * strength
+            weights[rival] *= .55 + .65 * strength
     payout_values = {}
 
     def block(coord):

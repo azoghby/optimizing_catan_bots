@@ -79,7 +79,7 @@ class SearchTests(unittest.TestCase):
 class ModeTests(unittest.TestCase):
     def test_saved_opponents_and_legacy_default(self):
         with TemporaryDirectory() as tmp, patch.object(engine, "SAVES", Path(tmp)):
-            for cls in (engine.Fast25, Advanced, Expert):
+            for cls in (engine.Fast27, Advanced, Expert):
                 status, res = engine.create(dict(players=["HUMAN"]+[cls.LABEL.upper()]*3))
                 self.assertEqual(status, 200)
                 doc = engine.load(res["game_id"])

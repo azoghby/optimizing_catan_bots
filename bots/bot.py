@@ -10,7 +10,7 @@ from .trade_policy import PublicSeat, TradeTable, trade_evaluator, propose, coun
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
 
 
-def choose(color, hand, board, actions, already_offered, trade_table=None):
+def choose(color, hand, board, actions, already_offered, trade_table=None, pressure=None):
     production = dict.fromkeys(RESOURCES, 0.)
     for node, (owner, building) in board.buildings.items():
         if owner == color:
@@ -29,7 +29,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None):
     goal, goals = land.goal, land.goals
     cards = development_scores(color, hand, board, actions, trade_table, production,
                                goals, land.road_value, land.road_distance)
-    robber = (robber_scores(board, color, trade_table, goal, hand, actions)
+    robber = (robber_scores(board, color, trade_table, goal, hand, actions, pressure)
               if actions[0].action_type == T.MOVE_ROBBER else {})
 
     if robber:
