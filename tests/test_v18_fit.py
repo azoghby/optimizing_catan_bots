@@ -36,6 +36,10 @@ class V18Tests(unittest.TestCase):
                 self.assertEqual([r["seed"] for r in data[split]],
                                  [i for i in range(40) if split_for_seed(i) == split])
             self.assertEqual(train(data["train"]), train(data["train"]))
+            prefix = partitions([path], fresh_limit=3)
+            self.assertEqual(sum(map(len, prefix.values())), 3)
+            with self.assertRaisesRegex(ValueError, "fresh positions"):
+                partitions([path], fresh_limit=100)
             path.write_text(json.dumps(dict(data["train"][0], paired=[[0, 0]])))
             with self.assertRaises(ValueError):
                 partitions([path])

@@ -1,6 +1,9 @@
 """Fit a seed-bootstrap ensemble to matched full-game action outcomes."""
+import argparse
 from collections import defaultdict
+from hashlib import sha256
 import json
+from pathlib import Path
 from random import Random
 
 from bots.v18 import FEATURES, MODEL, choose_index
@@ -8,8 +11,9 @@ from .eval_fit_midgame import fit, MARGIN
 from .v18_corpus import ARCHIVE, ROOT, split_for_seed
 
 
-def partitions(paths):
+def partitions(paths, *, fresh_limit=None):
     unique = {}
+    fresh_keys = set()
     for path in paths:
         if not path.exists():
             continue
@@ -17,6 +21,11 @@ def partitions(paths):
             r = json.loads(line)
             if r["source"] not in ARCHIVE or split_for_seed(r["seed"]) == "test":
                 continue
+            if fresh_limit is not None and path == paths[-1]:
+                key = r["seed"], r["move"]
+                if key not in fresh_keys and len(fresh_keys) >= fresh_limit:
+                    continue
+                fresh_keys.add(key)
             opts, worlds = r["options"], r["paired"]
             if (not worlds or len(worlds) != r["samples"] or len(opts) < 2
                     or any(len(w) != len(opts) or any(x not in (0, 1) for x in w) for w in worlds)
@@ -25,6 +34,8 @@ def partitions(paths):
                 raise ValueError("Invalid paired outcomes")
             # New v17 continuations replace legacy samples of the same decision.
             unique[r["seed"], r["move"]] = r
+    if fresh_limit is not None and len(fresh_keys) != fresh_limit:
+        raise ValueError(f"Only {len(fresh_keys)} fresh positions available")
     data = {"train": [], "validation": []}
     for key in sorted(unique):
         data[split_for_seed(key[0])].append(unique[key])
@@ -48,9 +59,19 @@ def train(rows):
 
 
 def main():
-    data = partitions([ROOT / "midgame-study/labels.jsonl", MODEL.with_name("labels.jsonl")])
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--fresh-limit", type=int, help="Use exactly the first N unique new decisions")
+    ap.add_argument('--output-dir', type=Path, default=MODEL.parent)
+    args = ap.parse_args()
+    if args.fresh_limit is not None and args.fresh_limit < 1:
+        ap.error("Use a positive fresh limit")
+    data = partitions([ROOT / "midgame-study/labels.jsonl", MODEL.with_name("labels.jsonl")],
+                      fresh_limit=args.fresh_limit)
     model = train(data["train"])
     report = {k: len(rows) for k, rows in data.items()}
+    report.update(train_seeds=len({r["seed"] for r in data["train"]}),
+                  training_branches=sum(len(r["options"]) * r["samples"] for r in data["train"]),
+                  train_sha256=sha256(json.dumps(data["train"], sort_keys=True).encode()).hexdigest())
     changes = gain = 0
     for row in data["validation"]:
         opts = row["options"]
@@ -59,9 +80,9 @@ def main():
         gain += (opts[i]["wins"] - opts[0]["wins"]) / row["samples"]
     report.update(validation_changes=changes, mean_label_delta=(
         gain / report["validation"] if report["validation"] else None))
-    MODEL.parent.mkdir(exist_ok=True, parents=True)
-    MODEL.write_text(json.dumps(model) + "\n")
-    MODEL.with_name("fit.json").write_text(json.dumps(report, indent=2) + "\n")
+    args.output_dir.mkdir(exist_ok=True, parents=True)
+    (args.output_dir / 'model.json').write_text(json.dumps(model) + "\n")
+    (args.output_dir / "fit.json").write_text(json.dumps(report, indent=2) + "\n")
     print(report)
 
 

@@ -39,11 +39,12 @@ def schedule(index):
     return table, seat, styles[offset:] + styles[:offset]
 
 
-def play(seed, actor, rivals, policy):
+def play(seed, actor, rivals, policy, *, historical=None, moves=None):
+    historical = historical or {}
     players = []
     for color in Color:
         cls = policy if color == actor else (
-            WeightedRandomPlayer if rivals[color] == "weighted_random" else V17)
+            WeightedRandomPlayer if rivals[color] == "weighted_random" else historical.get(rivals[color], V17))
         players.append(cls(color))
     game = Game(players, seed=seed)
     # Draw by roll index, independently of trade, steal and opponent RNG use.
@@ -57,8 +58,12 @@ def play(seed, actor, rivals, policy):
             timing[(perf_counter_ns() - start + 99_999) // 100_000] += 1
         else:
             style = rivals[player.color]
+            if style in historical:
+                style = "normal"
             action = styled_decision("normal" if style == "weighted_random" else style,
                                      player, game, game.playable_actions)
+        if moves is not None and player.color == actor:
+            moves.append(action)
         record = None
         if action.action_type == ActionType.ROLL:
             record = ActionRecord(action, (dice.randint(1, 6), dice.randint(1, 6)))
@@ -113,16 +118,29 @@ def summarize(rows):
     return summary
 
 
+def check_block(directory, start, count):
+    for pattern in ("league-*.json", "pilot*.json"):
+        for path in directory.glob(pattern):
+            for row in json.loads(path.read_text())["boards"]:
+                if start <= row["seed"] < start + count:
+                    raise ValueError(f"Seed {row['seed']} already evaluated in {path.name}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--boards", type=int, default=12)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--start", type=int, default=START)
-    parser.add_argument("--output", type=Path, default=Path(".local/v18/pilot.json"))
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if min(args.boards, args.workers) < 1 or args.start < 0:
         parser.error("use positive --boards and --workers and a nonnegative --start")
     model = Path(__file__).resolve().parents[1] / ".local/v18/model.json"
+    check_block(model.parent, args.start, args.boards)
+    if args.output is None:
+        args.output = model.parent / f"pilot-{args.start}.json"
+    if args.output.exists():
+        parser.error('Choose an unused output path')
     digest = sha256(model.read_bytes()).hexdigest()
     baseline, candidate = Counter(), Counter()
     rows = []
