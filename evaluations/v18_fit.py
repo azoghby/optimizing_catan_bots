@@ -11,17 +11,25 @@ from .eval_fit_midgame import fit, MARGIN
 from .v18_corpus import ARCHIVE, ROOT, split_for_seed
 
 
-def partitions(paths, *, fresh_limit=None):
+def partitions(paths, *, fresh_limit=None, selfplay=()):
     unique = {}
     fresh_keys = set()
-    for path in paths:
-        if not path.exists():
+    generated_seeds = set()
+    for path in [*paths, *selfplay]:
+        if not path.exists() and path not in selfplay:
             continue
         for line in path.read_text().splitlines():
             r = json.loads(line)
-            if r["source"] not in ARCHIVE or split_for_seed(r["seed"]) == "test":
+            if path in selfplay:
+                seed = r["seed"]
+                if (r["source"] != "v18_selfplay" or not 19_000_000 <= seed < 20_000_000
+                        or split_for_seed(seed) != "train" or seed in generated_seeds
+                        or len(r["parent_sha256"]) != 64):
+                    raise ValueError("Invalid or repeated self-play seed")
+                generated_seeds.add(seed)
+            elif r["source"] not in ARCHIVE or split_for_seed(r["seed"]) == "test":
                 continue
-            if fresh_limit is not None and path == paths[-1]:
+            if fresh_limit is not None and paths and path == paths[-1]:
                 key = r["seed"], r["move"]
                 if key not in fresh_keys and len(fresh_keys) >= fresh_limit:
                     continue
@@ -62,14 +70,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--fresh-limit", type=int, help="Use exactly the first N unique new decisions")
     ap.add_argument('--output-dir', type=Path, default=MODEL.parent)
+    ap.add_argument("--selfplay", type=Path, nargs="+", default=[],
+                    help="Explicit self-play files to mix into the training partition")
     args = ap.parse_args()
     if args.fresh_limit is not None and args.fresh_limit < 1:
         ap.error("Use a positive fresh limit")
     data = partitions([ROOT / "midgame-study/labels.jsonl", MODEL.with_name("labels.jsonl")],
-                      fresh_limit=args.fresh_limit)
+                      fresh_limit=args.fresh_limit, selfplay=args.selfplay)
     model = train(data["train"])
     report = {k: len(rows) for k, rows in data.items()}
-    report.update(train_seeds=len({r["seed"] for r in data["train"]}),
+    generated = [r for r in data["train"] if r["source"] == "v18_selfplay"]
+    report.update(selfplay_games=len(generated),
+                  parents=sorted({r["parent_sha256"] for r in generated}),
+                  train_seeds=len({r["seed"] for r in data["train"]}),
                   training_branches=sum(len(r["options"]) * r["samples"] for r in data["train"]),
                   train_sha256=sha256(json.dumps(data["train"], sort_keys=True).encode()).hexdigest())
     changes = gain = 0

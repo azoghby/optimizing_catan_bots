@@ -48,6 +48,38 @@ The first seat dropped from 31 to 29 wins. The fourth seat accounted for seven o
 
 To compare two checkpoints on the same boards, supply `--model` and `--reference` together. The report compares the primary model to v17, then the reference to the primary model and to v17. The control run starting at 18513000 used identical files and yielded identical choices and outcomes for both checkpoints across all 16 boards.
 
+## Scaling and opponent mix
+
+On 192 new boards starting at 18514000, v17 won 48 games, the 512-position checkpoint won 56 and the 1,024-position checkpoint won 54. The latter used 1,225 training decisions from 927 seeds and 18,376 branches. The larger model changed play relative to the smaller model in 113 games, gaining ten wins and losing twelve. More labels alone did not guarantee a stronger policy.
+
+We kept the 512-position model frozen for a separate 768-board comparison starting at 18515000. It won 212 games (27.60%) versus 183 (23.83%) for v17. The board pairs included 77 gains and 48 losses. The conservative 95% interval ranged from −6.03 to +13.58 percentage points. The p95 decision time was at most 10.2 ms compared with 10.1 ms for v17 during concurrent simulation.
+
+| Opponents | v17 wins | 512-position wins | Paired boards |
+| --- | ---: | ---: | ---: |
+| Three v17 players | 40 | 42 | 192 |
+| Varied trade styles | 44 | 45 | 192 |
+| Weighted random mix | 54 | 67 | 192 |
+| Older versions | 45 | 58 | 192 |
+
+The mixed and historical lineups accounted for 26 of the 29 net wins. The most relevant practice matchup with three v17 opponents gained just two wins. All four seat totals improved in this run. The conservative lower bound is still below zero, and we have no corresponding human benchmark. Keep v17 as the default.
+
+## Full replay batch and self-play
+
+The 2,048 new training positions came from 1,285 seeds. All matched the intended training prefix and had four sampled worlds. Their 26,420 branches combined with older examples after deduplication to give 2,248 decisions, 1,365 training seeds and 31,664 branches. On 12 distinct changed validation positions with 12 new worlds each, the model gained 13 wins and lost seven. This targeted result did not predict the size of the effect in complete games.
+
+| Fresh boards | v17 | 512-position parent | Challenger |
+| --- | ---: | ---: | ---: |
+| 192 starting at 18516000 | 43 | 51 | 44 with 2,048 new positions |
+| 192 starting at 18517000 | 37 | 51 | 50 with 64 self-play games added to the parent |
+
+The [self-play cycle](V18.md#train-the-next-generation-from-self-play) used a separate training block starting at 19000000. Across 64 completed four-seat parent games there were 3,542 eligible decisions. One sampled decision per game yielded 908 matched branches. The parent chose a different action from v17 in 17 sampled positions. The child used 777 total training decisions from 671 seeds and 12,740 branches. It changed play relative to its parent on 90 of 192 fresh boards, gaining seven wins and losing eight. The pipeline now learns from its own play. This small batch did not establish an improvement over its parent.
+
+## Overall evidence
+
+Across the five disjoint follow-up blocks starting at 18512000, 18514000, 18515000, 18516000 and 18517000, the identical 512-position checkpoint won 486 of 1,728 games (28.13%) versus 415 (24.02%) for v17. It converted 178 losses into wins and lost 107 former wins. This descriptive total excludes the initial screen and the identical-model control. The blocks were chosen sequentially, so the pooled result is exploratory. The conservative difference interval spans −2.43 to +10.64 percentage points.
+
+Each lineup contributed 432 boards. With three current v17 opponents, wins increased from 89 to 98. With historical opponents, wins increased from 103 to 136. We have stronger evidence for gains against older bots than for improvements against current opponents. Keep the 512-position checkpoint as the research reference. No experimental policy is enabled in practice play.
+
 ## Repeat
 
 Prepare the [training data and v18 model](V18.md) and install the local training dependencies. From the repository root run

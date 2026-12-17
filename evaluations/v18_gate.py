@@ -119,6 +119,11 @@ def summarize(rows):
 
 
 def check_block(directory, start, count):
+    for path in directory.glob("selfplay-*.jsonl"):
+        for line in path.read_text().splitlines():
+            seed = json.loads(line)["seed"]
+            if start <= seed < start + count:
+                raise ValueError(f"Seed {seed} already used for self-play in {path.name}")
     for pattern in ("league-*.json", "pilot*.json"):
         for path in directory.glob(pattern):
             for row in json.loads(path.read_text())["boards"]:
