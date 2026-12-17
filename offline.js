@@ -1,4 +1,4 @@
-const version = "practice-43fbbb1270149815";
+const version = "practice-f277072a1eff943f";
 const files = ["./", "./LICENSE.txt", "./assets/index-CEckyqBg.css", "./assets/index-DutiiPBD.js", "./assets/tile_brick-Be2DK_vy.svg", "./assets/tile_desert-Bqf8wNtU.svg", "./assets/tile_maritime-h6bSoW8A.svg", "./assets/tile_ore-Buctar0M.svg", "./assets/tile_sheep-DZcEIzs0.svg", "./assets/tile_wheat-Curt2kkm.svg", "./assets/tile_wood-aAw5m9hI.svg", "./engine.zip", "./favicon.ico", "./feedback.html", "./index.html", "./logo192.png", "./logo512.png", "./manifest.json", "./play.html", "./robots.txt", "./runtime/numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl", "./runtime/pyodide-lock.json", "./runtime/pyodide.asm.js", "./runtime/pyodide.asm.wasm", "./runtime/pyodide.js", "./runtime/python_stdlib.zip", "./worker.js"];
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(version);
