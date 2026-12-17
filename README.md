@@ -1,16 +1,16 @@
 # Catan practice bots
 
-## [Play now in your browser →](https://azoghby.github.io/optimizing_catan_bots/)
+## [Play now in your browser →](https://azoghby.github.io/optimizing_catan_bots/practice.html)
 
 Play as Red against three bots. First to 10 points wins. **No install or account needed.**
 
 [Player guide](docs/OFFLINE_PLAYTEST.md) · [Give feedback](https://azoghby.github.io/optimizing_catan_bots/feedback.html) · [Developer guide](docs/DEVELOPMENT.md)
 
-Choose **Classic**, **Fast**, **Advanced** or **Expert** before starting a game. [How the v20 bots think](docs/V20.md)
+New games start with **Fast 20.11**, trained on 92,148 simulated counteroffers. You can also choose Classic, Advanced or Expert. [How the v20 bots think](docs/V20.md)
 
 ### Your first game
 
-1. Select **Play now**. Choose an outlined corner for your settlement, then a dashed edge for your road.
+1. Select **Play now** or **New game**. Choose an outlined corner for your settlement, then a dashed edge for your road.
 2. Open **Turn log** beside your cards to see who collected resources. Expand a turn to review builds and trades.
 3. Use **How to play** for the rules. On a phone, open **Table** for build costs and bot speed.
 
@@ -40,4 +40,4 @@ Tested on Apple silicon. The Mac launcher is unsigned. Intel and Linux are unver
 | [Development and research](docs/DEVELOPMENT.md) | Run a local table, replay a decision or compare strategies |
 | [Playtesting](playtest/README.md) | Volunteer materials and feedback tools |
 
-Built on [Catanatron](https://github.com/bcollazo/catanatron). [Latest strategy study](docs/ROUTE_STUDY.md) · [Development history](docs/development-history.md)
+Built on [Catanatron](https://github.com/bcollazo/catanatron). [Trade negotiation results](docs/V20_NEGOTIATION.md) · [Development history](docs/development-history.md)

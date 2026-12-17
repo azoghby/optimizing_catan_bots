@@ -168,19 +168,34 @@ def main():
     index = UI / "index.html"
     index.write_text(index.read_text().replace('href="/', 'href="./').replace("Strong Catan AI Player", "Practice against three computer players in your browser.")
                      .replace("<title>Catanatron", "<title>Catan practice"))
+    share = """<meta property="og:title" content="Catan practice | Play against three bots" />
+  <meta property="og:description" content="Trade, build and race to 10 points. Play in your browser and pick up offline. No account or install needed." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />"""
+    index.write_text(index.read_text().replace("</head>", share + "\n</head>"))
     change_start = index.read_text().replace('background-color: #030000', 'background-color: #faf8ef')
     if '<div id="root"></div>' not in change_start:
         raise ValueError("Missing startup container")
     index.write_text(change_start.replace('<div id="root"></div>', (HERE / "startup.html").read_text()))
-    run("npm", "run", "build", "--", "--base", "./", cwd=UI)
+    # Old offline caches ignore query strings. Give both worker and engine
+    # distinct paths so a fresh entry page cannot boot a previous policy.
+    DIST.mkdir(exist_ok=True)
+    runtime()
+    archive = DIST / "engine.zip"
+    engine_name = "engine-" + hashlib.sha256(archive.read_bytes()).hexdigest()[:16] + ".zip"
+    archive.rename(DIST / engine_name)
+    script = (HERE / "worker.js").read_text().replace("./engine.zip", "./" + engine_name)
+    worker_name = "worker-" + hashlib.sha256(script.encode()).hexdigest()[:16] + ".js"
+    (DIST / worker_name).write_text(script)
+    change("bridge.ts", "./worker.js", "./" + worker_name)
+    run("npm", "run", "build", "--", "--base", "./", "--emptyOutDir=false", cwd=UI)
     # Distinct navigation path for browsers still serving an old cached root.
     shutil.copy(DIST / "index.html", DIST / "play.html")
     manifest = DIST / "manifest.json"
     info = json.loads(manifest.read_text())
     info.update(short_name="Practice", name="Catan practice", theme_color="#113730", background_color="#f6f6ef")
     manifest.write_text(json.dumps(info, indent=2))
-    runtime()
-    shutil.copy(HERE / "worker.js", DIST)
+    shutil.copy(DIST / "index.html", DIST / "practice.html")
     shutil.copy(ROOT / "playtest/feedback.html", DIST)
     shutil.copy(ROOT / ".upstream/LICENSE", DIST / "LICENSE.txt")
     (DIST / ".nojekyll").touch()

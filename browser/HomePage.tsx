@@ -49,13 +49,28 @@ function OpeningExample() {
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState("V_17");
+  const [mode, setMode] = useState("FAST");
   const [lastGame] = useState(readLastGame);
   const [status, setStatus] = useState(runtime.practiceStatus ?? "");
   const [intent, setIntent] = useState<Intent | null>(null);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
-    if ("serviceWorker" in navigator) navigator.serviceWorker.ready.then(() => setOffline(true));
+    if (!("serviceWorker" in navigator)) return;
+    // An older offline copy can control this tab while the new cache installs.
+    const workers = navigator.serviceWorker;
+    const bundle = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
+    const check = () => workers.controller?.postMessage({ type: "practice-check", bundle });
+    const onMessage = (event: MessageEvent) => {
+      if (event.source === workers.controller && event.data?.type === "practice-ready"
+          && event.data.bundle === bundle) setOffline(true);
+    };
+    workers.addEventListener("message", onMessage);
+    workers.addEventListener("controllerchange", check);
+    check();
+    return () => {
+      workers.removeEventListener("message", onMessage);
+      workers.removeEventListener("controllerchange", check);
+    };
   }, []);
   const [error, setError] = useState("");
   const starting = useRef(false);
@@ -120,7 +135,7 @@ export default function HomePage() {
               <option value="EXPERT">Expert</option>
             </select>
             <small id="bot-hint">{mode === "V_17" ? "Original practice bots. Adjust the pace at the table." :
-              mode === "FAST" ? "Quick decisions with two-turn planning." :
+              mode === "FAST" ? "Two-turn planning and smarter counteroffers." :
               mode === "ADVANCED" ? "Simulates close calls before committing to a move." :
               "Looks further ahead. Tricky moves may take a moment."}</small>
           </div>

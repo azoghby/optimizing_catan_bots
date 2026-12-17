@@ -1,6 +1,6 @@
 # Development and strategy
 
-[Play in your browser](https://azoghby.github.io/optimizing_catan_bots/) · [Back to the project](../README.md)
+[Play in your browser](https://azoghby.github.io/optimizing_catan_bots/practice.html) · [Back to the project](../README.md)
 
 ## About the project
 

@@ -1,10 +1,10 @@
 # Browser practice
 
-[Play now](https://azoghby.github.io/optimizing_catan_bots/)
+[Play now](https://azoghby.github.io/optimizing_catan_bots/practice.html)
 
 The first visit fetches the static game and Python runtime. Wait for **Ready offline** on the home screen before disconnecting. Use the same browser profile and site address to resume. Browser storage can be cleared by private browsing, site-data settings or device storage pressure. A game URL alone cannot transfer the save to another device. Open one live table tab per game.
 
-The React app uses a hash route for saved games. A dedicated Pyodide worker runs the existing Python engine with Classic (v_17) by default and optional [v20 policies](../docs/V20.md). The worker renders seat-filtered JSON for the UI and stores the full local game, including hidden cards, in IndexedDB. This is local practice, so device owners can inspect the underlying storage. There is no remote game service or player account. GitHub Pages serves the files. Feedback downloads a CSV only when requested.
+The React app uses a hash route for saved games. A dedicated Pyodide worker runs the existing Python engine with [Fast 20.11](../docs/V20_NEGOTIATION.md) by default for new games. Existing saves retain their [bot mode](../docs/V20.md). The worker renders seat-filtered JSON for the UI and stores the full local game, including hidden cards, in IndexedDB. This is local practice, so device owners can inspect the underlying storage. There is no remote game service or player account. GitHub Pages serves the files. Feedback downloads a CSV only when requested.
 
 ## Following the game
 

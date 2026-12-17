@@ -6,8 +6,8 @@ Taking part is voluntary. Stop whenever you like, skip any question, or keep you
 
 ## Play in a browser
 
-1. Open [the practice table](https://azoghby.github.io/optimizing_catan_bots/) online. No account or install is needed. If testing offline, wait until **Ready offline** appears, disconnect if convenient and reopen the same link in the same browser.
-2. Click **Play now**. You’re Red. When prompted, choose an outlined corner for a settlement, then a dashed edge for a road. **How to play** explains the rest.
+1. Open [the practice table](https://azoghby.github.io/optimizing_catan_bots/practice.html) online. No account or install is needed. If testing offline, wait until **Ready offline** appears, disconnect if convenient and reopen the same link in the same browser.
+2. Choose **Bots for new games** (Fast is preselected), then click **Play now** or **New game**. **Resume game** keeps your original bots. You’re Red. When prompted, choose an outlined corner for a settlement, then a dashed edge for a road. **How to play** explains the rest.
 3. On a phone, tap **Table** for building costs and bot settings. Open **History** to review moves and development cards. Bots start on **Slow**, with three seconds between decisions. Choose **Normal** for faster play or **Manual** to advance one bot action at a time. Return to **Home** to resume the latest game. Saves stay in this browser. Clearing site data can erase them.
 4. Choose **Give feedback** at the table to include the outcome. If the game fails to load, use the [standalone form](https://azoghby.github.io/optimizing_catan_bots/feedback.html). The form downloads a CSV only when requested.
 
