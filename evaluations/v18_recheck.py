@@ -40,7 +40,11 @@ def positions(variant):
                     yield dict(board=raw["board"], source=raw["source"], seed=int(raw["seed"]),
                                move=move, seat=None)
                 continue
-            if variant == "endgame":
+            if variant == "sites":
+                if raw["points"] != "8" or not any(k in raw["available_representatives"]
+                                                    for k in ("BUILD_CITY", "BUILD_SETTLEMENT")):
+                    continue
+            elif variant == "endgame":
                 if raw["points"] != "8" or "BUILD_CITY" not in raw["available_representatives"]:
                     continue
             elif int(raw["points"]) >= 8 or "BUY_DEVELOPMENT_CARD" not in raw["available_representatives"]:
@@ -88,7 +92,9 @@ def main():
     ap.add_argument("--limit", type=int, default=16)
     ap.add_argument("--worlds", type=int, default=16)
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--variant", choices=POLICIES, default="v18")
+    # The archive indexes own-turn decisions only, never responses to offers.
+    ap.add_argument("--variant", choices=("v18", "sites", "opening", "planning", "offers", "endgame"),
+                    default="v18", help="sites audits v19 placements at eight points")
     args = ap.parse_args()
     if min(args.limit, args.workers, args.worlds) < 1:
         ap.error("Use positive counts")

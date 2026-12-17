@@ -21,6 +21,11 @@ from .v18_gate import V17, TABLES, check_block, latency, play, summarize
 LINEUPS = TABLES + (("v_7", "v_15", "v_16"),)
 POLICIES = {
     "v18": ("bots.v18", "BotPlayer"),
+    "negotiator": ("bots.v19", "Negotiator"),
+    "combined": ("bots.v19", "Combined"),
+    "forecast": ("bots.v19", "BotPlayer"),
+    "sites": ("bots.v19", "Sites"),
+    "trades": ("bots.v19", "Trades"),
     "offers": ("bots.v18_offers", "BotPlayer"),
     "planning": ("bots.v18_plan", "BotPlayer"),
     "opening": ("bots.v18_phases", "OpeningPlayer"),
@@ -110,7 +115,7 @@ def main():
     ap.add_argument("--start", type=int, required=True)
     ap.add_argument("--boards", type=int, default=48)
     ap.add_argument("--workers", type=int, default=4)
-    ap.add_argument("--variants", nargs="*", choices=list(POLICIES)[1:], default=list(POLICIES)[1:])
+    ap.add_argument("--variants", nargs="*", choices=list(POLICIES)[1:], default=["offers", "planning", "opening", "endgame"])
     ap.add_argument("--model", type=Path, default=MODEL)
     ap.add_argument("--reference", type=Path, help="Also seat a second frozen midgame checkpoint")
     ap.add_argument("--challenger", type=Path, help="Test another child on the same boards as the reference")
@@ -131,7 +136,7 @@ def main():
         challenger_digest = sha256(challenger.read_bytes()).hexdigest()
     check_block(MODEL.parent, args.start, args.boards)
     digest = sha256(args.model.read_bytes()).hexdigest()
-    trade_digest = sha256(TRADE_MODEL.read_bytes()).hexdigest() if "offers" in names else None
+    trade_digest = sha256(TRADE_MODEL.read_bytes()).hexdigest() if {"offers", "negotiator", "combined"}.intersection(names) else None
     rows = []
     timing = {n: Counter() for n in ["v17", *names]}
     with TemporaryDirectory() as home:
