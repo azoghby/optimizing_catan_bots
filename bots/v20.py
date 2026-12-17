@@ -114,11 +114,12 @@ def followup(game, tree, path):
     return move
 
 
-def simulate(root, first, seed, rounds, deadline, tree):
+def simulate(root, first, seed, rounds, deadline, tree, evaluator=evaluate, rollout=None):
     game = root.copy()
     s = game.state
     game.random = s.random = Random(seed)
     dice = Random(seed ^ 0xC20)
+    policy_rng = Random(seed ^ 0xD20) if rollout else None
     s.players = [Rollout(c) for c in s.colors]
     action = first
     path = [first]
@@ -133,9 +134,10 @@ def simulate(root, first, seed, rounds, deadline, tree):
             result = 10. if winner == first.color else -10.
             break
         if s.num_turns >= stop:
-            result = evaluate(game, first.color)
+            result = evaluator(game, first.color)
             break
-        action = followup(game, tree if s.current_color() == first.color else None, path)
+        active = tree if s.current_color() == first.color else None
+        action = rollout(game, active, path, policy_rng) if rollout else followup(game, active, path)
     else:
         return None
     for i in range(1, len(path)):
@@ -143,7 +145,7 @@ def simulate(root, first, seed, rounds, deadline, tree):
     return result
 
 
-def search(game, choices, worlds, rounds, deadline):
+def search(game, choices, worlds, rounds, deadline, evaluator=evaluate, rollout=None):
     """Successive elimination with a paired baseline in every sampled world."""
     moves = [a for a, _ in choices]
     samples = [[] for _ in moves]
@@ -157,7 +159,7 @@ def search(game, choices, worlds, rounds, deadline):
         root = sampled_game(game, seed)
         scores = {}
         for j in active:
-            scores[j] = simulate(root, moves[j], seed, rounds, deadline, tree)
+            scores[j] = simulate(root, moves[j], seed, rounds, deadline, tree, evaluator, rollout)
             if scores[j] is None:
                 return samples
         for j in active:
@@ -167,8 +169,8 @@ def search(game, choices, worlds, rounds, deadline):
     return samples
 
 
-def select(samples):
-    best, gain = 0, .18
+def select(samples, margin=.18):
+    best, gain = 0, margin
     for j, deltas in enumerate(samples[1:], 1):
         n = len(deltas)
         if n < 2 or n != len(samples[0]):
@@ -182,6 +184,9 @@ def select(samples):
 
 class Advanced(Fast):
     LABEL = "Advanced"
+    evaluator = staticmethod(evaluate)
+    rollout = None
+    margin = .18
     budget = .25
     worlds = 4
     rounds = 1
@@ -195,8 +200,8 @@ class Advanced(Fast):
             return base
         if self.rounds == 1:
             choices = choices[:2]
-        samples = search(game, choices, self.worlds, self.rounds, deadline)
-        best = select(samples)
+        samples = search(game, choices, self.worlds, self.rounds, deadline, self.evaluator, self.rollout)
+        best = select(samples, self.margin)
         self.last_search = (len(samples[0]), best)
         return choices[best][0]
 

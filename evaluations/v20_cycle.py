@@ -14,6 +14,11 @@ from bots.v20_2 import Expert22, SearchMixin
 from bots.v20_3 import Fast23
 from bots.v20_4 import Expert24
 from bots.v20_5 import Fast25
+from bots.v20_6 import Expert26
+from bots.v20_7 import Fast27
+from bots.v20_8 import Fast28
+from bots.v20_9 import Fast29
+from bots.v20_10 import Expert210
 from .v20_seeds import reserve
 from .v18_gate import play, latency, schedule
 from .v18_league import comparison
@@ -24,7 +29,8 @@ class Combined(SearchMixin, Fast21):
 
 
 POLICIES = dict(fast=Fast, expert=Expert, opening=Fast21, closing=Expert22,
-                combined=Combined, tactical=Fast23, gated=Expert24, optimized=Fast25)
+                combined=Combined, tactical=Fast23, gated=Expert24, optimized=Fast25,
+                value=Expert26, pressure=Fast27, discard=Fast28, both=Fast29, rollout=Expert210)
 
 
 def configure(weights):
@@ -32,15 +38,17 @@ def configure(weights):
 
 
 def board(task):
-    i, seed, names = task
-    table, seat, styles = schedule(i)
+    i, seed, names, *flags = task
+    fast_table = bool(flags and flags[0])
+    table, seat, styles = (3, i % 4, ("fast25",)*3) if fast_table else schedule(i)
+    historical = {"fast25": Fast25} if fast_table else None
     colors = Game([Player(c) for c in Color], seed=seed).state.colors
     actor = colors[seat]
     rivals = {colors[(seat+j+1) % 4]: style for j, style in enumerate(styles)}
     winners, times, changes = {}, {}, {}
     for name in names:
         moves = []
-        winners[name], times[name] = play(seed, actor, rivals, POLICIES[name], moves=moves)
+        winners[name], times[name] = play(seed, actor, rivals, POLICIES[name], historical=historical, moves=moves)
         if name == names[0]:
             reference = moves
         else:
@@ -67,6 +75,7 @@ def main():
     parser.add_argument("--boards", type=int, default=192)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--gate", type=Path)
+    parser.add_argument("--fast-table", action="store_true", help="Face three frozen Fast 20.5 bots")
     parser.add_argument("names", nargs="+", choices=POLICIES)
     args = parser.parse_args()
     names = args.names
@@ -90,7 +99,7 @@ def main():
     hist = {n: Counter() for n in names}
     with reserve(folder, "cycle", args.start, args.boards) as (path, out), ProcessPoolExecutor(
             args.workers, initializer=configure, initargs=(weights,)) as pool:
-        for row, times in pool.map(board, [(i, args.start+i, names) for i in range(args.boards)]):
+        for row, times in pool.map(board, [(i, args.start+i, names, args.fast_table) for i in range(args.boards)]):
             rows.append(row)
             print(json.dumps(row), file=out, flush=True)
             for n in names:
