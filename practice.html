@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="./favicon.ico" />
+  <meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Practice against three computer players in your browser." />
+  <link rel="apple-touch-icon" href="./logo192.png" />
+  <!--
+      manifest.json provides metadata used when your web app is installed on a
+      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
+    -->
+  <link rel="manifest" href="./manifest.json" />
+  <title>Catan practice</title>
+
+<meta property="og:title" content="Catan practice | Play against three bots" />
+  <meta property="og:description" content="Trade, build and race to 10 points. Play in your browser and pick up offline. No account or install needed." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary" />
+  <script type="module" crossorigin src="./assets/index-BHajmRG5.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CEckyqBg.css">
+</head>
+
+<body style="background-color: #faf8ef">
+  <noscript>You need to enable JavaScript to run this app.</noscript>
+  <div id="root"><div id="startup" style="position:fixed;inset:0;display:grid;place-content:center;background:#faf8ef;color:#183d34;padding:24px;text-align:center;font:16px/1.5 system-ui">
+  <h1 style="font:32px Georgia,serif;margin:0">Catan practice</h1>
+  <p id="startup-status" role="status">Opening the game…</p>
+  <a id="retry-game" style="color:#145741;padding:12px" href="./play.html">Try again</a>
+</div></div>
+<script>
+  // Run before the module so a missing bundle cannot leave an empty screen.
+  const retryGame = document.getElementById('retry-game');
+  retryGame.href = './play.html?retry=' + Date.now() + location.hash;
+  function showStartupError() {
+    const status = document.getElementById('startup-status');
+    if (status) status.textContent = 'The game didn’t open. Check your connection or try opening this link in Chrome or Safari.';
+  }
+  window.addEventListener('error', showStartupError, true);
+  window.setTimeout(showStartupError, 12000);
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./offline.js', {updateViaCache:'none'}).catch(() => {});
+  }
+</script>
+
+</body>
+
+</html>
