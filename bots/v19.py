@@ -114,7 +114,7 @@ class Trades(BotPlayer):
     sites = False
 
 
-def adjust_offer(game, base, points, predict=None):
+def adjust_offer(game, base, points, predict=None, eligible_only=False, preserve=False):
     """Preserve the requested bundle and compare payment alternatives."""
     from catanatron.game import is_valid_action
     from catanatron.state_functions import get_visible_victory_points
@@ -134,6 +134,8 @@ def adjust_offer(game, base, points, predict=None):
             break
         if a.action_type == T.OFFER_TRADE:
             seen.add(tuple(a.value))
+        elif preserve and a.action_type == T.CONFIRM_TRADE:
+            seen.add(tuple(a.value[:10]))
     deals = [give + ask]
     for i in range(5):
         if hand[i] and not give[i] and not ask[i]:
@@ -152,11 +154,31 @@ def adjust_offer(game, base, points, predict=None):
     hands = [hand + ask - np.array(t[:5]) for t in deals]
     # Keep every directly affordable build from the original terms.
     required = [cost for cost in costs if np.all(hands[0] >= cost)]
+    if preserve:
+        # Protect bank/port conversions and the road needed to reach an open
+        # site. The received cards must still buy what the original deal bought.
+        ports = board.get_player_port_resources(color)
+        ratios = np.array([2 if r in ports else 3 if None in ports else 4 for r in RESOURCES])
+        if (own.count("SETTLEMENT") < 5 and not board.buildable_node_ids(color)
+                and any(n in board.board_buildable_ids for e in board.buildable_edges(color) for n in e)):
+            costs.append(ROAD_SETTLEMENT)
+        def payable(h, cost):
+            delta = h - cost
+            missing = np.maximum(0, -delta)
+            return np.all(missing <= state.resource_freqdeck) and funded(h, ratios, cost)
+        protected = [c for c in costs if payable(hands[0], c)]
     moves = [(a.color.name, a.action_type.name, list(a.value) if a.action_type == T.OFFER_TRADE else None)
              for a in (r.action for r in state.action_records)]
     inputs = [x for deal in deals for x in offer_features(moves, color.name, deal, [c.name for c in others])]
+    if eligible_only:
+        from catanatron.state_functions import player_num_resource_cards
+        eligible = [i for i, c in enumerate(others) if player_num_resource_cards(state, c) >= sum(ask)]
+        if not eligible:
+            return base
+    else:
+        eligible = range(len(others))
     estimates = predict(inputs) if predict else predictor().predict_proba(inputs, thread_count=1)
-    acceptance = estimates[:, 2].reshape(-1, 3).max(axis=1)
+    acceptance = estimates[:, 2].reshape(-1, 3)[:, eligible].max(axis=1)
 
     def value(h):
         immediate = max((.35 if cost == DEVELOPMENT else 1. for cost in costs
@@ -167,6 +189,10 @@ def adjust_offer(game, base, points, predict=None):
     # Discount speculative benefits by the most receptive player's probability.
     scores = [p * (value(h) - wait) if all(np.all(h >= cost) for cost in required) else -np.inf
               for p, h in zip(acceptance, hands)]
+    if preserve:
+        for i, h in enumerate(hands):
+            if not all(payable(h, c) for c in protected):
+                scores[i] = -np.inf
     best = int(np.argmax(scores))
     if scores[best] > max(0., scores[0]) + .025:
         action = base._replace(value=deals[best])
@@ -178,11 +204,12 @@ def adjust_offer(game, base, points, predict=None):
 class Negotiator(Parent):
     LABEL = "v19 outgoing offers"
     predict = None
+    preserve = False
 
     def decide(self, game, playable_actions):
         action = super().decide(game, playable_actions)
         if action.action_type == T.OFFER_TRADE and game.vps_to_win == 10 and len(game.state.colors) == 4:
-            return adjust_offer(game, action, get_actual_victory_points(game.state, self.color), self.predict)
+            return adjust_offer(game, action, get_actual_victory_points(game.state, self.color), self.predict, self.remember_terms, self.preserve)
         return action
 
 

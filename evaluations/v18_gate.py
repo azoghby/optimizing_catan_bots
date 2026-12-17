@@ -39,7 +39,7 @@ def schedule(index):
     return table, seat, styles[offset:] + styles[:offset]
 
 
-def play(seed, actor, rivals, policy, *, historical=None, moves=None):
+def play(seed, actor, rivals, policy, *, historical=None, moves=None, history=None):
     historical = historical or {}
     players = []
     for color in Color:
@@ -62,6 +62,8 @@ def play(seed, actor, rivals, policy, *, historical=None, moves=None):
                 style = "normal"
             action = styled_decision("normal" if style == "weighted_random" else style,
                                      player, game, game.playable_actions)
+        if history is not None:
+            history.append(action)
         if moves is not None and player.color == actor:
             moves.append(action)
         record = None

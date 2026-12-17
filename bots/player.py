@@ -107,6 +107,8 @@ class BotPlayer(Player):
     LABEL = "v_17"
     compare_port_city = False
     card_port_builds = False
+    remember_terms = False
+    learned_counter = False
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
@@ -114,7 +116,7 @@ class BotPlayer(Player):
             return playable_actions[0]
         state = game.state
         offers_this_turn = []
-        confirmed_this_turn = False
+        confirmed_this_turn = ()
         declined = []
         recent_actions = []
         turns_back = 0
@@ -126,7 +128,7 @@ class BotPlayer(Player):
                 if turns_back > 2 * len(state.colors):
                     break
             elif action.action_type == ActionType.CONFIRM_TRADE and not turns_back and action.color == self.color:
-                confirmed_this_turn = True
+                confirmed_this_turn = tuple(action.value[:10])
             elif action.action_type == ActionType.ACCEPT_TRADE:
                 accepted = True
             elif action.action_type == ActionType.OFFER_TRADE:
@@ -209,14 +211,19 @@ class BotPlayer(Player):
             if card != "VICTORY_POINT":
                 count -= sum(get_played_dev_cards(state, c, card) for c in state.colors)
             unseen.append(count)
+        confirmed = ()
+        if confirmed_this_turn and len(offers_this_turn) == 1:
+            confirmed = confirmed_this_turn if self.remember_terms else offers_this_turn[0]
+            if confirmed != offers_this_turn[0]:
+                declined.append(offers_this_turn[0])
         table = TradeTable(seats, state.colors[state.current_turn_index], tuple(declined),
                            get_actual_victory_points(state, self.color), game.vps_to_win,
                            tuple(state.resource_freqdeck), get_dev_cards_in_hand(state, self.color, "KNIGHT"),
                            state.is_initial_build_phase, tuple(unseen), worlds, state.discard_limit,
                            state.discard_counts[state.color_to_index[self.color]], state.free_roads_available,
                            player_can_play_dev(state, self.color, "YEAR_OF_PLENTY"),
-                           offers_this_turn[0] if confirmed_this_turn and len(offers_this_turn) == 1 else (),
-                           len(offers_this_turn) >= 2, self.compare_port_city, self.card_port_builds)
+                           confirmed,
+                           len(offers_this_turn) >= 2, self.compare_port_city, self.card_port_builds, self.learned_counter)
         return self.select_move(self.color, own_hand, state.board,
                                 playable_actions, bool(offers_this_turn), table)
 

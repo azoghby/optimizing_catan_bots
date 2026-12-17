@@ -19,6 +19,8 @@ from bots.v20_7 import Fast27
 from bots.v20_8 import Fast28
 from bots.v20_9 import Fast29
 from bots.v20_10 import Expert210
+from bots.v20_negotiation import Retry, Credible, Selective, Bargain, Focused, Firm, Consistent, Fast211
+from bots.v20_counter import CounterPlayer
 from .v20_seeds import reserve
 from .v18_gate import play, latency, schedule
 from .v18_league import comparison
@@ -30,11 +32,34 @@ class Combined(SearchMixin, Fast21):
 
 POLICIES = dict(fast=Fast, expert=Expert, opening=Fast21, closing=Expert22,
                 combined=Combined, tactical=Fast23, gated=Expert24, optimized=Fast25,
-                value=Expert26, pressure=Fast27, discard=Fast28, both=Fast29, rollout=Expert210)
+                value=Expert26, pressure=Fast27, discard=Fast28, both=Fast29, rollout=Expert210, retry=Retry, counter=CounterPlayer,
+                credible=Credible, selective=Selective, bargain=Bargain, focused=Focused, firm=Firm, consistent=Consistent, negotiation=Fast211)
 
 
 def configure(weights):
     Expert24.weights = weights
+
+
+def trade_stats(history, actor):
+    counts = Counter()
+    reply = None
+    accepted = False
+    for action in history:
+        kind = action.action_type.name
+        if action.color == actor and kind.endswith("_TRADE"):
+            counts[kind] += 1
+        if kind == "OFFER_TRADE":
+            reply = None
+            accepted = False
+        if kind == "ACCEPT_TRADE":
+            accepted = True
+        if kind == "CANCEL_TRADE" and action.color == actor and accepted:
+            counts["CANCEL_AFTER_YES"] += 1
+        if action.color == actor and kind in ("COUNTER_TRADE", "ACCEPT_TRADE"):
+            reply = kind
+        elif kind == "CONFIRM_TRADE" and action.value[10] == actor and reply:
+            counts["CLOSED_" + reply] += 1
+    return dict(counts)
 
 
 def board(task):
@@ -42,13 +67,17 @@ def board(task):
     fast_table = bool(flags and flags[0])
     table, seat, styles = (3, i % 4, ("fast25",)*3) if fast_table else schedule(i)
     historical = {"fast25": Fast25} if fast_table else None
+    if len(flags) > 1 and flags[1]:
+        table, seat, styles = 4, i % 4, ("fast27",)*3
+        historical = {"fast27": Fast27}
     colors = Game([Player(c) for c in Color], seed=seed).state.colors
     actor = colors[seat]
     rivals = {colors[(seat+j+1) % 4]: style for j, style in enumerate(styles)}
-    winners, times, changes = {}, {}, {}
+    winners, times, changes, trades = {}, {}, {}, {}
     for name in names:
-        moves = []
-        winners[name], times[name] = play(seed, actor, rivals, POLICIES[name], historical=historical, moves=moves)
+        moves, history = [], []
+        winners[name], times[name] = play(seed, actor, rivals, POLICIES[name], historical=historical, moves=moves, history=history)
+        trades[name] = trade_stats(history, actor)
         if name == names[0]:
             reference = moves
         else:
@@ -57,7 +86,7 @@ def board(task):
             if not changes[name] and (len(reference) != len(moves) or winners[name] != winners[names[0]]):
                 raise RuntimeError(f"Inconsistent replay {seed}")
     return dict(seed=seed, table=table, seat=seat, actor=actor.value, winners=winners,
-                changes=changes), times
+                changes=changes, trades=trades), times
 
 
 def summarize(rows, base, name):
@@ -75,7 +104,9 @@ def main():
     parser.add_argument("--boards", type=int, default=192)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--gate", type=Path)
-    parser.add_argument("--fast-table", action="store_true", help="Face three frozen Fast 20.5 bots")
+    tables = parser.add_mutually_exclusive_group()
+    tables.add_argument("--live-table", action="store_true", help="Face three frozen Fast 20.7 bots")
+    tables.add_argument("--fast-table", action="store_true", help="Face three frozen Fast 20.5 bots")
     parser.add_argument("names", nargs="+", choices=POLICIES)
     args = parser.parse_args()
     names = args.names
@@ -99,7 +130,7 @@ def main():
     hist = {n: Counter() for n in names}
     with reserve(folder, "cycle", args.start, args.boards) as (path, out), ProcessPoolExecutor(
             args.workers, initializer=configure, initargs=(weights,)) as pool:
-        for row, times in pool.map(board, [(i, args.start+i, names, args.fast_table) for i in range(args.boards)]):
+        for row, times in pool.map(board, [(i, args.start+i, names, args.fast_table, args.live_table) for i in range(args.boards)]):
             rows.append(row)
             print(json.dumps(row), file=out, flush=True)
             for n in names:

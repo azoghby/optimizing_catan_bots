@@ -57,6 +57,7 @@ class TradeTable:
     followup_offer: bool = False
     compare_port_city: bool = False
     card_port_builds: bool = False
+    learned_counter: bool = False
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
@@ -349,6 +350,11 @@ def counteroffer(original, hand, response_gain, board, color, table):
                for i,(n,old) in enumerate(zip(give,offered))):
             continue
         terms = give + get
+        if table.learned_counter:
+            required = [max(n, m) for n, m in zip(give, offered)]
+            if sum(required) > seat.hand_size or any(
+                    n > 19-stock-h for n,stock,h in zip(required, table.bank, hand)):
+                continue
         gain = response_gain(terms)
         if gain <= .15:
             continue
@@ -358,6 +364,9 @@ def counteroffer(original, hand, response_gain, board, color, table):
         if balance < .85:
             continue
         rank = min(gain, 4.) * min(balance, 1.4)
+        if table.learned_counter:
+            from .counter_value import confirmation
+            rank *= confirmation(original, terms) / .26
         if rank > best_score:
             best, best_score = terms, rank
     return best

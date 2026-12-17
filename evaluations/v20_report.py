@@ -5,7 +5,7 @@ where play diverged, not which move caused a win. Same-kind differences
 include a changed tile, trade bundle or other action argument.
 """
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
 
@@ -14,6 +14,7 @@ from .v20_cycle import summarize
 
 LINEUPS = dict(enumerate(TABLES))
 LINEUPS[3] = ('fast25',) * 3
+LINEUPS[4] = ('fast27',) * 3
 
 
 def grouped(rows, names, key):
@@ -45,7 +46,14 @@ def results(rows):
         return " -> ".join(change)
 
     tables = grouped(rows, names, lambda r: r["table"])
-    return dict(policies=names, overall=summarize(rows, *names), tables=tables,
+    trades = {}
+    if all("trades" in row for row in rows):
+        for name in names:
+            totals = Counter()
+            for row in rows:
+                totals.update(row["trades"][name])
+            trades[name] = dict(totals)
+    return dict(policies=names, trades=trades, overall=summarize(rows, *names), tables=tables,
                 lineups={i: LINEUPS[i] for i in tables},
                 seats=grouped(rows, names, lambda r: r.get("seat", -1)),
                 first_changes=grouped(rows, names, first_change))
