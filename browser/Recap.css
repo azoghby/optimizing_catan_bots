@@ -1,0 +1,71 @@
+dialog.recap {
+  width:min(600px,96vw); max-width:none; max-height:94dvh; padding:0; border:0; border-radius:14px;
+  color:var(--ink); background:var(--paper); font:14px/1.4 system-ui; font-variant-numeric:tabular-nums;
+  margin:auto; overscroll-behavior:contain; text-align:left;
+}
+.recap::backdrop {background:#071e1ab8}
+.recap header,.recap-heading {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.recap header {position:sticky;top:0;z-index:2;background:#174c3d;color:#faf8ef;padding:16px 24px}
+.recap h2,.recap h3 {margin:0;font:normal 32px/1.15 Georgia,serif;letter-spacing:-.5px}
+.recap h3 {font-size:23px}
+.recap #recap-title:focus {outline:none}
+.table-nav .recap header button {min-height:44px;background:#ffedc4;color:#183d34;white-space:nowrap}
+.recap-body {padding:12px 24px 20px}
+.recap table {width:100%;border-collapse:collapse;color:inherit;font:inherit}
+.recap th,.recap td {text-align:right;padding:6px 0;border-bottom:1px solid #dcdfd4}
+.recap th:first-child {text-align:left}
+.recap th {font-weight:600}
+.recap thead th,.recap p,.recap-heading span {color:#52675d;font:13px/1.4 system-ui}
+.recap p {margin:7px 0 0}
+.recap th .house {width:13px;height:13px;margin-right:7px}
+.recap .piece {vertical-align:middle;width:26px;height:26px;margin-right:-3px}
+.recap section {margin-top:12px}
+.recap-heading {min-height:36px}
+.recap-heading span:before {content:"";display:inline-block;width:20px;border-top:2px dashed #926024;vertical-align:middle;margin-right:6px}
+.table-nav .recap-heading button {background:transparent;color:#145841;text-decoration:underline;min-height:36px;padding:0 6px}
+.recap-chart {display:grid;grid-template-columns:repeat(11,1fr);margin-top:5px}
+.table-nav .recap-chart button {background:none;border:0;color:inherit;min-width:0;padding:24px 0 3px;font-size:14px}
+.table-nav .recap-chart button:is(:hover,[aria-pressed=true]) {background:#e1eadd}
+.recap-track {display:block;height:clamp(62px,10vh,100px);position:relative;border-bottom:1px solid #bac6bd}
+.recap-track span {background:#307965;position:absolute;bottom:0;left:22%;width:56%;border-radius:3px 3px 0 0}
+.recap-track b {position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:4px}
+.recap-track i {position:absolute;left:12%;right:12%;border-top:2px dashed #926024;box-shadow:0 1px #fff7da;pointer-events:none}
+.recap-chart strong {display:block;margin:4px auto 0;line-height:26px;width:26px;border-radius:50%;background:#f3e5c1;color:#47371c}
+.recap-chart [aria-pressed=true] strong {background:#174c3d;color:white}
+@media(max-width:520px){
+  .recap header {padding:12px}
+  .recap h2 {font-size:27px}
+  .recap-body {padding:8px 12px 16px}
+  .recap thead th,.recap p,.recap-heading span,.recap header div div {font-size:12px}
+  .recap th .house {margin-right:4px;width:11px;height:11px}
+  .recap .piece {width:22px;height:22px}
+  .recap-chart strong {width:22px;line-height:22px}
+  .recap-body table {font-size:13px}
+}
+.recap-tabs {display:flex;border-bottom:1px solid var(--line);padding:0 14px}
+.table-nav .recap-tabs button {background:none;border:0;border-radius:0;color:#52675d;min-height:44px;padding:0 14px;border-bottom:3px solid transparent}
+.table-nav .recap-tabs [aria-pressed=true] {color:#145841;border-color:#145841}
+.recap .analysis {padding-top:18px}
+.analysis .piece {margin:0 6px 0 0}
+.analysis table {margin:10px 0 20px}
+.analysis td[data-sign="1"] {color:#116348}
+.analysis td[data-sign="-1"] {color:#9f3d20}
+.analysis tr:last-child {font-weight:700}
+.analysis article {padding:12px 0;border-bottom:1px solid var(--line)}
+.analysis article > div:first-child {display:flex;align-items:center;justify-content:space-between;font-size:13px;color:#52675d;margin-bottom:5px}
+#root .analysis article a {color:#145841;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+.analysis article p {margin-top:3px}
+.analysis section button {margin-top:14px}
+@media(max-width:400px){
+  .analysis .piece {width:18px;height:18px;margin-right:3px}
+  .analysis table thead th {font-size:11px}
+  .analysis table {font-size:12px}
+}
+
+.analysis .site-yield {display:grid;grid-template-columns:1.35fr repeat(3,1fr) 1.3fr;align-items:center;gap:3px;margin:6px 0;font-size:13px}
+.analysis .site-yield b {grid-column:5;text-align:right}
+.analysis .site-yield .piece {width:23px;height:23px;margin:0 2px 0 0}
+@media(max-width:400px){
+  .analysis .site-yield {font-size:12px;grid-template-columns:1.55fr repeat(3,1fr) 1.2fr}
+  .analysis .site-yield .piece {width:18px;height:18px}
+}
