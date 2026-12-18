@@ -21,6 +21,7 @@ from bots.v20_9 import Fast29
 from bots.v20_10 import Expert210
 from bots.v20_negotiation import Retry, Credible, Selective, Bargain, Focused, Firm, Consistent, Fast211
 from bots.v20_counter import CounterPlayer
+from bots.v20_12 import DistinctRoutes, Fast212
 from .v20_seeds import reserve
 from .v18_gate import play, latency, schedule
 from .v18_league import comparison
@@ -33,7 +34,7 @@ class Combined(SearchMixin, Fast21):
 POLICIES = dict(fast=Fast, expert=Expert, opening=Fast21, closing=Expert22,
                 combined=Combined, tactical=Fast23, gated=Expert24, optimized=Fast25,
                 value=Expert26, pressure=Fast27, discard=Fast28, both=Fast29, rollout=Expert210, retry=Retry, counter=CounterPlayer,
-                credible=Credible, selective=Selective, bargain=Bargain, focused=Focused, firm=Firm, consistent=Consistent, negotiation=Fast211)
+                credible=Credible, selective=Selective, bargain=Bargain, focused=Focused, firm=Firm, consistent=Consistent, negotiation=Fast211, routes=Fast212, distinct=DistinctRoutes)
 
 
 def configure(weights):
