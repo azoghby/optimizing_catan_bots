@@ -124,8 +124,11 @@ def view(game, doc, latest=True):
     data["roll_payouts"] = {k: v for k, v in doc["payouts"].items() if int(k) <= data["state_index"]}
     winner = game.winning_color()
     if winner is not None:
-        key = player_key(game.state, winner)
-        data["winner_points"] = game.state.player_state[f"{key}_ACTUAL_VICTORY_POINTS"]
+        data["final_points"] = {
+            c.value: game.state.player_state[f"{player_key(game.state, c)}_ACTUAL_VICTORY_POINTS"]
+            for c in game.state.colors
+        }
+        data["winner_points"] = data["final_points"][winner.value]
     data["development_listdeck"] = {"UNKNOWN": len(game.state.development_listdeck)}
     for entry in data["action_records"]:
         action = entry[0]
@@ -199,6 +202,14 @@ def route(method, path, body):
     game_id, resource = match.groups()
     check(all(seat.upper() == "RED" for seat in query.get("as", [])), 403)
     doc = load(game_id)
+    if method == "GET" and resource == "analysis":
+        check(restore(doc).winning_color() is not None, 409)
+        if __package__:
+            from .review import analyze
+        else:  # The browser archive loads engine as a top-level module.
+            from review import analyze
+        initial = state_from_json(doc["base"], players(doc.get("mode", "V_17")))
+        return 200, analyze(initial, doc["head"]["action_records"])
     if method == "GET" and resource.startswith("states/"):
         index = resource[7:]
         return view(restore(doc, index), doc, index == "latest")

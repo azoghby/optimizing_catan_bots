@@ -106,10 +106,14 @@ class BrowserEngineTests(unittest.TestCase):
         self.assertEqual(prior["state_index"], 2)
         self.assertNotIn("seat_control", prior)
         self.assertNotIn("winner_points", prior)
+        self.assertNotIn("final_points", prior)
         self.assertEqual(prior["current_playable_actions"], [])
         self.assertNotIn("private", json.dumps(prior))
         self.assertEqual(self.call("GET", "controller")["state_index"], 3)
         self.assertEqual(self.file.read_bytes(), before)
+
+    def test_review_requires_finished_game(self):
+        self.call("GET", "analysis", expected=409)
 
     def test_complete_game_history_and_hidden_information(self):
         self.call("PUT", "controller", dict(controller="v_17", revision=0, state_index=0))
@@ -123,12 +127,25 @@ class BrowserEngineTests(unittest.TestCase):
         historical = self.call("GET", "states/" + str(i + 1))
         self.assertIsNotNone(latest["winning_color"])
         self.assertGreaterEqual(latest["winner_points"], 10)
+        self.assertEqual(set(latest["final_points"]), set(latest["colors"]))
+        self.assertEqual(latest["final_points"][latest["winning_color"]], latest["winner_points"])
+        self.assertEqual(latest["final_points"], historical["final_points"])
         self.assertEqual(latest["winner_points"], historical["winner_points"])
         self.assertEqual(latest["action_records"], historical["action_records"])
         self.assertEqual(latest["player_state"], historical["player_state"])
         rolls = {str(i): result for i, (action, result) in enumerate(latest["action_records"], 1)
                  if action[1] == "ROLL"}
         payouts = latest["roll_payouts"]
+        before = self.file.read_bytes()
+        review = self.call("GET", "analysis")
+        self.assertEqual(self.file.read_bytes(), before)
+        self.assertEqual(review["actual"], [sum(p.get("RED", [0]*5)[j] for p in payouts.values()) for j in range(5)])
+        self.assertGreater(sum(review["expected"]), 0)
+        self.assertEqual(len([d for d in review["decisions"] if not d["turn"]]), 2)
+        for d in review["decisions"]:
+            self.assertEqual(latest["action_records"][d["move"]-1][0][0], "RED")
+            if d["kind"] == "site":
+                self.assertGreaterEqual(d["best"]["pips"], d["chosen"]["pips"])
         self.assertEqual(set(payouts), set(rolls))
         self.assertTrue(any(payouts.values()))
         self.assertEqual(payouts, historical["roll_payouts"])

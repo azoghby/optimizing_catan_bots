@@ -50,6 +50,7 @@ def runtime():
                 archive.write(path, rel.as_posix())
         archive.write(ROOT / ".upstream/LICENSE", "Catanatron-LICENSE")
         archive.write(HERE / "engine.py", "engine.py")
+        archive.write(HERE / "review.py", "review.py")
         for module in ("__init__ army_draw bot card_memory card_timing development discard intelligence land_strategy "
                        "opening_plan player production_forecast race_search trade_policy turn_search threat_routes "
                        "midgame_policy v18 v18_phases v18_offers v18_plan v19 v20 v20_trade v20_5 v20_public v20_7 v20_negotiation counter_value").split():
@@ -78,7 +79,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("HomePage.tsx", "HomePage.css", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
@@ -92,9 +93,9 @@ def main():
     change("pages/ActionsToolbar.tsx", "proposer={gameState.colors[gameState.current_turn_index]}",
            "proposer={gameState.colors[gameState.current_turn_index]} accepted={gameState.colors.filter((_,i) => gameState.acceptees?.[i])}")
     change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { mode?: string; assisted?: "yes" | "no" | "unknown";')
-    change("utils/api.types.ts", "winning_color: Color | null;", "winning_color: Color | null; winner_points?: number;")
+    change("utils/api.types.ts", "winning_color: Color | null;", "winning_color: Color | null; winner_points?: number; final_points?: Partial<Record<Color, number>>;")
     change("pages/TableScores.tsx", "color, vp: (color === human",
-           "color, vp: (color === state.winning_color ? state.winner_points : undefined) ?? (color === human")
+           "color, vp: state.final_points?.[color] ?? (color === state.winning_color ? state.winner_points : undefined) ?? (color === human")
     toolbar = UI / "src/pages/ActionsToolbar.tsx"
     toolbar.write_text('import Feedback from "./Feedback";\n' + toolbar.read_text())
     change("pages/ActionsToolbar.tsx", "{(botsTurn || gameState.winning_color) && (",
