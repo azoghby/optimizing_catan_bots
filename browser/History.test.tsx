@@ -43,3 +43,17 @@ test("rolls without gains show just the roll line",()=>{
   }
   unmount();
 });
+
+test("show the card lost by Red and conceal steals between bots",()=>{
+  const game=makeGameState({action_records:[
+    [["BLUE","ROLL",null],[4,3]],
+    [["BLUE","MOVE_ROBBER",[[0,0,0],"RED"]],"BRICK"],
+    [["WHITE","ROLL",null],[4,3]],
+    [["WHITE","MOVE_ROBBER",[[0,0,0],"BLUE"]],"ORE"],
+  ]});
+  const {container,unmount}=render(<TurnPanel game={game}/>);
+  const steals=container.querySelectorAll(".steal-result");
+  expect(steals[0].textContent).toContain("White stole a card from Blue");
+  expect(steals[1].textContent).toContain("1 brick from you");
+  unmount();
+});

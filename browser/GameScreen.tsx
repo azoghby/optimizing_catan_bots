@@ -10,7 +10,8 @@ import ActionsToolbar from "./ActionsToolbar";
 
 import "./GameScreen.scss";
 import { RollFeedback } from "./Production";
-import History, { TurnPanel } from "./History";
+import {theft} from "./Exchange";
+import History, { StealResult, TurnPanel } from "./History";
 import TableScores from "./TableScores";
 import { store } from "../store";
 import ACTIONS from "../actions";
@@ -77,8 +78,9 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     game.current_prompt === "DECIDE_TRADE" ? name+" is reviewing the offer" :
     game.current_prompt === "DECIDE_ACCEPTEES" ? name+" is choosing a trading partner" :
     game.is_initial_build_phase ? "Placing starting pieces" : "Waiting for " + name;
+  const stolen = !replayMode && !game.winning_color && !placement && theft(game.action_records[game.action_records.length-1]);
   const trade = !replayMode && !game.winning_color && !placement && tradeUpdate(game);
-  return <RollFeedback game={game} key={gameId}><main className="island-table" data-panel={panel} onKeyDown={e => {
+  return <RollFeedback replay={replayMode} game={game} key={gameId}><main className="island-table" data-panel={panel} onKeyDown={e => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]")) setPanel(false);
   }}>
     <nav className="table-nav" aria-label="Table">
@@ -94,7 +96,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     </nav>
     <div className="phone-scores" aria-label="Victory points"><TableScores state={game}/></div>
     <header className="turn-heading" aria-live="polite" aria-atomic="true" data-trade={!!trade}>
-      {trade ? <>
+      {stolen ? <><StealResult event={stolen}/><span>{hint}</span></> : trade ? <>
         <strong key={trade.headline} className="accepted-note">{trade.headline}</strong>
         <span>{trade.detail ?? (mine ? hint : name+(game.current_prompt === "DECIDE_TRADE" ? " is reviewing the offer" : " is choosing a partner"))}</span>
       </> : <>

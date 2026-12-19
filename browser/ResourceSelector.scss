@@ -1,0 +1,12 @@
+.resource-selector {
+  .MuiPaper-root {background:#fffaf0;color:#183d34;border-radius:12px;margin:12px;width:min(420px,calc(100% - 24px))}
+  .MuiDialogTitle-root {text-align:center;font:24px Georgia,serif}
+  .MuiDialogContent-root {padding:12px 14px}
+  .resource-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .resource-button.MuiButton-root {background:#e4ecdc;color:#173d34;text-transform:capitalize;border-radius:6px;min-height:52px;box-shadow:none;padding:4px}
+  .resource-button.MuiButton-root:is(:hover,:focus-visible) {background:#ffe6a9;outline:2px solid #b37727}
+  .resource-button .MuiTypography-root {display:flex;align-items:center;gap:6px}
+  .resource-name {display:grid;justify-items:center;font:650 12px/1.25 system-ui}
+  .piece {width:30px;height:30px}
+  .cancel-button.MuiButton-root {color:#16553f;font-weight:650;min-height:44px;text-transform:none}
+}

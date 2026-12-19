@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 from catanatron import Color, Game
 from catanatron.apply_action import yield_resources
 from catanatron.state_functions import player_key
-from catanatron.models.map import build_map
+from catanatron.models.map import PORT_DIRECTION_TO_NODEREFS, build_map
 from catanatron.models.player import HumanPlayer
 from catanatron.serialization import (
     SCHEMA_VERSION, action_from_json, action_record_from_json, state_from_json,
@@ -121,6 +121,10 @@ def status(game, doc):
 
 def view(game, doc, latest=True):
     data = web_view(game, "RED")
+    for entry in data["tiles"]:
+        if entry["tile"]["type"] == "PORT":
+            port = game.state.board.map.tiles[tuple(entry["coordinate"])]
+            entry["tile"]["port_nodes"] = [port.nodes[n] for n in PORT_DIRECTION_TO_NODEREFS[port.direction]]
     data["roll_payouts"] = {k: v for k, v in doc["payouts"].items() if int(k) <= data["state_index"]}
     winner = game.winning_color()
     if winner is not None:
@@ -130,8 +134,12 @@ def view(game, doc, latest=True):
         }
         data["winner_points"] = data["final_points"][winner.value]
     data["development_listdeck"] = {"UNKNOWN": len(game.state.development_listdeck)}
-    for entry in data["action_records"]:
+    for index, entry in enumerate(data["action_records"]):
         action = entry[0]
+        # The base client hides all opponents' steal results. Red also knows
+        # which card left their own hand. Leave all other victims redacted.
+        if action[1] == "MOVE_ROBBER" and action[2][1] == "RED":
+            entry[1] = game.state.action_records[index].result
         if action[0] != "RED" and action[1] == "DISCARD_RESOURCE":
             action[2] = entry[1] = None
     if latest:
@@ -202,6 +210,20 @@ def route(method, path, body):
     game_id, resource = match.groups()
     check(all(seat.upper() == "RED" for seat in query.get("as", [])), 403)
     doc = load(game_id)
+    if method == "GET" and resource.startswith("analysis/"):
+        check(restore(doc).winning_color() is not None, 409)
+        index = resource[9:]
+        records = doc["head"]["action_records"]
+        check(re.fullmatch("[0-9]{1,10}", index) and 1 <= int(index) <= len(records))
+        before = restore(doc, str(int(index)-1))
+        chosen = action_record_from_json(records[int(index)-1]).action
+        if __package__:
+            from .review import compare
+        else:
+            from review import compare
+        comparison = compare(before, chosen)
+        check(comparison is not None, 404)
+        return 200, comparison
     if method == "GET" and resource == "analysis":
         check(restore(doc).winning_color() is not None, 409)
         if __package__:

@@ -11,17 +11,20 @@ export default function Guide() {
       <h3>Place your first two settlements</h3>
       <p>Choose a marked corner, then a dashed road next to it. After everyone places once, the order reverses. Try to reach a mix of resources and dice numbers. More dots mean more frequent rolls.</p>
       <h3>On your turn</h3>
-      <p>Roll the dice. Tap the corner dice to see past rolls. Open Turn log to see who collected cards on each roll, or expand a turn to review builds and trades. Gold highlights mark matching unblocked tiles and resources. A plus sign shows how many cards you received. Everyone with a settlement on a matching tile gets a resource. A city earns two. Trade for missing cards, build, then end your turn. A trade only goes through when its proposer confirms.</p>
+      <p>Roll the dice. Tap the corner dice to see past rolls. Open Turn log to see payouts and steals. The Trades tab shows both sides of every completed trade. Gold highlights mark matching unblocked tiles and resources. A plus sign shows how many cards you received. Everyone with a settlement on a matching tile gets a resource. A city earns two. Trade for missing cards, build, then end your turn. A trade only goes through when its proposer confirms.</p>
       <dl>
         <dt>Road</dt><dd>1 wood + 1 brick</dd>
         <dt>Settlement</dt><dd>1 wood + 1 brick + 1 sheep + 1 wheat</dd>
         <dt>City upgrade</dt><dd>3 ore + 2 wheat</dd>
         <dt>Development card</dt><dd>1 ore + 1 sheep + 1 wheat</dd>
       </dl>
-      <p>New settlements must connect to your roads and be at least two edges from any building. Ports offer better bank trades.</p>
+      <p>New settlements must connect to your roads and be at least two edges from any building.</p>
+      <h3>Use a port</h3>
+      <p>Tap a port sign to highlight its two corners. Build on either marked corner to use the port. A 2:1 port takes two of the pictured resource for one other card. An anchor means you can trade three of any one resource for one other card.</p>
       <h3>When a seven is rolled</h3>
       <p>Players with more than seven cards discard half, rounded down. Tap a circled tile to move the robber and block production. If you can steal from multiple neighbors, choose one.</p>
       <h3>Bonus points</h3>
+      <p>Tap a development card below your resources to inspect it. A gold border means it’s ready. You can play one per turn, starting the turn after you buy it. Victory Points count automatically. Helmets by each player show Knights already played.</p>
       <p>Longest Road and Largest Army are worth two points each. Be first to connect five roads or play three Knights. To take an award, beat the current holder. Some development cards are hidden points.</p>
       <p>Open Table on a phone to see building costs and practice controls. Choose Manual under Bot pace to step through moves. Use Home to leave the table and Resume game in this browser to return.</p>
       <small>Independent practice project powered by <a href="https://github.com/bcollazo/catanatron" target="_blank" rel="noreferrer">Catanatron</a> and Pyodide. <a href="https://github.com/azoghby/optimizing_catan_bots" target="_blank" rel="noreferrer">Source code</a> · <a href="./LICENSE.txt" target="_blank" rel="noreferrer">Engine license</a></small>

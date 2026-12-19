@@ -3,7 +3,7 @@ import {Piece, resources} from "./Pieces";
 
 type Site = {tiles:[number,typeof resources[number]][]; pips:number};
 type Decision = {move:number; turn:number; build:"city"|"settlement"} & (
-  {kind:"site"; chosen:Site; best:Site} | {kind:"pass"; cards:number; limit:number}
+  {kind:"site"; can_compare?:boolean; chosen:Site; best:Site} | {kind:"pass"; cards:number; limit:number}
 );
 export type Review = {expected:number[]; actual:number[]; decisions:Decision[]};
 
@@ -36,6 +36,57 @@ function DecisionNote({d}: {d:Decision}) {
 
 const total = (values:number[])=>values.reduce((a,b)=>a+b,0);
 
+type Outcome = {cards:number; points:number; rolls:number};
+type Comparison = {pairs:[Outcome,Outcome][]; horizon:number; other:Site};
+
+export function Results({result,siteShown=false}: {result:Comparison; siteShown?:boolean}) {
+  const {pairs,horizon,other} = result;
+  const mean = (side:0|1, key:keyof Outcome) =>
+    (total(pairs.map(pair=>pair[side][key]))/pairs.length).toFixed(1);
+  const ahead = pairs.filter(([a,b])=>a.points>b.points).length;
+  const behind = pairs.filter(([a,b])=>a.points<b.points).length;
+  const shortened = pairs.some(pair=>pair.some(o=>o.rolls<horizon));
+  return <div className="comparison">
+    {!siteShown && <SiteYield site={other} label="Alternative"/>}
+    <p>Site yield above is per 36 rolls. Below are averages over the next {horizon} rolls{shortened?" or until someone won":""}.</p>
+    <table aria-label="Matched simulations">
+      <thead><tr><th>Move</th><th>Cards rolled</th><th>Points at end</th></tr></thead>
+      <tbody>{([0,1] as const).map(i=><tr key={i}><th>{i?"Alternative":"Played"}</th>
+        <td>{mean(i,"cards")}</td><td>{mean(i,"points")}</td></tr>)}</tbody>
+    </table>
+    <p>{ahead+behind===0 ? "Both moves finished level on points in every pair." :
+      <>The played move led on points {ahead} {ahead===1?"time":"times"}, and the alternative led {behind} {behind===1?"time":"times"}. Tied on points in {pairs.length-ahead-behind} of {pairs.length} pairs.</>}</p>
+    <p>Fast plays all seats in {pairs.length} paired simulations with matching dice and sampled hidden cards. These short runs can’t predict who would win.</p>
+  </div>;
+}
+
+function Compare({id,d}: {id:string; d:Decision}) {
+  const [pending,setPending] = useState(false);
+  const [error,setError] = useState(false);
+  const [result,setResult] = useState<Comparison>();
+  const [open,setOpen] = useState(false);
+  if (d.kind==="site" && !d.can_compare) return null;
+  async function run() {
+    if (result) {setOpen(!open); return;}
+    setPending(true);
+    setError(false);
+    try {
+      const {localFetch}=await import("../bridge");
+      const response=await localFetch("/api/games/"+id+"/analysis/"+d.move);
+      if (!response.ok) throw new Error();
+      setResult(await response.json());
+      setOpen(true);
+    } catch {setError(true)} finally {setPending(false)}
+  }
+  return <>
+    <button className="compare-move" disabled={pending} onClick={run} aria-expanded={open}>
+      {pending?"Playing both moves…":open?"Hide comparison":result?"Show comparison":d.kind==="pass"?"Simulate building instead":"Simulate another site"}
+    </button>
+    {error && <p role="alert">Couldn’t simulate this move. Try again.</p>}
+    {open && result && <Results result={result} siteShown={d.kind==="site" && d.best.pips>d.chosen.pips}/>}
+  </>;
+}
+
 export function ReviewBody({data,id}: {data:Review; id:string}) {
   const {actual,expected,decisions} = data;
   const [showAll,expand] = useState(false);
@@ -65,6 +116,7 @@ export function ReviewBody({data,id}: {data:Review; id:string}) {
           <a target="_blank" rel="noreferrer" href={"#/games/"+id+"/states/"+(d.move-1)}>View position ↗</a>
         </div>
         <DecisionNote d={d}/>
+        <Compare id={id} d={d}/>
       </article>)}
       {decisions.length>highlights.length && <button onClick={()=>expand(!showAll)}>{showAll ? "Show highlights" : "Review all "+decisions.length+" decisions"}</button>}
     </section>

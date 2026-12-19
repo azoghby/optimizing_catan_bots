@@ -69,3 +69,8 @@ dialog.recap {
   .analysis .site-yield {font-size:12px;grid-template-columns:1.55fr repeat(3,1fr) 1.2fr}
   .analysis .site-yield .piece {width:18px;height:18px}
 }
+.table-nav .analysis .compare-move {margin:5px 0 0;padding:6px 10px;min-height:40px;background:#e0ece2;color:#154d3b;border:1px solid #b9cfbf}
+.table-nav .analysis .compare-move:hover {background:#cbe1d1}
+.analysis .comparison {padding:8px 0}
+.analysis .comparison table {margin:8px 0}
+.analysis .comparison tr:last-child {font-weight:400}

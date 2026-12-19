@@ -26,6 +26,70 @@ class BrowserEngineTests(unittest.TestCase):
         self.assertEqual(status, expected, payload.get("error") if isinstance(payload, dict) else payload)
         return json.loads(json.dumps(payload))
 
+    def test_second_card_survives_knight_play_and_resume(self):
+        from catanatron.state import ActionPrompt
+        from catanatron.state_functions import player_clean_turn
+
+        doc = engine.load(self.gid)
+        game = engine.restore(doc)
+        state = game.state
+        seat = state.colors.index(engine.Color.RED)
+        state.current_player_index = state.current_turn_index = seat
+        state.is_initial_build_phase = False
+        state.current_prompt = ActionPrompt.PLAY_TURN
+        key = f"P{seat}_"
+        state.player_state[key+"HAS_ROLLED"] = True
+        for resource in ("SHEEP", "WHEAT", "ORE"):
+            state.player_state[key+resource+"_IN_HAND"] = 2
+        for card in ("KNIGHT", "KNIGHT"):
+            state.development_listdeck.remove(card)
+        state.development_listdeck.extend(["KNIGHT", "KNIGHT"])
+        doc["head"] = engine.state_to_json(game)
+        engine.save(doc)
+        for count in (1, 2):
+            result = self.call("POST", "actions", ["RED", "BUY_DEVELOPMENT_CARD", None])
+            self.assertEqual(result["player_state"][key+"KNIGHT_IN_HAND"], count)
+        def next_turn():
+            doc = engine.load(self.gid)
+            game = engine.restore(doc)
+            player_clean_turn(game.state, engine.Color.RED)
+            doc["head"] = engine.state_to_json(game)
+            engine.save(doc)
+        next_turn()
+        result = self.call("POST", "actions", ["RED", "PLAY_KNIGHT_CARD", None])
+        move = next(a for a in result["current_playable_actions"] if a[1] == "MOVE_ROBBER")
+        self.call("POST", "actions", move)
+        resumed = self.call("GET", "states/latest")
+        self.assertEqual(resumed["player_state"][key+"KNIGHT_IN_HAND"], 1)
+        self.assertEqual(resumed["player_state"][key+"PLAYED_KNIGHT"], 1)
+        knight = ["RED", "PLAY_KNIGHT_CARD", None]
+        self.assertNotIn(knight, resumed["current_playable_actions"])
+        next_turn()
+        self.assertIn(knight, self.call("GET", "states/latest")["current_playable_actions"])
+
+    def test_only_steals_involving_red_reveal_resource(self):
+        doc = engine.load(self.gid)
+        game = engine.restore(doc)
+        for thief, victim in [("BLUE","RED"), ("BLUE","WHITE"), ("RED","ORANGE")]:
+            game.state.action_records.append(engine.action_record_from_json(
+                [[thief, "MOVE_ROBBER", [[0,0,0], victim]], "ORE"]))
+        _, data = engine.view(game, doc)
+        self.assertEqual([r[1] for r in data["action_records"]], ["ORE", None, "ORE"])
+
+    def test_port_corners_match_bank_trade_access(self):
+        view = self.call("GET", "states/latest")
+        board = engine.restore(engine.load(self.gid)).state.board
+        ports = [e["tile"] for e in view["tiles"] if e["tile"]["type"] == "PORT"]
+        self.assertEqual(len(ports), 9)
+        corners = set()
+        for tile in ports:
+            self.assertEqual(len(set(tile["port_nodes"])), 2)
+            for node in tile["port_nodes"]:
+                self.assertIn(str(node), view["nodes"])
+                self.assertIn(node, board.map.port_nodes[tile["resource"]])
+                corners.add(node)
+        self.assertEqual(len(corners), 18)
+
     def test_registry_validation_and_isolation(self):
         code, entries = engine.request("GET", "/api/players")
         self.assertEqual(code, 200)
@@ -114,6 +178,7 @@ class BrowserEngineTests(unittest.TestCase):
 
     def test_review_requires_finished_game(self):
         self.call("GET", "analysis", expected=409)
+        self.call("GET", "analysis/1", expected=409)
 
     def test_complete_game_history_and_hidden_information(self):
         self.call("PUT", "controller", dict(controller="v_17", revision=0, state_index=0))
@@ -138,6 +203,16 @@ class BrowserEngineTests(unittest.TestCase):
         payouts = latest["roll_payouts"]
         before = self.file.read_bytes()
         review = self.call("GET", "analysis")
+        self.call("GET", "analysis/0", expected=400)
+        self.call("GET", "analysis/2", expected=404)  # opening road
+        move = review["decisions"][0]["move"]
+        result = self.call("GET", f"analysis/{move}")
+        self.assertEqual(len(result["pairs"]), 8)
+        for pair in result["pairs"]:
+            self.assertEqual(len(pair), 2)
+            for line in pair:
+                self.assertEqual(set(line), {"points", "cards", "rolls"})
+                self.assertLessEqual(line["rolls"], 8)
         self.assertEqual(self.file.read_bytes(), before)
         self.assertEqual(review["actual"], [sum(p.get("RED", [0]*5)[j] for p in payouts.values()) for j in range(5)])
         self.assertGreater(sum(review["expected"]), 0)

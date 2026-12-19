@@ -2,7 +2,8 @@ import { CardPing } from "./Production";
 import { useRef } from "react";
 import type { GameState } from "../utils/api.types";
 
-export const resources = ["WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"] as const;
+import {resources} from "./Exchange";
+export {resources};
 
 // Editable Figma originals, grouped into 64-unit icon cells.
 const art = {

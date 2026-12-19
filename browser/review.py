@@ -30,9 +30,10 @@ def decision(game, action, move, turn):
                         cards=player_num_resource_cards(state, Color.RED), limit=state.discard_limit)
     if kind in (T.BUILD_CITY, T.BUILD_SETTLEMENT):
         chosen = site(state.board, action.value)
-        best = max((site(state.board, a.value) for a in game.playable_actions if a.action_type == kind),
-                   key=lambda s: s["pips"], default=chosen)
+        other = alternative(game, action)
+        best = max(chosen, site(state.board, other.value), key=lambda s: s["pips"]) if other else chosen
         return dict(kind="site", move=move, turn=turn, chosen=chosen, best=best,
+                    can_compare=other is not None,
                     build="city" if kind == T.BUILD_CITY else "settlement")
 
 
@@ -60,3 +61,61 @@ def analyze(game, records):
                 decisions.append(choice)
         game.execute(record.action, validate_action=False, action_record=record)
     return dict(expected=[n/36 for n in expected], actual=actual, decisions=decisions)
+
+
+def alternative(game, chosen):
+    """Choose a different legal site from the same pre-move position."""
+    kind = chosen.action_type
+    if kind == T.END_TURN:
+        available = {a.action_type for a in game.playable_actions}
+        kind = T.BUILD_CITY if T.BUILD_CITY in available else T.BUILD_SETTLEMENT
+    if kind not in (T.BUILD_CITY, T.BUILD_SETTLEMENT):
+        return None
+    candidates = (a for a in game.playable_actions if a.action_type == kind and a != chosen)
+    return max(candidates, key=lambda a: (site(game.state.board, a.value)["pips"], -a.value), default=None)
+
+
+def play_line(root, first, seed, horizon):
+    """Play to the end of the horizon's last turn, or an earlier win."""
+    from random import Random
+    from catanatron.models.enums import ActionRecord
+    from catanatron.state_functions import get_actual_victory_points
+    from bots.v20_negotiation import Fast211
+    game = root.copy()
+    state = game.state
+    game.random = state.random = Random(seed ^ 0x8644)
+    dice = Random(seed ^ 0x1753)
+    state.players = [Fast211(c) for c in state.colors]
+    actor = first.color
+    rolls = cards = 0
+    action = first
+    for _ in range(256):
+        record = None
+        if action.action_type == T.ROLL:
+            rolls += 1
+            outcome = dice.randint(1, 6), dice.randint(1, 6)
+            record = ActionRecord(action, outcome)
+            if sum(outcome) != 7:
+                paid, _ = yield_resources(state.board, state.resource_freqdeck, sum(outcome))
+                cards += sum(paid.get(actor, ()))
+        game.execute(action, action_record=record)
+        if game.winning_color() or (rolls == horizon and action.action_type == T.END_TURN):
+            return dict(points=get_actual_victory_points(state, actor), cards=cards, rolls=rolls)
+        action = state.current_player().decide(game, game.playable_actions)
+    raise ValueError("Simulation exceeded action limit")
+
+
+def compare(game, chosen, samples=8, horizon=8):
+    from experiments.midgame_world import sampled_game
+    from hashlib import blake2b
+    other = alternative(game, chosen)
+    if not other or chosen not in game.playable_actions or chosen.color != Color.RED:
+        return None
+    pairs = []
+    for i in range(samples):
+        # The seed uses no future dice, secret deck order or opponent cards.
+        key = f"review-1/{len(game.state.action_records)}/{i}"
+        seed = int.from_bytes(blake2b(key.encode(), digest_size=8).digest(), "big")
+        root = sampled_game(game, seed)
+        pairs.append([play_line(root, a, seed, horizon) for a in (chosen, other)])
+    return dict(pairs=pairs, horizon=horizon, other=site(game.state.board, other.value))

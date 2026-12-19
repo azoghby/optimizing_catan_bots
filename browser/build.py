@@ -79,7 +79,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
@@ -94,8 +94,6 @@ def main():
            "proposer={gameState.colors[gameState.current_turn_index]} accepted={gameState.colors.filter((_,i) => gameState.acceptees?.[i])}")
     change("utils/api.types.ts", "seat_control?: {", 'seat_control?: { mode?: string; assisted?: "yes" | "no" | "unknown";')
     change("utils/api.types.ts", "winning_color: Color | null;", "winning_color: Color | null; winner_points?: number; final_points?: Partial<Record<Color, number>>;")
-    change("pages/TableScores.tsx", "color, vp: (color === human",
-           "color, vp: state.final_points?.[color] ?? (color === state.winning_color ? state.winner_points : undefined) ?? (color === human")
     toolbar = UI / "src/pages/ActionsToolbar.tsx"
     toolbar.write_text('import Feedback from "./Feedback";\n' + toolbar.read_text())
     change("pages/ActionsToolbar.tsx", "{(botsTurn || gameState.winning_color) && (",
@@ -103,7 +101,7 @@ def main():
     # Give the roll and trade feedback time to settle at Normal speed.
     change("pages/PracticeControls.tsx", "    const timer = window.setTimeout(() => run(), delays[pace]);",
            """    const action = state.action_records[state.action_records.length-1]?.[0][1];
-    const minimum = action === "ACCEPT_TRADE" || action === "CONFIRM_TRADE" ? 1800 : action === "ROLL" ? 950 : 0;
+    const minimum = action === "ACCEPT_TRADE" || action === "CONFIRM_TRADE" || action === "MOVE_ROBBER" ? 1800 : action === "ROLL" ? 950 : 0;
     const delay = state.is_initial_build_phase ? Math.min(850, delays[pace]) : Math.max(minimum, delays[pace]);
     const timer = window.setTimeout(() => run(), delay);""")
     controls = UI / "src/pages/PracticeControls.tsx"
@@ -118,6 +116,34 @@ def main():
     change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
     change("pages/Board.tsx", "coordinate={gameState.robber_coordinate}",
            'coordinate={gameState.robber_coordinate} desert={gameState.tiles.some(({coordinate,tile}) => tile.type === "DESERT" && String(coordinate) === String(gameState.robber_coordinate))}')
+    # Port markers share the board coordinate system with the clickable nodes.
+    change("utils/api.types.ts", 'type: "PORT";', 'type: "PORT"; port_nodes?: [number,number];')
+    change("pages/Board.test.tsx", 'screen.getByText("3:1 any")',
+           'screen.getByRole("button", {name: /3:1 any port/})')
+    tile = UI / "src/pages/Tile.tsx"
+    source = tile.read_text()
+    source = source[:source.index("const calculatePortPosition")] + source[source.index("type TileProps"):]
+    start = source.index('  } else if (tile.type === "PORT")')
+    source = source[:start] + source[source.index("  }\n\n  return (", start):]
+    tile.write_text(source.replace('import maritimeTile from "../assets/tile_maritime.svg";', '').replace('  type Direction,', ''))
+    change("pages/Board.tsx", 'import Tile from', 'import { Harbor } from "./Harbor";\nimport Tile from')
+    change("pages/Board.tsx", "  const nodes = Object.values", """  const ports = new Map<number,string>();
+  for (const {tile} of gameState.tiles) {
+    if (tile.type === "PORT") {
+      const label = tile.resource ? "2:1 " + tile.resource.toLowerCase() : "3:1 any";
+      tile.port_nodes?.forEach(id=>ports.set(id,label+" port"));
+    }
+  }
+  const nodes = Object.values""")
+    change("pages/Board.tsx", "        building={building}", "        harbor={ports.get(id)}\n        building={building}")
+    change("pages/Board.tsx", "      {edges}", """      {gameState.tiles.map(entry=>entry.tile.type === "PORT" &&
+        <Harbor key={String(entry.coordinate)} {...entry} center={center} size={size} nodes={gameState.nodes}/>)}
+      {edges}""")
+    change("pages/Node.tsx", "  flashing: boolean;", "  harbor?: string;\n  flashing: boolean;")
+    change("pages/Node.tsx", "  flashing,", "  harbor,\n  flashing,")
+    change("pages/Node.tsx", '      className="node"', """      className="node"
+      data-harbor={harbor}
+      aria-label={flashing && harbor ? (building ? "Upgrade city at " : "Place settlement at ") + harbor : undefined}""")
     change("pages/Tile.tsx", 'import cn from "classnames";', 'import cn from "classnames";\nimport { TilePing } from "./Production";')
     change("pages/Tile.tsx", "      {contents}", "      {contents}\n      <TilePing coordinate={coordinate}/>")
     actions = "pages/ActionsToolbar.tsx"
@@ -157,14 +183,34 @@ def main():
       onClick={onClick}""")
     change(actions, 'href="#"', 'type="button"')
     change(actions, "useRef<HTMLAnchorElement>", "useRef<HTMLButtonElement>")
-    change("pages/TableScores.tsx", '<tr key={seat.color}>',
-           '<tr key={seat.color} aria-current={seat.color === (state.winning_color || state.current_color)}>')
-    change("pages/TableScores.tsx", ">Devs<", ">Dev cards<")
-    change("pages/TableScores.tsx", ">VP<", '>Points<')
     change("pages/PracticeControls.tsx", 'aria-label="Practice controls">', 'aria-label="Practice controls"><h2>Practice · {state.seat_control?.mode && state.seat_control.mode !== "V_17" ? state.seat_control.mode[0] + state.seat_control.mode.slice(1).toLowerCase() : "Classic"}</h2>')
     change("pages/PracticeControls.tsx", '"Let v_17 play"', '"Let bot play"')
     change("pages/PracticeControls.tsx", '"v_17 plays your seat"', '"Bot playing Red"')
     change("pages/PracticeControls.tsx", '"Take back"', '"Take back seat"')
+    # Reuse the existing legal-action callbacks and resource pickers in the illustrated hand.
+    change(actions, 'import SimCardIcon from "@mui/icons-material/SimCard";',
+           'import Development from "./Development";')
+    source = toolbar.read_text()
+    start = source.index("      <OptionsButton", source.index("      {gameState.current_playable_actions.some"))
+    end = source.index("      <OptionsButton", start+1)
+    toolbar.write_text(source[:start] + source[end:])
+    change(actions, '      {gameState.current_playable_actions.some',
+           '      <Development game={gameState} items={isPlayingDevCard ? [] : useItems}/>\n      {gameState.current_playable_actions.some')
+    change(actions, 'if (isMoveRobber) return null;', 'if (isMoveRobber) return <Development game={gameState}/>;')
+    change(actions, 'return <Button onClick={() => dispatch({type:ACTIONS.SET_GAME_STATE, data:gameState})}>Cancel placement</Button>;',
+           'return <><Development game={gameState}/><Button onClick={() => dispatch({type:ACTIONS.SET_GAME_STATE, data:gameState})}>Cancel placement</Button></>;')
+    change(actions, 'return <Negotiation key=', 'return <><Development game={gameState}/><Negotiation key=')
+    change(actions, 'submit={action => carryOutAction(action)()} />;', 'submit={action => carryOutAction(action)()} /></>;')
+    change(actions, '          <PlayButtons />\n        )}', '          <PlayButtons />\n        ) || <Development game={gameState}/>}')
+    for mode in ("MONOPOLY", "YEAR_OF_PLENTY"):
+        start_picker = "dispatch({ type: ACTIONS.SET_IS_PLAYING_" + mode + " });"
+        change(actions, start_picker, start_picker + "\n    setResourceSelectorOpen(true);")
+    selector = "components/ResourceSelector.tsx"
+    shutil.copy(HERE / "ResourceSelector.scss", UI / "src/components")
+    change(selector, 'import React from "react";', 'import React from "react";\nimport { Piece } from "../pages/Pieces";')
+    change(selector, "      {resource}\n", "      <Piece name={resource}/>{resource.toLowerCase()}\n")
+    change(selector, "Select Resource to Monopolize", "Monopoly · Choose one")
+    change(selector, "Select Resources for Year of Plenty", "Year of Plenty · Choose a set")
     shutil.copy(HERE / "practice.css", UI / "src/pages")
     index = UI / "index.html"
     index.write_text(index.read_text().replace('href="/', 'href="./').replace("Strong Catan AI Player", "Practice against three computer players in your browser.")

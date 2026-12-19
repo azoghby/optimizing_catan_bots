@@ -40,3 +40,14 @@ test("review links to the previous state and separates passing from production",
   expect(container.querySelectorAll("article").length).toBe(4);
   unmount();
 });
+
+import {Results} from "./Analysis";
+
+test("paired comparisons count equal points and label short games",()=>{
+  const a={cards:3,points:4,rolls:8}, b={cards:4,points:5,rolls:6};
+  const {getByText,unmount}=render(<Results result={{pairs:[[a,b],[a,a],[b,a]],horizon:8,
+    other:{tiles:[[3,"ORE"]],pips:2}}}/>);
+  expect(getByText(/Tied on points in 1 of 3/)).toBeTruthy();
+  expect(getByText(/until someone won/)).toBeTruthy();
+  unmount();
+});

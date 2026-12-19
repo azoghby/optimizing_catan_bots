@@ -1,0 +1,46 @@
+.board .harbor {
+  position:absolute;
+  width:0;
+  height:0;
+  pointer-events:none;
+}
+.harbor .docks,.harbor-sign {
+  position:absolute;
+  left:0;
+  top:0;
+  transform:translate(-50%,-50%);
+}
+.harbor .docks {overflow:visible;fill:none}
+.board .harbor-sign {
+  font:inherit;
+  padding:0;
+  pointer-events:auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:clamp(37px,1.22em,76px);
+  height:clamp(20px,.64em,38px);
+  background:#fff3d5;
+  border:1.5px solid #473525;
+  border-radius:6px;
+  box-sizing:border-box;
+  box-shadow:0 2px 0 #654226;
+  color:#153d43;
+  gap:2px;
+}
+.harbor-sign .piece {width:44%;height:auto;flex:none}
+.harbor-sign b {font:750 clamp(10px,.31em,18px)/1 system-ui;color:#30271c;letter-spacing:-.04em}
+.board .node[data-harbor][role=button] .pulse:after {
+  background:#ffe19c;
+  border-color:#38291c;
+  box-shadow:0 0 0 clamp(1px,.14vw,2px) #fff4c9;
+}
+.board .node[data-harbor][role=button]:is(:hover,:focus-visible) .pulse:after {background:#ffb636}
+
+.harbor .dock-focus {opacity:0;filter:drop-shadow(0 0 3px #352a1b)}
+.harbor:focus-within .dock-focus {opacity:1}
+.board .harbor-sign:focus {background:#ffdf8a}
+@media (hover:hover) {
+  .harbor:hover .dock-focus {opacity:1}
+  .board .harbor-sign:hover {background:#ffdf8a}
+}

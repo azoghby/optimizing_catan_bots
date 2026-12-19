@@ -87,3 +87,15 @@ test("a new seven triggers the robber without a resource payout", () => {
   expect(pulse.sources.size).toBe(0);
   expect(production(game,game)).toBeNull();
 });
+
+test("opponent flights follow public payouts even if a city produces less than two",()=>{
+  const before=makeGameState({action_records:[]});
+  const game=makeGameState({action_records:[[["RED","ROLL",null],[4,4]]],
+    tiles:[{coordinate:[1,0,-1],tile:{type:"RESOURCE_TILE",resource:"ORE",number:8,id:3}}],
+    nodes:{0:{id:0,color:"BLUE",building:"CITY",tile_coordinate:[1,0,-1],direction:"NORTH"}},
+    roll_payouts:{1:{BLUE:[0,0,0,0,1]}}});
+  game.adjacent_tiles={0:[game.tiles[0].tile]};
+  expect(production(before,game)?.flights).toEqual([{to:"BLUE",resource:"ORE",tile:"1,0,-1"}]);
+  game.roll_payouts={1:{}};
+  expect(production(before,game)?.flights).toEqual([]);
+});

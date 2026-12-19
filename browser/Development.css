@@ -1,0 +1,35 @@
+.dev-hand {display:flex;justify-content:center;gap:8px;flex:0 0 100%;min-width:0}
+#root .dev-hand button {display:flex;align-items:center;position:relative;gap:4px;border:1px solid #fff9e9;box-shadow:inset 0 -3px #56381530;color:#283830;border-radius:6px;width:142px;min-width:0;height:55px;text-align:left;padding:4px 12px 6px 4px;font:700 13px/1.1 system-ui}
+#root .dev-hand button[data-ready=true] {outline:2px solid #f9c760;outline-offset:1px}
+#root .dev-hand button:is(:hover,:focus-visible) {outline:3px solid white}
+.dev-hand svg {width:35px;flex:none}
+.dev-hand b {position:absolute;right:-3px;top:-5px;background:#173e34;color:white;border:1px solid #fffaed;text-align:center;min-width:20px;border-radius:12px;font:700 12px/18px system-ui}
+.dev-hand small {display:block;font:550 11px/1.2 system-ui;margin-top:2px}
+.dev-detail .MuiDialog-paper {background:#fffbef;color:#183d34;width:330px;border-radius:14px;text-align:center;font:15px/1.5 system-ui}
+.dev-detail svg {width:100px;display:block;margin:12px auto}
+.dev-detail h2 {margin:18px 0 4px;font:29px Georgia,serif}
+.dev-detail strong {font-size:13px}
+.dev-detail p {margin:12px 20px 20px}
+.dev-detail footer {display:flex;justify-content:center;gap:8px;padding:0 12px 18px}
+.dev-detail button {border:none;border-radius:6px;background:#e5ebe0;cursor:pointer;color:#183d34;font:650 14px system-ui;min-height:44px;padding:8px 14px}
+.dev-detail button+button {background:#16553f;color:white}
+#root .actions-toolbar:has(.dev-hand) {flex-wrap:wrap;row-gap:9px}
+@media(max-width:1080px) and (min-width:881px),(max-width:750px) {
+  .dev-hand {gap:6px}
+  #root .dev-hand button {width:100px;flex-direction:column;justify-content:center;gap:0;padding:1px 0 4px;height:61px;text-align:center;font-size:11px}
+  .dev-hand svg {width:28px}
+  .dev-hand small {display:none}
+}
+@media(max-width:360px) {
+  #root .dev-hand button {font-size:10px}
+}
+@media(max-height:680px) and (max-width:880px) {
+  #root main:has(.dev-hand)[data-panel=false] .practice-controls>[role=status] {display:none}
+  #root .player-tray:has(.dev-hand) {padding-block:7px}
+  .player-tray:has(.dev-hand) .stock .piece {height:33px;padding:1px}
+  .player-tray:has(.dev-hand) .stock span {position:absolute;clip-path:inset(50%)}
+  #root .dev-hand button {height:49px}
+  .dev-hand svg {width:21px}
+  #root main:has(.dev-hand) .tile-face>span:not(:only-child) {display:none}
+}
+.dev-detail aside {margin:0 18px 18px;padding:10px;background:#f5ecd3;border-radius:6px;font:14px/1.4 system-ui}
