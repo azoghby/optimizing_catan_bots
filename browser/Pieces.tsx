@@ -84,7 +84,7 @@ export function ResourceHand({counts}: {counts:number[]}) {
   </section>;
 }
 
-const recipes = [
+export const recipes = [
   ["Road", [1,1,0,0,0]], ["Settlement", [1,1,1,1,0]],
   ["City", [0,0,0,2,3]], ["Development", [0,0,1,1,1]],
 ] as const;

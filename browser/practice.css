@@ -524,3 +524,38 @@
 .steal-result b {background:#fff8dc;color:#3b3929;border:1px solid #dcbe77;border-radius:6px;padding:0 5px}
 #root .turn-heading .steal-result {font-size:15px;gap:5px}
 .turn-entry .steal-result {margin-block:4px}
+
+/* A compact table journal. Keep the roll and its payouts distinct from spending. */
+.recent-turns {height:clamp(185px,28vh,310px);max-height:none;scroll-snap-type:none}
+.recent-turns .turn-entry {padding:9px 7px}
+.recent-turns .turn-entry:first-child {border:0}
+.activity-row {font:13px/1.45 system-ui;padding:5px 0}
+.activity-row+.activity-row {border-top:1px solid #1a463318}
+.activity-row .trade-receipt {margin:0}
+.activity-row summary {cursor:pointer;overflow-wrap:anywhere;text-decoration:underline;text-decoration-color:#45605766;text-underline-offset:3px}
+.activity-row details p {margin:3px 0}
+.activity-action {display:flex;align-items:center;gap:4px;justify-content:space-between}
+.activity-cost {display:inline-flex;flex-shrink:0;padding-left:4px}
+.activity-cost .piece {width:20px;height:20px;margin-left:-4px}
+.activity-action .log-seat,.activity-row details .log-seat {gap:3px}
+.activity-action .log-seat i {width:9px;height:9px}
+.payout-caption {border-top:1px solid #1a463327;padding-top:5px;font:600 12px system-ui;color:#52665c}
+@media(prefers-reduced-motion:no-preference) {
+  .recent-turns .turn-entry:first-child .roll-line+.activity-row {animation:show-action .65s ease-out}
+  @keyframes show-action {from {background:#ffdf8c} to {background:transparent}}
+}
+.table-history .activity-row strong {text-transform:none}
+.turn-dashboard .roll-totals {margin:0 0 10px}
+.turn-dashboard .roll-totals summary {padding:9px 0}
+.latest-move {display:none}
+@media(max-width:880px) {
+  #root [data-panel=false] .practice-controls>[role=status][data-failed=no] {display:none}
+  #root [data-panel=false] .latest-move {display:flex;align-items:center;justify-content:space-between;flex:none;gap:6px;width:100%;padding:4px 12px;min-height:38px;border:0;background:#e5efe3;color:#163d33;text-align:left;font:13px/1.35 system-ui}
+  .latest-move>span:last-child {font:24px/1 Georgia,serif}
+  .latest-move .mini-paid {display:inline-flex;align-items:center;gap:3px;margin-left:7px;font-weight:650}
+  .latest-move .mini-paid .house {width:11px;height:11px}
+}
+@media(max-height:680px) {
+  #root [data-panel=false] .latest-move {display:none}
+  #root [data-panel=false] .practice-controls>[role=status][data-failed=no]:not(:empty) {display:block}
+}

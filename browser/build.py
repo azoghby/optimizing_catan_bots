@@ -113,7 +113,7 @@ def main():
     change("pages/PracticeControls.tsx", ": lastMove(state)}",
            ': pending && active ? "Bot is thinking…" : lastMove(state)}')
     change("pages/PracticeControls.tsx", "<label>Bot pace", "{!state.winning_color && <><label>Bot pace")
-    change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status">')
+    change("pages/PracticeControls.tsx", '<span role="status">', '</>}<span role="status" data-failed={failed ? "yes" : "no"}>')
     change("pages/Board.tsx", "coordinate={gameState.robber_coordinate}",
            'coordinate={gameState.robber_coordinate} desert={gameState.tiles.some(({coordinate,tile}) => tile.type === "DESERT" && String(coordinate) === String(gameState.robber_coordinate))}')
     # Port markers share the board coordinate system with the clickable nodes.

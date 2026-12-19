@@ -11,7 +11,7 @@ import ActionsToolbar from "./ActionsToolbar";
 import "./GameScreen.scss";
 import { RollFeedback } from "./Production";
 import {theft} from "./Exchange";
-import History, { StealResult, TurnPanel } from "./History";
+import History, { LatestMove, StealResult, TurnPanel } from "./History";
 import TableScores from "./TableScores";
 import { store } from "../store";
 import ACTIONS from "../actions";
@@ -106,6 +106,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     </header>
     <ZoomableBoard replayMode={replayMode} />
     <div className="roll-corner"><Roll key={gameId} game={game}/></div>
+    <LatestMove game={game}/>
     <footer className="player-tray">
       <ActionsToolbar isBotThinking={false} replayMode={replayMode} />
     </footer>

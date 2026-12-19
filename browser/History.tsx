@@ -6,12 +6,25 @@ import ACTIONS from "../actions";
 import type { Color, GameState, GameActionRecord } from "../utils/api.types";
 import { playerKey } from "../utils/stateUtils";
 import { humanizeActionRecord } from "../utils/promptUtils";
-import { Costs, Piece, resources } from "./Pieces";
+import { Costs, Piece, resources, recipes } from "./Pieces";
 import { seatName } from "./Negotiation";
 import { bundleText } from "./TradeComposer";
 
 export function describe(game: GameState, record: GameActionRecord) {
   const [color, type, terms] = record[0];
+  if (type==="BUILD_SETTLEMENT" || type==="BUILD_CITY") {
+    const numbers=(game.adjacent_tiles[terms] ?? []).flatMap(tile=>tile.type==="RESOURCE_TILE" ? [tile.number] : []);
+    return (type==="BUILD_CITY" ? "upgraded to a city" : "built a settlement")+
+      (numbers.length ? " on "+numbers.sort((a,b)=>a-b).join(" / ") : "");
+  }
+  if (type==="BUILD_ROAD") return "built a road";
+  if (type==="PLAY_ROAD_BUILDING") return "played Road Building";
+  if (type==="PLAY_KNIGHT_CARD") return "played a Knight";
+  if (type==="PLAY_MONOPOLY") return "played Monopoly for "+terms.toLowerCase();
+  if (type==="PLAY_YEAR_OF_PLENTY") return "took "+terms.map(r=>r.toLowerCase()).join(" + ")+" with Year of Plenty";
+  if (type==="COUNTER_TRADE" && terms) return "countered with "+bundleText(terms.slice(5,10))+" for "+bundleText(terms.slice(0,5));
+  if (type==="END_TURN") return "ended the turn";
+  if (type==="ROLL") return "rolled "+(record[1] as number[]).reduce((a,b)=>a+b,0);
   if (type === "BUY_DEVELOPMENT_CARD") return "bought a development card";
   if (type === "MARITIME_TRADE") {
     const deal = exchange(record)!;
@@ -53,6 +66,7 @@ type Turn = {
 
 export function turnLog(game: GameState) {
   const turns: Turn[] = [];
+  const setup:GameActionRecord[]=[];
   const order = game.colors.slice().sort((a,b)=>Number(b==="RED")-Number(a==="RED"));
   const totals = new Map(order.map(color => [color, resources.map(()=>0)]));
   let active: Turn | undefined;
@@ -73,11 +87,13 @@ export function turnLog(game: GameState) {
       }
     } else if (active) {
       active.actions.push(record);
-    } else if (turns.length || type === "PLAY_KNIGHT_CARD" || beforeRoll.length) {
+    } else if (!turns.length && !beforeRoll.length && (type==="BUILD_ROAD" || type==="BUILD_SETTLEMENT")) {
+      setup.push(record);
+    } else {
       beforeRoll.push(record);
     }
   });
-  return {turns:turns.reverse(),totals,pending:beforeRoll.map(theft).find(Boolean)};
+  return {turns:turns.reverse(),totals,beforeRoll,setup};
 }
 
 function Seat({color}: {color:Color}) {
@@ -107,22 +123,87 @@ function TradeReceipt({deal}:{deal:Deal}) {
   </div>;
 }
 
-function receipts(turn:Turn,tradesOnly=false) {
-  return turn.actions.slice().reverse().map((record,i)=>{
-    const event=theft(record);
-    if (event && !tradesOnly) return <StealResult key={turn.actions.length-i} event={event}/>;
-    const deal=exchange(record);
-    return deal && <TradeReceipt key={turn.actions.length-i} deal={deal}/>;
+type Block = {start:number; records:GameActionRecord[]; free:boolean};
+
+// Keep a proposal and its replies together. A counter is expressed in the
+// original proposer's order, so reverse it when describing the responder.
+export function groupActions(actions:GameActionRecord[]) {
+  const blocks:Block[]=[];
+  let freeRoads=0;
+  actions.forEach((record,start)=>{
+    const [actor,type]=record[0];
+    const previous=blocks[blocks.length-1];
+    const first=previous?.records[0][0];
+    if (type==="PLAY_ROAD_BUILDING") freeRoads=2;
+    const free=type==="BUILD_ROAD" && freeRoads>0;
+    if (free) freeRoads--;
+    if ((first?.[1]==="OFFER_TRADE" && ["COUNTER_TRADE","ACCEPT_TRADE","REJECT_TRADE","CANCEL_TRADE","CONFIRM_TRADE"].includes(type)) ||
+        (type==="DISCARD_RESOURCE" && first?.[1]===type && first[0]===actor)) {
+      previous.records.push(record);
+    } else blocks.push({start,records:[record],free});
   });
+  return blocks.reverse();
 }
 
-function Payout({turn}: {turn:Turn}) {
+function EventList({game,actions,opening=false}:{game:GameState;actions:GameActionRecord[];opening?:boolean}) {
+  return <>{groupActions(actions).map(({records,start,free})=>{
+    const record=records[0];
+    const [actor,type]=record[0];
+    const last=records[records.length-1];
+    const deal=exchange(last);
+    const stolen=theft(record);
+    const costIndex=["BUILD_ROAD","BUILD_SETTLEMENT","BUILD_CITY","BUY_DEVELOPMENT_CARD"].indexOf(type);
+    const cost=costIndex>=0 && !opening && !free ? recipes[costIndex][1] : null;
+    const reply=records.length>1 && type==="OFFER_TRADE";
+    return <div className="activity-row" key={start}>
+      {deal ? <TradeReceipt deal={deal}/> : stolen ? <StealResult event={stolen}/> :
+        <div className="activity-action">
+          <span><Seat color={actor}/> {type==="DISCARD_RESOURCE" ?
+            "discarded "+records.length+(records.length===1?" card":" cards") :
+            free ? "built a free road" : describe(game,record)}</span>
+          {cost && <span className="activity-cost" title={"Spent "+bundleText(cost)}>
+            <span className="sr-cost">Spent {bundleText(cost)}</span>
+            {cost.map((n,i)=>Array.from({length:n},(_,j)=>
+              <Piece key={i+"-"+j} name={resources[i]}/>))}
+          </span>}
+        </div>}
+      {reply && <details>
+        <summary>{deal ? "Offer and replies" : last[0][1]==="CANCEL_TRADE" ? "Offer cancelled" :
+          records.length===game.colors.length && records.slice(1).every(r=>r[0][1]==="REJECT_TRADE") ?
+            "All declined" : seatName(last[0][0])+" "+describe(game,last)}</summary>
+        {records.slice(deal?0:1,deal?-1:undefined).map((r,i)=>
+          <p key={i}><Seat color={r[0][0]}/> {describe(game,r)}</p>)}
+      </details>}
+    </div>;
+  })}</>;
+}
+
+function LiveTurns({game,limit}:{game:GameState;limit?:number}) {
+  const {turns,beforeRoll,setup}=turnLog(game);
+  const visible=turns.slice(0,limit);
+  return <>
+    {!!beforeRoll.length && <div className="turn-entry">
+      <small>Turn {turns.length+1} · Before the roll</small>
+      <EventList game={game} actions={beforeRoll}/>
+    </div>}
+    {visible.map(turn=><div className="turn-entry" key={turn.move}>
+      <Payout turn={turn} game={game}/>
+    </div>)}
+    {visible.length===turns.length && !!setup.length && <div className="turn-entry">
+      <small>Opening placements</small>
+      <EventList game={game} actions={setup} opening/>
+    </div>}
+  </>;
+}
+
+function Payout({turn,game}: {turn:Turn;game:GameState}) {
   const entries = Object.entries(turn.paid ?? {}).filter(([,counts])=>counts.some(n=>n>0)).sort(([a],[b])=>Number(b==="RED")-Number(a==="RED"));
   return <>
     <div className="roll-line">
       <Seat color={turn.roller}/> rolled <b>{turn.sum}</b><small>Turn {turn.number}</small>
     </div>
-    {receipts(turn)}
+    <EventList game={game} actions={turn.actions}/>
+    {!!entries.length && !!turn.actions.length && <div className="payout-caption">From the roll</div>}
     {entries.map(([seat,counts]) => <div className="paid-line" key={seat}>
       <Seat color={seat as Color}/>
       <span className="sr-cost">received {bundleText(counts)}</span>
@@ -135,26 +216,24 @@ function Payout({turn}: {turn:Turn}) {
 export function TurnPanel({game}: {game:GameState}) {
   const {dispatch} = useContext(store);
   const [costs,setCosts] = useState(false);
-  const {turns,pending} = turnLog(game);
-  if (!turns.length) return <Costs/>;
+  if (!game.action_records.length) return <Costs/>;
   return <section className="turn-panel">
     <div className="log-switch">
       <button aria-pressed={!costs} onClick={()=>setCosts(false)}>Turn log</button>
       <button aria-pressed={costs} onClick={()=>setCosts(true)}>Build costs</button>
       {!costs && <button className="expand-log" onClick={()=>dispatch({type:ACTIONS.SET_LEFT_DRAWER_OPENED,data:true})}>All turns</button>}
     </div>
-    {costs ? <Costs/> : <div className="recent-turns" key={turns[0].move} tabIndex={0} aria-label="Recent rolls">
-      {pending && <StealResult event={pending}/>}
-      {turns.slice(0,8).map(turn => <div className="turn-entry" key={turn.move}><Payout turn={turn}/></div>)}
+    {costs ? <Costs/> : <div className="recent-turns" tabIndex={0} aria-label="Recent activity">
+      <LiveTurns game={game} limit={8}/>
     </div>}
   </section>;
 }
 
 function TurnDashboard({game}:{game:GameState}) {
-  const {turns,totals,pending} = turnLog(game);
-  if (!turns.length) return <p>After the first roll, you’ll see who collected each resource here.</p>;
+  const {turns,totals} = turnLog(game);
+  if (!game.action_records.length) return <p>Moves will appear here as you play.</p>;
   return <section className="turn-dashboard">
-    <h3>Resources from rolls</h3>
+    {!!turns.length && <details className="roll-totals"><summary>Resources from rolls</summary>
     <table aria-label="Total resources collected from dice rolls">
       <thead><tr><th>Player</th>{resources.map(r=><th key={r} title={r.toLowerCase()}>
         <span className="sr-cost">{r.toLowerCase()}</span><Piece name={r}/></th>)}<th>All</th></tr></thead>
@@ -163,14 +242,8 @@ function TurnDashboard({game}:{game:GameState}) {
         {counts.map((n,i)=><td key={i}>{n || "–"}</td>)}<td><b>{counts.reduce((a,b)=>a+b,0)}</b></td>
       </tr>)}</tbody>
     </table>
-    <h3>Turn by turn</h3>
-    {pending && <StealResult event={pending}/>}
-    {turns.map(turn => <div className="turn-entry" key={turn.move}>
-      <Payout turn={turn}/>
-      {!!turn.actions.length && <details><summary>{turn.actions.length} {turn.actions.length === 1 ? "move" : "moves"}</summary>
-        {turn.actions.map((record,i)=><p key={i}><Seat color={record[0][0]}/> {describe(game,record)}</p>)}
-      </details>}
-    </div>)}
+    </details>}
+    <LiveTurns game={game}/>
   </section>;
 }
 
@@ -218,7 +291,26 @@ function TradeHistory({game}:{game:GameState}) {
   return <section aria-label="Completed trades">
     {!trades.length && <p>Completed trades with players and the bank will appear here.</p>}
     {trades.map(turn=><div className="turn-entry" key={turn.move}>
-      <strong>Turn {turn.number}</strong>{receipts(turn,true)}
+      <strong>Turn {turn.number}</strong>{turn.actions.slice().reverse().map((record,i)=>{
+        const deal=exchange(record);
+        return deal && <TradeReceipt key={i} deal={deal}/>;
+      })}
     </div>)}
   </section>;
+}
+
+export function LatestMove({game}:{game:GameState}) {
+  const {dispatch}=useContext(store);
+  const record=game.action_records[game.action_records.length-1];
+  if (!record) return null;
+  const [actor,type]=record[0];
+  const totals=type==="ROLL" ? Object.entries(game.roll_payouts?.[game.action_records.length] ?? {})
+    .map(([color,counts])=>({color:color as Color,n:counts.reduce((a,b)=>a+b,0)})).filter(x=>x.n) : [];
+  return <button type="button" className="latest-move" onClick={()=>dispatch({type:ACTIONS.SET_LEFT_DRAWER_OPENED,data:true})}>
+    <span aria-live="polite" aria-atomic="true"><Seat color={actor}/> {describe(game,record)}
+      {totals.map(({color,n})=><span key={color} className="mini-paid" title={seatName(color)+" +"+n}>
+        <i aria-hidden="true" className={"house "+color}/><span className="sr-cost">{seatName(color)} received </span>+{n}</span>)}
+    </span>
+    <span aria-hidden="true">›</span>
+  </button>;
 }

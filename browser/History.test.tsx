@@ -57,3 +57,38 @@ test("show the card lost by Red and conceal steals between bots",()=>{
   expect(steals[1].textContent).toContain("1 brick from you");
   unmount();
 });
+
+test("group negotiations while keeping counteroffers in the responder's direction",()=>{
+  const game=makeGameState({colors:["RED","WHITE","BLUE","ORANGE"],action_records:[
+    [["RED","ROLL",null],[1,2]],
+    [["RED","OFFER_TRADE",[1,0,0,0,0,0,1,0,0,0]],null],
+    [["WHITE","COUNTER_TRADE",[2,0,0,0,0,0,1,0,0,0]],null],
+    [["BLUE","REJECT_TRADE",null],null],
+    [["ORANGE","REJECT_TRADE",null],null],
+    [["RED","CONFIRM_TRADE",[2,0,0,0,0,0,1,0,0,0,"WHITE"]],null],
+  ]});
+  const {container,unmount}=render(<TurnPanel game={game}/>);
+  expect(container.querySelectorAll(".activity-row")).toHaveLength(1);
+  expect(container.querySelector("details")?.textContent).toContain("White countered with 1 brick for 2 wood");
+  expect(container.querySelectorAll(".trade-receipt")).toHaveLength(1);
+  unmount();
+});
+
+test("show pre-roll actions, free roads and paid builds without leaking draws",()=>{
+  const game=makeGameState({action_records:[
+    [["BLUE","PLAY_ROAD_BUILDING",null],null],
+    [["BLUE","BUILD_ROAD",[1,2]],null],
+    [["BLUE","BUILD_ROAD",[2,3]],null],
+    [["BLUE","ROLL",null],[1,2]],
+    [["BLUE","BUILD_CITY",3],null],
+    [["BLUE","BUY_DEVELOPMENT_CARD",null],"KNIGHT"],
+    [["BLUE","END_TURN",null],null],
+    [["RED","PLAY_KNIGHT_CARD",null],null]
+  ]});
+  const {container,unmount}=render(<TurnPanel game={game}/>);
+  expect(container.querySelector(".turn-entry")?.textContent).toContain("You played a Knight");
+  expect(container.querySelectorAll(".activity-cost")).toHaveLength(2);
+  expect(container.textContent?.match(/free road/g)).toHaveLength(2);
+  expect(container.textContent).not.toContain("KNIGHT");
+  unmount();
+});
