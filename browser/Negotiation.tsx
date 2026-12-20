@@ -1,7 +1,7 @@
 import { Exchange } from "./Pieces";
 import { useState } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
-import type { Color, DomesticTrade, GameAction, GameState } from "../utils/api.types";
+import type { GameActionRecord, Color, DomesticTrade, GameAction, GameState } from "../utils/api.types";
 import { TradeEditor, bundleText } from "./TradeComposer";
 
 type Props = {
@@ -72,6 +72,23 @@ export function LiveOffer({game}:{game:GameState}) {
   </section>;
 }
 
+// An acceptance is provisional until the proposer chooses a partner.
+// Only name the selected player, even if several seats said yes.
+export function completedTrade(records:GameActionRecord[]) {
+  const last=records[records.length-1]?.[0];
+  if (last?.[1]!=="CONFIRM_TRADE") return;
+  const [from,,terms]=last;
+  const partner=terms?.[10];
+  if (typeof partner!=="string" || from==="RED" || partner==="RED") return;
+  for (let i=records.length-2;i>=0;i--) {
+    const [seat,kind]=records[i][0];
+    if (kind==="COUNTER_TRADE" && seat===partner)
+      return seatName(from)+" accepted "+seatName(partner)+"’s counteroffer";
+    if (!["ACCEPT_TRADE","COUNTER_TRADE","REJECT_TRADE"].includes(kind)) break;
+  }
+  return seatName(partner)+" accepted "+seatName(from)+"’s offer";
+}
+
 export function tradeUpdate(game: GameState) {
   const last = game.action_records[game.action_records.length-1]?.[0];
   if (last?.[1] === "CONFIRM_TRADE" && last[2]) {
@@ -80,6 +97,11 @@ export function tradeUpdate(game: GameState) {
     if (typeof partner !== "string") return;
     const reverse = partner === "RED";
     const give = bundleText(terms.slice(0,5)), get = bundleText(terms.slice(5,10));
+    const completed=completedTrade(game.action_records);
+    if (completed) return {
+      headline:completed,
+      detail:seatName(from)+" gave "+give+" · "+seatName(partner)+" gave "+get,
+    };
     return {
       headline: reverse ? "You traded with "+seatName(from) : seatName(from)+" traded with "+seatName(partner),
       detail: reverse ? get+" for "+give : give+" for "+get,

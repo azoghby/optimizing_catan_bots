@@ -7,7 +7,7 @@ import type { Color, GameState, GameActionRecord } from "../utils/api.types";
 import { playerKey } from "../utils/stateUtils";
 import { humanizeActionRecord } from "../utils/promptUtils";
 import { Costs, Piece, resources, recipes } from "./Pieces";
-import { seatName } from "./Negotiation";
+import { completedTrade, seatName } from "./Negotiation";
 import { bundleText } from "./TradeComposer";
 
 export function describe(game: GameState, record: GameActionRecord) {
@@ -108,7 +108,7 @@ export function StealResult({event}:{event:NonNullable<ReturnType<typeof theft>>
   </strong>;
 }
 
-function TradeReceipt({deal}:{deal:Deal}) {
+function TradeReceipt({deal,headline}:{deal:Deal;headline?:string}) {
   const party = (color:Party)=>color==="Bank" ? <strong>Bank</strong> : <Seat color={color}/>;
   const line = (from:Party,to:Party,counts:number[])=><div>
     {party(from)} <span>gave</span>
@@ -117,7 +117,8 @@ function TradeReceipt({deal}:{deal:Deal}) {
       <b key={i} title={n+" "+resources[i].toLowerCase()}>{n}<Piece name={resources[i]}/></b>)}</span>
     <span>to</span> {party(to)}
   </div>;
-  return <div className="trade-receipt">
+  return <div className="trade-receipt" data-completed={!!headline}>
+    {headline && <strong className="accepted-note">{headline}</strong>}
     {line(deal.from,deal.partner,deal.give)}
     {line(deal.partner,deal.from,deal.get)}
   </div>;
@@ -156,7 +157,7 @@ function EventList({game,actions,opening=false}:{game:GameState;actions:GameActi
     const cost=costIndex>=0 && !opening && !free ? recipes[costIndex][1] : null;
     const reply=records.length>1 && type==="OFFER_TRADE";
     return <div className="activity-row" key={start}>
-      {deal ? <TradeReceipt deal={deal}/> : stolen ? <StealResult event={stolen}/> :
+      {deal ? <TradeReceipt deal={deal} headline={completedTrade(records)}/> : stolen ? <StealResult event={stolen}/> :
         <div className="activity-action">
           <span><Seat color={actor}/> {type==="DISCARD_RESOURCE" ?
             "discarded "+records.length+(records.length===1?" card":" cards") :

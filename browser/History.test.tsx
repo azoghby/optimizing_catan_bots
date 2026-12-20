@@ -111,3 +111,23 @@ test("both paces leave more time for a build or payout than a rejection",()=>{
     expect(moveDelay(sample([["BLUE","ROLL",null],[4,1]]),slow)).toBeGreaterThan(reply);
   }
 });
+
+import {tradeUpdate} from "./Negotiation";
+
+test("announce only the selected partner and keep the exchange in the turn log",()=>{
+  const terms=[1,0,0,0,0,0,2,0,0,0];
+  const game=makeGameState({action_records:[
+    [["BLUE","ROLL",null],[4,2]],
+    [["BLUE","OFFER_TRADE",terms],null],
+    [["WHITE","ACCEPT_TRADE",terms],null],
+    [["ORANGE","ACCEPT_TRADE",terms],null],
+    [["BLUE","CONFIRM_TRADE",[...terms,"WHITE"]],null],
+  ]});
+  expect(tradeUpdate(game)).toEqual({headline:"White accepted Blue’s offer",
+    detail:"Blue gave 1 wood · White gave 2 brick"});
+  const {container,unmount}=render(<TurnPanel game={game}/>);
+  expect(container.querySelector(".trade-receipt strong")?.textContent).toBe("White accepted Blue’s offer");
+  unmount();
+  game.action_records.splice(2,1,[["WHITE","COUNTER_TRADE",terms],null]);
+  expect(tradeUpdate(game)?.headline).toBe("Blue accepted White’s counteroffer");
+});

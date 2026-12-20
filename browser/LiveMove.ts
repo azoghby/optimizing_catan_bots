@@ -44,7 +44,8 @@ export function moveDelay(game:GameState, slow:boolean) {
     case "REJECT_TRADE": case "DISCARD_RESOURCE": return slow ? 650 : 300;
     case "END_TURN": return slow ? 850 : 350;
     case "ROLL": return slow ? 2400 : 1500;
-    case "CONFIRM_TRADE": case "MARITIME_TRADE": case "MOVE_ROBBER":
+    case "CONFIRM_TRADE": return slow ? 3400 : 2300;
+    case "MARITIME_TRADE": case "MOVE_ROBBER":
     case "ACCEPT_TRADE": case "COUNTER_TRADE": case "OFFER_TRADE": return slow ? 2400 : 1600;
     case "BUILD_SETTLEMENT": case "BUILD_CITY": case "BUILD_ROAD":
     case "PLAY_KNIGHT_CARD": case "PLAY_ROAD_BUILDING": case "PLAY_MONOPOLY":
