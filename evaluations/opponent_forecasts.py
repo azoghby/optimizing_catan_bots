@@ -79,7 +79,7 @@ def top(scores, y):
     return int(hits[valid].sum()), int(valid.sum())
 
 
-def run(games, train, output):
+def run(games, train, output, reference=None):
     rows = defaultdict(list)
     split = Counter()
     seen = set()
@@ -109,12 +109,17 @@ def run(games, train, output):
             if version == "board":
                 x = x[:, :-(10 + 3 * len(BUILDS))]
             model = fit(x[:n], y[:n], len(INTENTS) if task in ("intent", "closed") else 1)
-            metrics = measure(model, x[n:], y[n:])
-            if task == 'win':
-                scores = ((x[n:]-model['mean'])/model['scale']) @ model['weights'][0][1:]
-                metrics['top'] = top(scores, y[n:])
-            print(version, metrics)
-            models[task + '_' + version] = model
+            key = task + '_' + version
+            models[key] = model
+            comparisons = [(version, model)]
+            if reference and key in reference:
+                comparisons.insert(0, ('reference_' + version, reference[key]))
+            for label, fitted in comparisons:
+                metrics = measure(fitted, x[n:], y[n:])
+                if task == 'win':
+                    scores = ((x[n:]-fitted['mean'])/fitted['scale']) @ fitted['weights'][0][1:]
+                    metrics['top'] = top(scores, y[n:])
+                print(label, metrics)
     selected = {key: models[key] for key in ('intent_base', 'closed_history', 'score_history', 'win_base')}
     output.write_text(json.dumps(selected, separators=(',', ':')) + '\n')
 
@@ -125,7 +130,11 @@ if __name__ == '__main__':
     parser.add_argument('output', type=Path)
     parser.add_argument('--train', type=int, default=240)
     parser.add_argument('--holdout', type=Path, help='Replace the test split with separate public traces')
+    parser.add_argument('--compare', type=Path, help='Score previously fitted models on the same test rows')
     args = parser.parse_args()
+    reference = json.loads(args.compare.read_text()) if args.compare else None
+    if args.compare and args.compare.resolve() == args.output.resolve():
+        parser.error('Choose a separate output for the new fit')
     with gzip.open(args.trace, 'rt') as stream:
         if args.holdout:
             from itertools import chain, islice
@@ -133,6 +142,6 @@ if __name__ == '__main__':
                 training = list(islice(stream, args.train))
                 if len(training) != args.train:
                     parser.error("Not enough training games")
-                run(map(json.loads, chain(training, fresh)), args.train, args.output)
+                run(map(json.loads, chain(training, fresh)), args.train, args.output, reference)
         else:
-            run(map(json.loads, stream), args.train, args.output)
+            run(map(json.loads, stream), args.train, args.output, reference)

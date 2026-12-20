@@ -72,3 +72,65 @@ Use the checkpoint just before the reply. This requires a full local save.
 Keep it private. The output separates the general model from the responder's
 sampled Longest Road and finish risks. A low statistical score can coexist
 with a verified winning line on the board.
+
+## Larger trade-only check
+
+Run this from the repository with the same Python environment. Choose an
+unused output prefix. The trial writes one public baseline trace per seed
+and a separate results file containing the first changed action and both
+win indicators.
+
+```sh
+.venv/bin/python -m evaluations.opponent_trial .local/paired --workers 8
+.venv/bin/python -m evaluations.opponent_trial .local/paired --audit
+.venv/bin/python -m evaluations.opponent_trial --inspect 58300008
+.venv/bin/python -m evaluations.opponent_forecasts .local/paired.gz .local/expanded.json --train 768 --compare evaluations/opponent_models.json
+```
+
+The new trial fixes the original model and varies only the focal seat's
+trade replies. Both policies follow the same moves up to the first changed
+reply. When a reply differs, the candidate game runs independently from
+the start. When every reply matches, the deterministic game is shared.
+The audit counts only the first change per board. Its two-sided paired sign
+test uses the wins gained and lost, excluding unchanged outcomes.
+
+For example, on board 58300008 Orange offered two brick for wood and sheep.
+Red originally asked for a third brick. The experiment dropped the counter
+because Orange was still predicted to score. That estimate is conditional
+on agreement. It does not tell us whether Orange could have scored anyway.
+
+The expanded fit uses the first 768 public traces. The last 256 are held
+out for a direct comparison against the saved 240-game model. These traces
+come from the baseline bots only. The trade trial evaluates the original
+coefficients, not the expanded fit.
+
+On seeds 58300000–58301023, the original trade experiment won 248 times
+versus 249 for the incumbent. It gained six wins and lost seven (two-sided
+paired sign test p = 1). Against normal opponents it won 136 versus 135.
+On the mixed tables it won 112 versus 114. Of 114 boards with different
+replies, 67 first diverged when a counter became a refusal. Another 26
+changed acceptance to a counter, 12 changed the price of a counter, six
+changed acceptance to refusal and three changed refusal to a counter.
+The earlier four-win gain did not repeat. Keep the existing practice policy.
+
+The held-out comparison used 10,990 offers, including 5,698 agreements.
+Accuracy for the next purchase after agreement went from 65.90% to 66.13%.
+Mean squared error for scoring after agreement fell from 0.11748 to 0.11710.
+Accuracy before agreement slipped from 62.59% to 62.50%. The new threat
+ranking picked 1,495 of 2,040 near-term winners, one more than the earlier
+fit. Its probability error increased from 0.03730 to 0.03769. These are
+repeated observations from the same boards, not independent games.
+
+A second matched trial used the expanded coefficients only on the final
+256 boards. Reproduce it with
+
+```sh
+.venv/bin/python -m evaluations.opponent_trial .local/refit --models .local/expanded.json --start 58300768 --boards 256
+```
+
+The expanded fit won 59 games versus 60 for the incumbent on those boards.
+The original fit won 58 on that same subset. The expanded policy changed
+33 games' replies and lost one incumbent win. The difference does not
+support enabling either experiment. In the White replay the expanded fit
+still put no purchase first, while the tactical check correctly flagged
+the two-road capture. The concrete board check remains important.

@@ -12,6 +12,15 @@ from bots.practice import Normal
 from bots.v20_public import design
 
 
+def public_event(s, action):
+    c, kind = action.color, action.action_type
+    value = None
+    if kind in (T.OFFER_TRADE, T.CONFIRM_TRADE):
+        value = list(action.value[:10])
+    snapshot = design(s) if kind in (T.ROLL, T.OFFER_TRADE) else None
+    return (s.colors.index(c), kind.name, value, get_visible_victory_points(s, c), snapshot)
+
+
 def collect(seed):
     game = Game([Normal(c) for c in Color], seed=seed)
     s = game.state
@@ -21,12 +30,7 @@ def collect(seed):
         action = game.play_tick().action
         if setup:
             continue
-        c, kind = action.color, action.action_type
-        value = None
-        if kind in (T.OFFER_TRADE, T.CONFIRM_TRADE):
-            value = list(action.value[:10])
-        snapshot = design(s) if kind in (T.ROLL, T.OFFER_TRADE) else None
-        events.append((s.colors.index(c), kind.name, value, get_visible_victory_points(s, c), snapshot))
+        events.append(public_event(s, action))
     if not game.winning_color():
         raise RuntimeError(f"unfinished game {seed}")
     return dict(seed=seed, winner=s.colors.index(game.winning_color()), events=events)

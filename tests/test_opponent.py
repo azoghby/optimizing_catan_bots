@@ -63,6 +63,37 @@ class OpponentTests(unittest.TestCase):
         self.assertNotEqual(before[4][2], later[4][2])
         self.assertEqual([x[0] for x in before[4:]], ["intent","closed","score"])
 
+    def test_trial_matches_independent_run_on_trade_divergence(self):
+        from evaluations.opponent_policy import Candidate, initialize, pair
+        from evaluations.opponent_trial import trial
+        from unittest.mock import patch
+        models = Path(__file__).resolve().parents[1] / "evaluations" / "opponent_models.json"
+        with patch.multiple(Candidate, models=None, trade=True, robber=False):
+            initialize(models, "trade")
+            for seed in (58100022, 58300000):
+                result, trace = trial(seed)
+                old, new = pair(seed)
+                self.assertEqual((result["baseline"], result["candidate"]), (old["wins"], new["wins"]))
+                self.assertEqual(bool(result["change"]), seed == 58100022)
+                self.assertEqual(trace["seed"], seed)
+                for _, kind, terms, _, snapshot in trace["events"]:
+                    if kind not in ("OFFER_TRADE", "CONFIRM_TRADE"):
+                        self.assertIsNone(terms)
+                    if snapshot:
+                        self.assertEqual(len(snapshot), 4)
+
+    def test_trial_audit_rejects_incomplete_results(self):
+        from tempfile import TemporaryDirectory
+        from evaluations.opponent_trial import audit, summarize
+        row = dict(change=True, baseline=0, candidate=1, seed=1, mixed=False)
+        self.assertEqual(summarize([row] * 4)["paired_p"], .125)
+        self.assertEqual(summarize([dict(row, candidate=0)])["paired_p"], 1.)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "trial"
+            path.with_suffix(".jsonl").write_text(json.dumps(row))
+            with self.assertRaisesRegex(ValueError, "Missing"):
+                audit(path, 1, 2)
+
     def test_saved_models_fit_the_public_feature_schema(self):
         from bots.opponent import assess, threats
         models = json.loads((Path(__file__).resolve().parents[1] / "evaluations" /
