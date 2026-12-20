@@ -51,6 +51,35 @@ def project_world(world, observer, own, sizes, means):
     return others, tuple(totals)
 
 
+class TradePreferences:
+    """Per-seat resource demand from public bids, independent of card counts."""
+
+    def __init__(self):
+        self.demand = [0.] * 5
+
+    def fade(self, factor):
+        self.demand = [factor * x for x in self.demand]
+
+    def bid(self, receive, pay, weight=1.):
+        # A request says what they want. Offering a card also suggests
+        # willingness to part with it. Repeated requests have bounded influence.
+        for i, (want, offer) in enumerate(zip(receive, pay)):
+            if want or offer:
+                delta = weight * (bool(want) - bool(offer))
+                self.demand[i] = max(-2., min(2., self.demand[i] + delta))
+
+    def factor(self, receive, pay):
+        """Modest adjustment to the learned acceptance estimate for this seat."""
+        signal = sum(d * n for d, n in zip(self.demand, receive)) / sum(receive)
+        signal -= sum(d * n for d, n in zip(self.demand, pay)) / sum(pay)
+        return 1 + max(-.2, min(.2, .08 * signal))
+
+    def filled(self, receive, pay):
+        for i, (got, spent) in enumerate(zip(receive, pay)):
+            if got or spent:
+                self.demand[i] *= .25
+
+
 class HandMemory:
     def __init__(self, game, observer):
         state = game.state
@@ -63,6 +92,7 @@ class HandMemory:
         # A reproducible belief sampler, independent of the game's private RNG.
         self.rng = Random(257 + state.colors.index(observer))
         self.trade_responses = {color: [0., 0.] for color in state.colors}
+        self.preferences = {color: TradePreferences() for color in state.colors}
         self.offered_terms = None
         self.knights = KnightEvidence(state.colors)
         self.buildings = {}
@@ -160,12 +190,26 @@ class HandMemory:
     def update(self, action, personal_steal=None):
         c, kind, value = action.color, action.action_type, action.value
         self.knights.observe(c, kind, self.tiles[self.robber], self.buildings)
-        if kind == T.OFFER_TRADE:
+        preference = self.preferences[c]
+        if kind == T.END_TURN:
+            preference.fade(.6)
+            self.offered_terms = None
+        elif kind in COST:
+            preference.fade(.5)
+        elif kind == T.CONFIRM_TRADE:
+            preference.filled(value[5:10], value[:5])
+            self.preferences[value[-1]].filled(value[:5], value[5:10])
+            self.offered_terms = None
+        elif kind == T.OFFER_TRADE:
+            preference.bid(value[5:10], value[:5])
             self.offered_terms = value[:10]
         elif kind in (T.ACCEPT_TRADE, T.COUNTER_TRADE, T.REJECT_TRADE) and self.offered_terms:
             # A refusal is evidence about willingness only when the responder
             # plausibly held what was asked. Use this observer's pre-reply worlds.
             give, ask = self.offered_terms[:5], self.offered_terms[5:]
+            if kind in (T.ACCEPT_TRADE, T.COUNTER_TRADE):
+                # Counter terms are stored in the original proposer's direction.
+                preference.bid(value[:5], value[5:10], .75)
             if sum(give) <= sum(ask):
                 success, failure = self.trade_responses[c]
                 if kind == T.ACCEPT_TRADE:
@@ -174,6 +218,8 @@ class HandMemory:
                     credit = .35 if kind == T.COUNTER_TRADE else 0.
                     affordable = sum(all(h >= n for h, n in zip(w[c], ask))
                                      for w in self.worlds) / len(self.worlds)
+                    if kind == T.REJECT_TRADE and sum(give) == sum(ask):
+                        preference.bid(ask, give, .35 * affordable)
                     success += credit
                     failure += (1 - credit) * affordable
                 self.trade_responses[c] = [success, failure]

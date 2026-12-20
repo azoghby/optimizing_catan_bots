@@ -114,7 +114,7 @@ class Trades(BotPlayer):
     sites = False
 
 
-def adjust_offer(game, base, points, predict=None, eligible_only=False, preserve=False):
+def adjust_offer(game, base, points, predict=None, eligible_only=False, preserve=False, preferences=None):
     """Preserve the requested bundle and compare payment alternatives."""
     from catanatron.game import is_valid_action
     from catanatron.state_functions import get_visible_victory_points
@@ -178,7 +178,13 @@ def adjust_offer(game, base, points, predict=None, eligible_only=False, preserve
     else:
         eligible = range(len(others))
     estimates = predict(inputs) if predict else predictor().predict_proba(inputs, thread_count=1)
-    acceptance = estimates[:, 2].reshape(-1, 3)[:, eligible].max(axis=1)
+    by_seat = estimates[:, 2].reshape(-1, 3)
+    if preferences:
+        # Rank alternative payments for the same request. Preserve the
+        # existing build, conversion, legality and final confirmation checks.
+        factors = [[preferences[c].factor(t[:5], t[5:10]) for c in others] for t in deals]
+        by_seat = np.minimum(1., by_seat * factors)
+    acceptance = by_seat[:, eligible].max(axis=1)
 
     def value(h):
         immediate = max((.35 if cost == DEVELOPMENT else 1. for cost in costs
@@ -205,11 +211,15 @@ class Negotiator(Parent):
     LABEL = "v19 outgoing offers"
     predict = None
     preserve = False
+    model_preferences = False
 
     def decide(self, game, playable_actions):
         action = super().decide(game, playable_actions)
         if action.action_type == T.OFFER_TRADE and game.vps_to_win == 10 and len(game.state.colors) == 4:
-            return adjust_offer(game, action, get_actual_victory_points(game.state, self.color), self.predict, self.remember_terms, self.preserve)
+            memory = getattr(self, "_hand_memory", None)
+            prefs = memory.preferences if self.model_preferences and memory and memory.matches(game) else None
+            return adjust_offer(game, action, get_actual_victory_points(game.state, self.color),
+                                self.predict, self.remember_terms, self.preserve, prefs)
         return action
 
 

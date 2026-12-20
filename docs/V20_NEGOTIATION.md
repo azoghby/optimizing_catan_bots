@@ -68,3 +68,45 @@ all subsequent moves. The responder won 18 of 192 continuations after
 accepting and 21 after revising. The proposer won 85 and 76 respectively.
 The other seats gained six wins. These were selected positions with repeated
 continuations, so the results do not establish an overall win-rate gain.
+
+## Per-opponent resource preferences
+
+Each observer replays public bids into a separate five-resource profile for
+each seat. A player asking for wheat while offering wood signals demand for
+wheat and willingness to sell wood. A counter is read from the responder's
+perspective. Refusing an equal-size deal is weak evidence weighted by how
+often that seat could pay in the observer's plausible hands. Purchases,
+completed deals and the end of that player's turn reduce stale evidence.
+Profiles are game-local and reconstructed on resume.
+
+The narrow policy adjusts the learned acceptance estimate by at most 20%
+in either direction when comparing alternative payments for the same request.
+It keeps the build protections and final confirmation checks. The broad
+experiment also changes the initial ranking of proposals.
+
+To reproduce the checks in the project environment, run
+
+```sh
+python -m evaluations.trade_preferences --start 57310000 --boards 80
+python -m evaluations.trade_preferences --paired --start 57500000 --boards 160
+python -m evaluations.trade_preferences --paired --broad --start 57500000 --boards 160
+```
+
+On 80 fresh baseline boards, the adjustment reduced mean squared error
+(Brier score) on 2,152 legal one-for-one replies from 0.15890 to 0.15762.
+The score improved on 63 boards and worsened on 17. Predictions use only
+information available before replies. This measures willingness when a
+player could pay, not the probability of completing a trade.
+
+The paired checks change one seat and keep dice matched by roll number.
+Half the boards include opponents scripted to demand a wheat premium or
+to refuse ordinary deals. The rest use baseline bots. There are no human
+games in these checks. On the 160-board repeat, broad ranking closed 884
+deals against 894 for baseline and won 31 games against 35. It stays
+experimental.
+
+The narrow payment adjustment matched baseline at 894 closed deals and
+won 34 games against 35. One baseline win became a loss and none moved
+the other way. Both adjustments are evaluation-only. Neither is enabled
+for practice. A better acceptance forecast alone does not justify changing
+what the bot gives away.

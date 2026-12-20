@@ -7,6 +7,7 @@ from math import comb
 
 from catanatron.models.enums import RESOURCES
 from .race_search import scoring_routes
+from .card_memory import TradePreferences
 
 # Request and offer up to two cards each. A one-for-two can be fair when the
 # single card is hard for the other seat to produce.
@@ -32,6 +33,7 @@ class PublicSeat:
     hand_worlds: tuple = ()
     trade_responses: tuple = (0., 0.)
     knight_odds: float = 1.
+    preferences: TradePreferences | None = None
 
     @property
     def threat(self):
@@ -338,7 +340,7 @@ def propose(hand, value, board, color, table, alternative_gain, finishing=None, 
             terms = tuple(give.count(i) for i in range(5)) + tuple(want.count(i) for i in range(5))
             if terms in table.recently_declined or terms == table.confirmed_offer:
                 continue
-            likelihood = 0.
+            likelihood = adjusted = 0.
             for partner in partners:
                 seat = partner.seat
                 if seat.hand_size < len(want):
@@ -367,9 +369,17 @@ def propose(hand, value, board, color, table, alternative_gain, finishing=None, 
                     willing, unwilling = seat.trade_responses
                     receptivity = min(1.25, 2 * (3 + willing) / (6 + willing + unwilling))
                     willingness = min(1., willingness * receptivity)
-                likelihood = max(likelihood, supply * willingness * race)
+                chance = supply * willingness * race
+                likelihood = max(likelihood, chance)
+                factor = seat.preferences.factor(terms[:5], terms[5:]) if seat.preferences else 1.
+                adjusted = max(adjusted, min(1., chance * factor))
             score = (gain - alternative_gain) * likelihood / (1 + .24 * (len(want) - 1))
-            if likelihood >= .55 and score > best_score:
+            # Only rank offers that already pass the base policy's floor.
+            # An inferred preference alone cannot justify a weaker deal.
+            if likelihood < .55 or score <= .78:
+                continue
+            score *= adjusted / likelihood
+            if score > best_score:
                 best, best_score = terms, score
     return best
 
