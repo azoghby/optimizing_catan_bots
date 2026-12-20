@@ -186,6 +186,19 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
         award_cost = 2 * urgency + 4 * (board.road_color == color)
         return award_cost * capture_gain + (0 if safe else 2 * max(0., pressure))
 
+    def race_gain(partner, after, gain):
+        # A scarce card is valuable in reserve, but a front-runner may spend
+        # our payment first. Preserve the full value of newly enabled plans.
+        if not trade_table.defend_road_trades or gain <= 0:
+            return gain
+        pressure = trade_table.leader_pressure(partner)
+        if not pressure or any(any(cost) and payable(after, cost) and not payable(hand, cost)
+                               for cost, _ in goals):
+            return gain
+        # A net card premium retains value even before it funds a build.
+        premium = max(0, sum(after) - sum(hand))
+        return gain / (1 + 2 * pressure / (1 + premium))
+
     def response_gain(terms):
         receive, pay = terms[:5], terms[5:10]
         threat = trade_table.threat(trade_table.turn_color)
@@ -213,7 +226,8 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
         if site_cost:
             risk += site_cost(pay, receive)
         margin = .8 if threat >= trade_table.target_points - 2 else .12
-        return trade_value(after) - trade_value(tuple(hand)) - margin - risk - 20 * finish_gain
+        gain = race_gain(trade_table.turn_color, after, trade_value(after) - trade_value(tuple(hand)))
+        return gain - margin - risk - 20 * finish_gain
 
     def confirmation_gain(terms):
         pay, receive, partner = terms[:5], terms[5:10], terms[-1]
@@ -248,7 +262,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
             gain = value(after) - value(tuple(hand))
             if not trade_table.can_play_plenty:
                 gain += funded_build(after, conversion_targets(followup=already_offered))
-        return gain - .02 * threat - .1 - risk
+        return race_gain(partner, after, gain) - .02 * threat - .1 - risk
 
     def score(a):
         t, v = a.action_type, a.value

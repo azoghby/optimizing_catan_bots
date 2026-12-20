@@ -2,14 +2,31 @@
 from time import monotonic
 
 from catanatron.models.enums import ActionType as T
-from catanatron.state_functions import get_actual_victory_points
+from catanatron.state_functions import get_actual_victory_points, get_player_freqdeck
 
 from .last_point import PracticeFast
+from .land_strategy import CITY, SETTLEMENT
 from .v20 import candidates, followup, search, select
 
 
 class Normal(PracticeFast):
     LABEL = "Normal"
+
+
+def trade_window(game, color):
+    """Check for a missing card that the routine simulation would skip."""
+    if not any(a.action_type == T.END_TURN for a in game.playable_actions):
+        return False
+    hand = get_player_freqdeck(game.state, color)
+    for cost in (CITY, SETTLEMENT):
+        if sum(hand) < sum(cost) or sum(max(0, n-h) for h, n in zip(hand, cost)) != 1:
+            continue
+        board = game.state.board
+        if cost == CITY and (color, "SETTLEMENT") in board.buildings.values():
+            return True
+        if cost == SETTLEMENT and board.buildable_node_ids(color):
+            return True
+    return False
 
 
 def tactical_rollout(game, tree, path, rng):
@@ -20,8 +37,9 @@ def tactical_rollout(game, tree, path, rng):
     if not isinstance(state.current_player(), Normal):
         state.players = [Normal(c) for c in state.colors]
     color = state.current_color()
+    points = get_actual_victory_points(state, color)
     if (state.is_resolving_trade or game.playable_actions[0].action_type == T.MOVE_ROBBER
-            or get_actual_victory_points(state, color) >= 8):
+            or points >= 8 or (points >= 6 and trade_window(game, color))):
         return state.current_player().decide(game, game.playable_actions)
     return followup(game, tree, path)
 

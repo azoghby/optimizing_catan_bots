@@ -66,15 +66,60 @@ class TradeTable:
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
 
+    def leader_pressure(self, partner):
+        """Scale speculative trade costs by stage, lead and other threats."""
+        threat = self.threat(partner)
+        stage = min(1., max(0., (threat - (self.target_points - 5)) / 3))
+        lead = min(1., max(0., (threat - self.own_points) / 2))
+        gap = max((s.threat - threat for s in self.seats), default=0.)
+        return stage * lead / (1 + max(0., gap))
+
     def trade_risk(self, partner, gets, pays):
         seat = next((s for s in self.seats if s.color == partner), None)
         if not seat or not seat.forecast or seat.threat < self.target_points - 4:
             return 0.
         danger = max(0., seat.threat - (self.target_points - 5))
-        return danger * seat.forecast.trade_acceleration(gets, pays)
+        risk = danger * seat.forecast.trade_acceleration(gets, pays)
+        if self.defend_road_trades and seat.hand_worlds and seat.forecast.routes:
+            # A fractional hand can hide an immediately payable build. Use
+            # the larger warning rather than charging twice for the same point.
+            pressure = self.leader_pressure(partner)
+            if pressure:
+                risk = max(risk, 3 * pressure * funded_points(seat, gets, pays, self.bank))
+        return risk
 
     def points(self, color):
         return next((seat.points for seat in self.seats if seat.color == color), 0)
+
+
+def funded_points(seat, gets, pays, bank):
+    """Expected extra points affordable after the exchange on compatible hands."""
+    def best(hand):
+        points = 0
+        for cost, reward in seat.forecast.routes:
+            if reward <= points:
+                continue
+            imports = exports = 0
+            for i, (h, need, ratio) in enumerate(zip(hand, cost, seat.forecast.ratios)):
+                if h < need:
+                    if bank and need - h > bank[i]:
+                        break
+                    imports += need - h
+                else:
+                    exports += (h - need) // ratio
+            else:
+                if exports >= imports:
+                    points = reward
+        return points
+
+    extra = compatible = 0
+    for cards, count in Counter(seat.hand_worlds).items():
+        if any(n > h for h, n in zip(cards, pays)):
+            continue
+        after = tuple(h - n + g for h, n, g in zip(cards, pays, gets))
+        extra += count * max(0, best(after) - best(cards))
+        compatible += count
+    return extra / max(1, compatible)
 
 
 def trade_defense(board, table):

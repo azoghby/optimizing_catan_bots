@@ -9,6 +9,48 @@ from bots.trade_policy import PublicSeat, TradeTable, trade_defense
 
 
 class TradeDefense(unittest.TestCase):
+    def test_rare_ore_for_sheep_depends_on_who_can_spend_first(self):
+        game = opening()
+        actor, responder, *_ = game.state.colors
+        cards = (1,1,0,1,1)
+        forecast = BuildForecast((((1,1,1,1,0),1),), (.1,)*5, (4,)*5, cards)
+        terms = (0,0,0,0,1, 0,0,1,0,0, 0)
+        actions = [Action(responder, t, terms) for t in (T.REJECT_TRADE, T.ACCEPT_TRADE)]
+
+        def reply(points, hand):
+            partner = PublicSeat(actor, points, 4, holdings=cards, forecast=forecast,
+                                 hand_worlds=(cards,))
+            own = PublicSeat(responder, 4, sum(hand))
+            table = TradeTable((partner, own), actor, own_points=4, bank=(10,)*5,
+                               defend_road_trades=True)
+            return choose(responder, hand, game.state.board, actions, False, table).action_type
+
+        self.assertEqual(reply(3, [0,0,1,2,1]), T.ACCEPT_TRADE)
+        self.assertEqual(reply(7, [0,0,1,2,1]), T.COUNTER_TRADE)
+        self.assertEqual(reply(7, [0,0,1,2,2]), T.ACCEPT_TRADE)
+
+    def test_funded_points_condition_on_payment_and_available_bank(self):
+        from bots.trade_policy import funded_points
+        actor = opening().state.colors[0]
+        city = (0,0,0,2,3)
+        forecast = BuildForecast(((city,1),), (.1,)*5, (2,4,4,4,4), ())
+        seat = PublicSeat(actor, 7, 6, forecast=forecast,
+                          hand_worlds=((1,0,1,2,2), (1,1,0,2,2), (0,1,1,2,2)))
+        wood, sheep = (1,0,0,0,0), (0,0,1,0,0)
+        self.assertEqual(funded_points(seat, wood, sheep, (10,)*5), .5)
+        self.assertEqual(funded_points(seat, wood, sheep, (10,10,10,10,0)), 0.)
+
+    def test_expert_simulates_a_trade_instead_of_automatically_passing(self):
+        from unittest.mock import patch
+        from bots.practice import Normal, tactical_rollout
+        game = opening()
+        color = game.state.current_color()
+        set_public_points(game, color, 6)
+        set_hand(game, color, (0,0,1,2,2))
+        with patch.object(Normal, "decide", return_value=game.playable_actions[0]) as decide_move:
+            tactical_rollout(game, None, [], None)
+            decide_move.assert_called_once_with(game, game.playable_actions)
+
     def test_premium_from_visible_leader_depends_on_remaining_cards(self):
         for extra, expected in [((0,0,0,0,0), T.ACCEPT_TRADE), ((1,1,0,1,0), T.REJECT_TRADE)]:
             with self.subTest(extra=extra):

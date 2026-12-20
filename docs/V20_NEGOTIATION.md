@@ -36,3 +36,35 @@ export PYTHONHASHSEED=0 PYTHONPATH="$PWD/.upstream/catanatron:$PWD/.local/v18/de
 .venv/bin/python -m evaluations.v20_cycle --start 28800000 --boards 192 --workers 5 --live-table pressure negotiation
 .venv/bin/python -m evaluations.v20_report 28700000 28800000
 ```
+
+## Practice update — trading with a leader
+
+Normal and Expert now discount the value of stockpiling against a front-runner.
+The discount increases with the partner's estimated lead and proximity to
+victory. A bigger threat elsewhere at the table softens it. A premium of extra
+cards softens it too. A newly affordable plan keeps its full value, including
+when the bot needs a port exchange. Immediate wins still take priority.
+
+When responding, countering or confirming, the bot considers hands compatible
+with the partner's payment. It compares the points they can fund before and
+after the exchange, respecting port ratios and bank stock. It uses the larger
+of this warning and the existing production forecast. Expert also lets a
+simulated player on six or seven points negotiate when one card short of a
+city or settlement, where the quick simulation could previously pass.
+
+### Decision replay
+
+On 40 Normal games from commit `0cc0f52` (seeds 56500000–56500039), the
+baseline reproduced the action types on all 3,050 recorded replies with a
+legal direct acceptance. Of 662 offers where the proposer had at least five
+visible points and more visible points than the responder, direct accepts
+fell from 125 to 101. Of the 24 changed accepts, 22 became counters and two
+became declines. Below five visible points all 1,890 reply types stayed the
+same. These counts measure replies, not completed trades or identical prices.
+
+For those 24 positions we compared accepting with the revised reply, using
+eight paired dice sequences per position and the revised Normal policy for
+all subsequent moves. The responder won 18 of 192 continuations after
+accepting and 21 after revising. The proposer won 85 and 76 respectively.
+The other seats gained six wins. These were selected positions with repeated
+continuations, so the results do not establish an overall win-rate gain.
