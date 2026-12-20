@@ -1,5 +1,5 @@
-const version = "practice-ee1758b97b8f1749";
-const files = ["./", "./LICENSE.txt", "./assets/index-DRb4uv8l.css", "./assets/index-DtDmsVgd.js", "./assets/tile_brick-Be2DK_vy.svg", "./assets/tile_desert-Bqf8wNtU.svg", "./assets/tile_ore-Buctar0M.svg", "./assets/tile_sheep-DZcEIzs0.svg", "./assets/tile_wheat-Curt2kkm.svg", "./assets/tile_wood-aAw5m9hI.svg", "./engine-5cc033cd8cec1edb.zip", "./favicon.ico", "./feedback.html", "./index.html", "./logo192.png", "./logo512.png", "./manifest.json", "./play.html", "./practice.html", "./robots.txt", "./runtime/numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl", "./runtime/pyodide-lock.json", "./runtime/pyodide.asm.js", "./runtime/pyodide.asm.wasm", "./runtime/pyodide.js", "./runtime/python_stdlib.zip", "./worker-bca93c01c17db2cd.js"];
+const version = "practice-972042e888790c40";
+const files = ["./", "./LICENSE.txt", "./assets/index-BKKi--Kn.js", "./assets/index-CBIY0W0-.css", "./engine-32753791e84e67ba.zip", "./favicon.ico", "./feedback.html", "./index.html", "./logo192.png", "./logo512.png", "./manifest.json", "./play.html", "./practice.html", "./robots.txt", "./runtime/numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl", "./runtime/pyodide-lock.json", "./runtime/pyodide.asm.js", "./runtime/pyodide.asm.wasm", "./runtime/pyodide.js", "./runtime/python_stdlib.zip", "./worker-403453c36d561af7.js"];
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   // A stale HTML response can reference scripts absent from this build.
