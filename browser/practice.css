@@ -656,4 +656,10 @@
   font:700 clamp(8px,12cqw,12px)/1.12 system-ui;
   background:#fff6e8ed;color:#332619;border-radius:3px;padding:1px 4px;
 }
-.board .tile.desert[data-blocked] .tile-face {transform:translateY(10cqw)}
+/* Keep terrain names available to screen readers without a second badge.
+   The desert name remains visible when it is a robber destination. */
+.board .tile .tile-face>span:not(:only-child),
+.board .tile.desert:not(:has(.robber-target)) .tile-face>span {
+  position:absolute;width:1px;height:1px;padding:0;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap;
+}
