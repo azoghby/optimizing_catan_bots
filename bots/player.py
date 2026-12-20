@@ -124,6 +124,8 @@ class BotPlayer(Player):
     learned_counter = False
     infer_knights = False
 
+    defend_road_trades = False
+
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
                 ActionType.END_TURN, ActionType.REJECT_TRADE):
@@ -178,7 +180,10 @@ class BotPlayer(Player):
             if any(a.action_type == ActionType.REJECT_TRADE for a in playable_actions):
                 proposer = state.colors[state.current_turn_index]
                 gap = game.vps_to_win - get_visible_victory_points(state, proposer)
-                tactical_hands |= gap <= 2 or (gap == 3 and get_dev_cards_in_hand(state, proposer) > 0)
+                held = get_dev_cards_in_hand(state, proposer)
+                tactical_hands |= gap <= 2 + (held if self.defend_road_trades else min(1, held))
+            if getattr(self, "check_partner_hands", False):
+                tactical_hands |= any(a.action_type == ActionType.CONFIRM_TRADE for a in playable_actions)
             means, worlds, seat_worlds = memory.posterior(own_hand, sizes, tactical_hands)
         rates = production_rates(state.board, state.colors)
         seats = []
@@ -240,7 +245,8 @@ class BotPlayer(Player):
                            state.discard_counts[state.color_to_index[self.color]], state.free_roads_available,
                            player_can_play_dev(state, self.color, "YEAR_OF_PLENTY"),
                            confirmed,
-                           len(offers_this_turn) >= 2, self.compare_port_city, self.card_port_builds, self.learned_counter)
+                           len(offers_this_turn) >= 2, self.compare_port_city, self.card_port_builds, self.learned_counter,
+                           defend_road_trades=self.defend_road_trades)
         return self.select_move(self.color, own_hand, state.board,
                                 playable_actions, bool(offers_this_turn), table)
 

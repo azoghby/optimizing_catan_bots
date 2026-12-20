@@ -60,6 +60,8 @@ class TradeTable:
     card_port_builds: bool = False
     learned_counter: bool = False
     plan_type: type | None = None
+    check_partner_hands: bool = False
+    defend_road_trades: bool = False
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
@@ -81,6 +83,19 @@ def trade_defense(board, table):
     if not seat or not seat.forecast or seat.points + seat.dev_count < table.target_points - 3:
         return None
     routes = tuple(scoring_routes(board, seat))
+    road = None
+    # A second road can complete a winning capture even when no single
+    # edge scores. Verify the connection, blockers and available pieces.
+    if (table.defend_road_trades and seat.hand_worlds and not seat.has_road
+            and seat.points + seat.dev_count >= table.target_points - 2):
+        from .land_strategy import LandPlan, ROAD
+        if (ROAD, 2) in routes:
+            road = ROAD
+        elif seat.hand_size >= 3:
+            plan = LandPlan(seat.color, seat.holdings, board, table, dict.fromkeys(RESOURCES, 0.))
+            road = plan.award_cost
+            if road:
+                routes += ((road, 2),)
     ratios = seat.forecast.ratios
     cards = table.unseen_development or (14, 5, 2, 2, 2)
     unseen, vp = sum(cards), cards[1]
@@ -120,9 +135,9 @@ def trade_defense(board, table):
         unknown = seat.hand_size - sum(give)
         safe = (unknown >= 0 and not held and sum(give) > sum(get)
                 and all(shortfall(get, cost) > unknown for cost in safety_costs))
-        if not seat.hand_worlds or not any(chance.values()):
-            return safe, 0.
-        gain, consistent = 0., 0
+        if not seat.hand_worlds or not (road or any(chance.values())):
+            return safe, 0., 0.
+        gain, captures, consistent = 0., 0, 0
         for world, frequency in worlds.items():
             if any(h < n for h, n in zip(world, give)):
                 continue
@@ -130,8 +145,10 @@ def trade_defense(board, table):
             before_win = max((chance[p] for cost, p in routes if shortfall(world, cost) <= 0), default=0.)
             after_win = max((chance[p] for cost, p in routes if shortfall(after, cost) <= 0), default=0.)
             gain += frequency * max(0., after_win - before_win)
+            if road and shortfall(world, road) > 0 and shortfall(after, road) <= 0:
+                captures += frequency
             consistent += frequency
-        return safe, gain / consistent if consistent else 0.
+        return safe, gain / max(1, consistent), captures / max(1, consistent)
 
     return evaluate
 

@@ -15,9 +15,9 @@ from catanatron.serialization import (
 )
 from bots.player import BotPlayer
 from bots.v20 import Advanced, Expert
-from bots.v20_negotiation import Fast211
+from bots.last_point import PracticeFast
 
-MODES = {"V_17": BotPlayer, "FAST": Fast211, "ADVANCED": Advanced, "EXPERT": Expert}
+MODES = {"V_17": BotPlayer, "FAST": PracticeFast, "ADVANCED": Advanced, "EXPERT": Expert}
 
 
 SAVES = Path("/saves")

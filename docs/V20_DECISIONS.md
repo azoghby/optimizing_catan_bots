@@ -159,3 +159,119 @@ a paired 95% interval from −1.30 to +2.34. Average time per decision
 was 2.08 ms versus 2.06 ms. This is insufficient evidence to switch
 the default. The largest group of first differences was buying a card
 instead of making an offer (25 boards).
+
+### Practice-game decision review
+
+`bots.turn_planner.TurnPlanner` is an evaluation-only challenger based on
+Adaptive. Its broader changes remain disabled in practice. This is a policy experiment,
+with no model weights trained on a player's save.
+
+- When offering a road material needed for a verified one- or two-road
+  capture, compare the port payments before and after the exchange. Prefer
+  exportable leftovers and scarcer resources. Leave immediate builds and
+  the final two points to the existing tactical policy. The search scores
+  the same award in both branches, not every alternate use of those cards.
+- At confirmation, use the accepting seat's public hand samples, port
+  ratios, legal scoring routes and unseen point cards. Decline a price
+  that adds at least 15 percentage points of sampled finish risk unless
+  the existing finish check sees our own winning build. This estimates
+  affordability, not the probability of winning after intervening turns.
+- With five settlements deployed and at most three points left, consider
+  one import for development before passing. Preserve an affordable road
+  capture or city and a city within one additional resource. Replan after
+  the exchange. Other midgame spending follows Adaptive.
+
+Use a local browser engine save containing the base state and action records.
+Omit the index to list own-turn differences across all seats, including the
+human seat as a hypothetical bot. The index is the number of completed
+actions. Keep raw saves out of source control.
+
+```sh
+export PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron
+.venv/bin/python -m evaluations.replay_trade "$SAVE"
+.venv/bin/python -m evaluations.replay_trade "$SAVE" 397 --worlds 192
+.venv/bin/python -m evaluations.replay_trade "$SAVE" 550 --worlds 128
+.venv/bin/python -m evaluations.eval_adaptive --planner --boards 96 --seed 33600000
+```
+
+The continuation test varies only the first decision. Both branches then
+use the same Fast policy with sampled rival styles, matched dice streams
+and resampled private cards. The saved game's future draws are not used.
+
+| Position | Fast wins | Alternative wins | Gained / lost |
+| --- | ---: | ---: | ---: |
+| Blue, 397, 192 pairs | 38 | 45 | 32 / 25 |
+| Orange, 550, 128 pairs | 11 | 9 | 7 / 9 |
+
+Blue's 3:1 wheat exchange led to the same two roads and two ore left in
+the observed position. The first 96 pairs favored the offer 20–15, the
+next 96 favored the port 30–18. The offer can also unlock a city through
+a wood exchange. Neither position establishes a general win-rate gain.
+Orange had no directly or port-funded city available at any observed
+post-roll decision. Its late 2:1 wheat import enabled a development card,
+but that card was not reliably worth spending the wheat.
+
+On 96 fresh rotating-seat pairs, the complete challenger won 20 against
+21 for Fast. Twelve paths diverged, gaining one win and losing two.
+The paired 95% bootstrap interval was −5.21 to +2.08 percentage points.
+The earlier version without the late import won 36 against 38 on a
+different 160 boards (seed 33500000). These runs do not isolate the
+import effect. Keep the challenger off by default pending stronger results.
+
+### One point from winning
+
+The browser Fast policy now uses LastPoint, a narrow Fast211 subclass.
+Only when Fast would pass one point short, check whether a single legal
+bank or port exchange can fund a development purchase with nonzero public
+odds of a VP. Reconsider the normal moves after importing. A build, an
+offer or a card the bot was already going to play keeps its priority.
+The original class remains available for comparisons.
+
+The local midgame archive contained 2,637 reconstructed self-play traces
+(1,179,255 records). At 436 recorded end-turn positions with nine points,
+Fast211 would also pass despite being able to fund a draw. Some require
+multiple exchanges or lack point cards. These counts describe archived
+positions, not the frequency in fresh Fast games.
+
+Select the first differing position per board. Split by a stable hash of
+the board filename. The development split produced 196 versus 161 wins in
+312 continuations. On the held-out split the port move won 364 times versus
+293 passes winning in 572 paired continuations across 143 boards. The
+difference was +12.41 percentage points at those forks (95% paired bootstrap
++7.52 to +17.48, resampling boards with seed 11). Only the first action
+changed, with matched dice, sampled hidden hands and Fast211 continuations.
+All 143 held-out positions also resulted in a card purchase when replayed
+on the original board immediately after the exchange.
+
+On 256 fresh boards from seed 33700000, each of four seats was challenged
+individually against three Fast211 players. Identical prefixes were shared.
+Of 1,024 seat pairs, 16 diverged, gaining five wins and losing two. The
+overall estimate is +0.29 percentage points (board bootstrap −0.20 to
++0.78). This supports the specific decision, with uncertain overall impact.
+
+```sh
+export PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron
+cache=.local/midgame-study/cache
+.venv/bin/python -m evaluations.archive_turns "$cache" > .local/turns.jsonl
+.venv/bin/python -m evaluations.eval_last_point "$cache" .local/turns.jsonl --split train --samples 2
+.venv/bin/python -m evaluations.eval_last_point "$cache" .local/turns.jsonl --split test --samples 4
+.venv/bin/python -m evaluations.eval_last_point_games --boards 256
+```
+
+### Defending a two-road finish
+
+Fast practice, Advanced and Expert now consider a two-road Longest Road
+capture when responding to trades. Previously hand sampling stopped at
+three visible points short, and the trade forecast considered only a
+one-road capture. The new check uses public development-card counts to
+decide when to sample. It verifies the road connection on board copies.
+The holder also prices the risk of surrendering its own award even when
+the proposer might lack enough hidden points to win. The isolated Fast211
+and LastPoint benchmarks retain their original behavior.
+
+On roll 41 of an Expert game, White showed six points, held two development
+cards and needed two roads to pass Blue. Both bots originally agreed to
+give wood for sheep. With the revised policy both asked for brick as well.
+Replaying from the recorded human rejection, White took the counteroffer,
+built once and passed. This demonstrates avoiding one immediate loss.
+It does not establish the winner of the alternative game.

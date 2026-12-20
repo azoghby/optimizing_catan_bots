@@ -184,6 +184,8 @@ def select(samples, margin=.18):
 
 
 class Advanced(Fast):
+    defend_road_trades = True
+
     LABEL = "Advanced"
     evaluator = staticmethod(evaluate)
     rollout = None

@@ -34,9 +34,9 @@ def play(seed, policy):
                 city=sum(t == T.BUILD_CITY.name for t, _ in path)), path
 
 
-def run(seed):
+def run(seed, candidate=Adaptive):
     before, a = play(seed, Fast211)
-    after, b = play(seed, Adaptive)
+    after, b = play(seed, candidate)
     diff = next(([x[0], y[0]] for x, y in zip(a, b) if x != y), None)
     return dict(seed=seed, before=before, after=after, first=diff)
 
@@ -46,10 +46,14 @@ if __name__ == "__main__":
     parser.add_argument("--seed", type=int, default=32000000)
     parser.add_argument("--boards", type=int, default=128)
     parser.add_argument("--workers", type=int, default=7)
+    parser.add_argument("--planner", action="store_true")
     args = parser.parse_args()
+    from functools import partial
+    from bots.turn_planner import TurnPlanner
+    paired = partial(run, candidate=TurnPlanner if args.planner else Adaptive)
     with ProcessPoolExecutor(args.workers) as pool:
         results = []
-        for result in pool.map(run, range(args.seed, args.seed+args.boards)):
+        for result in pool.map(paired, range(args.seed, args.seed+args.boards)):
             print(json.dumps(result), flush=True)
             results.append(result)
     delta = np.array([r["after"]["win"] - r["before"]["win"] for r in results])

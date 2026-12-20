@@ -1,4 +1,5 @@
 """Deterministic policy. All inputs belong to the acting seat."""
+from dataclasses import replace
 from .race_search import finish_risk
 from .discard import choose_discard
 from .turn_search import tactical_action
@@ -183,7 +184,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
         if bank_equivalent(pay, receive):
             return -1
         after = tuple(h+n-p for h,n,p in zip(hand, receive, pay))
-        safe, finish_gain = defense(tuple(receive), tuple(pay)) if defense else (False, 0.)
+        safe, finish_gain, capture_gain = defense(tuple(receive), tuple(pay)) if defense else (False, 0., 0.)
         if threat >= trade_table.target_points - 1:
             # A premium that leaves the active seat unable to score may be
             # worth taking when it funds our own point build.
@@ -191,6 +192,9 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
                                    for cost, benefit in goals):
                 return -1
         risk = trade_table.trade_risk(trade_table.turn_color, pay, receive)
+        # Losing our own award is costly even if the proposer lacks hidden VP.
+        if board.road_color == color:
+            risk += 4 * capture_gain
         if site_cost:
             risk += site_cost(pay, receive)
         margin = .8 if threat >= trade_table.target_points - 2 else .12
@@ -205,6 +209,11 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
             return 100 - .02 * threat
         if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
             return -1
+        if trade_table.check_partner_hands:
+            # Reverse the price to assess the recipient, after protecting our own finish.
+            partner_defense = trade_defense(board, replace(trade_table, turn_color=partner))
+            if partner_defense and partner_defense(tuple(receive), tuple(pay))[1] >= .15:
+                return -1
         if trade_table.followup_offer and not funded_build(after, conversion_targets(followup=True)):
             return -1
         if reserved:
