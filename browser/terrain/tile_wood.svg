@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116" preserveAspectRatio="none">
+ <defs>
+  <g id="fir">
+   <ellipse cx="1" cy="1" rx="10" ry="2.5" fill="#173f37" opacity=".4"/>
+   <path fill="#613f28" d="M-2 1v-13h4V1z"/>
+   <path fill="#164a3a" d="M0-36 9-21H6l6 9H8l6 8Q0 0-14-4l6-8h-4l6-9h-3Z"/>
+   <path fill="#438253" d="M0-36v34l-14-2 6-8h-4l6-9h-3Z"/>
+   <path fill="#7caa57" d="M0-36-5-23l-4 2Zm-6 15-6 9 5-2 4-7Zm-1 10-7 7 6-2 4-5Z"/>
+  </g>
+ </defs>
+ <path fill="#94b972" d="M0 0h100v116H0z"/>
+ <path fill="#62985e" d="M0 25 24 17l30 13 21-15 25 9v92H0Z"/>
+ <path fill="#357858" d="M0 38Q24 17 57 40T100 32v84H0Z"/>
+ <path fill="#74a554" d="M0 85Q22 60 58 66T100 52v64H0Z"/>
+ <path fill="#508447" d="M0 68Q28 88 53 86T100 66v50H0Z"/>
+ <use href="#fir" transform="translate(40 35) scale(.63)"/>
+ <use href="#fir" transform="translate(58 34) scale(.73)"/>
+ <use href="#fir" transform="translate(70 48) scale(.77)"/>
+ <use href="#fir" transform="translate(26 51) scale(.93)"/>
+ <use href="#fir" transform="translate(12 63)"/>
+ <use href="#fir" transform="translate(84 63) scale(1.1)"/>
+ <use href="#fir" transform="translate(23 78) scale(.89)"/>
+ <use href="#fir" transform="translate(4 86) scale(.75)"/>
+ <use href="#fir" transform="translate(75 84) scale(.92)"/>
+ <use href="#fir" transform="translate(94 82) scale(.66)"/>
+ <use href="#fir" transform="translate(34 101) scale(.64)"/>
+ <use href="#fir" transform="translate(60 109) scale(.72)"/>
+</svg>

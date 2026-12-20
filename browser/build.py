@@ -82,6 +82,8 @@ def main():
     for name in ("LiveMove.ts", "TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
+    for art in (HERE / "terrain").glob("tile_*.svg"):
+        shutil.copy(art, UI / "src/assets")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
     change("main.tsx", "import * as serviceWorker from './serviceWorker';", "import './bridge';")
     change("main.tsx", "serviceWorker.unregister();", "")
@@ -166,6 +168,12 @@ def main():
     change(zoom, "    setVictims(matches);",
            "    if (matches.length === 1) void steal(matches[0]);\n    else setVictims(matches);")
     change(zoom, "      setFailed(true);", "      setVictims([action]);\n      setFailed(true);")
+    change("pages/Board.tsx", "      tile={tile}", "      tile={tile}\n      blocked={String(coordinate) === String(gameState.robber_coordinate)}")
+    change("pages/Tile.tsx", "  tile: Tile;", "  tile: Tile;\n  blocked: boolean;")
+    change("pages/Tile.tsx", "  tile,", "  tile,\n  blocked,")
+    change("pages/Tile.tsx", "      key={coordinate}", """      key={coordinate}
+      data-blocked={blocked || undefined}
+      title={blocked ? "Robber · No production" : undefined}""")
     change("pages/Board.tsx", "<Robber", "<Robber active={isMovingRobber}")
     change("pages/Tile.tsx", "      {contents}", """      {contents}
       {flashing && <button type="button" className="robber-target"

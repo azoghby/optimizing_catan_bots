@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116" preserveAspectRatio="none">
+ <defs>
+  <g id="ewe">
+   <ellipse rx="10" ry="2.7" fill="#517e37"/>
+   <path stroke="#453d30" stroke-width="2.5" d="M-5 0v-6M4 0v-6"/>
+   <path fill="#fffcdf" stroke="#746947" d="M-8-6q-5-5 0-7 1-6 6-4 4-4 7 1 6-1 5 6 1 5-4 6-5 4-8 0-5 2-6-2Z"/>
+   <path fill="#423b33" d="M4-12q-5-4 1-4l4 2q9-2 4 3 1 7-5 7-5-1-4-8Z"/>
+   <circle cx="10" cy="-11" r="1" fill="white"/>
+  </g>
+ </defs>
+ <path fill="#ddebab" d="M0 0h100v116H0z"/>
+ <path fill="#81ac51" d="M0 37Q23 6 56 27T100 9v107H0Z"/>
+ <path fill="#afd454" d="M0 36Q22 49 57 32T100 22v94H0Z"/>
+ <path fill="#83b443" d="M0 49Q49 35 100 71v45H0Z"/>
+ <path fill="#c1da62" d="M0 90Q57 53 100 54v62H0Z"/>
+ <path fill="#78a541" d="M0 63Q35 76 100 100v16H0Z"/>
+ <path fill="#99c64f" d="M0 101Q40 75 100 81v35H0Z"/>
+ <path d="m8 42 3 3 1-6m12 40 3 2 2-5m49-39 2 4 3-6M45 94l3 3 2-5m36-15 3 2 1-5" fill="none" stroke="#578738" stroke-width="2" stroke-linecap="round"/>
+ <use href="#ewe" transform="translate(15 62) scale(.96)"/>
+ <use href="#ewe" transform="translate(85 70) scale(-1 1)"/>
+ <use href="#ewe" transform="translate(64 99) scale(.7)"/>
+</svg>

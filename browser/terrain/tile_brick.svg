@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116" preserveAspectRatio="none">
+ <defs>
+  <g id="clay" stroke="#7e3722" stroke-width="1.1" stroke-linejoin="round">
+   <path fill="#be4c2c" d="M0 0v8l13 5 9-5V0Z"/>
+   <path fill="#91341f" d="m13 5 9-5v8l-9 5Z"/>
+   <path fill="#fa9970" d="m0 0 9-4 13 4-9 5Z"/>
+  </g>
+ </defs>
+ <path fill="#f3b47b" d="M0 0h100v116H0z"/>
+ <path fill="#c45332" d="m0 34 19-4 8-9 12-2 5-5 22 4 6 10 28 3v85H0Z"/>
+ <path fill="#f08b55" d="m0 34 18-5 28 9 54-9v87H0Z"/>
+ <path fill="#bd4826" d="M0 45 17 36l27 18 37-9 19-10v81H0Z"/>
+ <path fill="#e16b3a" d="M0 56 20 43l15 14 49-6 16-8v73H0Z"/>
+ <path fill="#f29358" d="m0 79 32-9 52 1 16-5v50H0Z"/>
+ <path fill="#ca552c" d="m0 80 24-2 41 15 35-20v43H0Z"/>
+ <path fill="#a74427" d="m0 86 32 3 32 13 32-17 4 31H0Z"/>
+ <use href="#clay" transform="translate(3 58)"/>
+ <use href="#clay" transform="translate(10 50) scale(.85)"/>
+ <use href="#clay" transform="translate(73 63)"/>
+ <use href="#clay" transform="translate(81 54)"/>
+ <use href="#clay" transform="translate(74 49)"/>
+ <use href="#clay" transform="translate(38 91) scale(.8)"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 116" preserveAspectRatio="none">
+ <defs>
+  <g id="grain" stroke="#91511c" stroke-width="1.25" stroke-linejoin="round" fill="#ffe498">
+   <path d="M0 0v-32" stroke-width="2"/>
+   <path d="M0-26q-6-6 0-14 6 8 0 14Zm0 7q-8-1-8-11 9 3 8 11Zm0 0q8-1 8-11-9 3-8 11Zm0 8q-8-1-8-10 9 3 8 10Zm0 0q8-1 8-10-9 3-8 10Z"/>
+  </g>
+ </defs>
+ <path fill="#ffdf86" d="M0 0h100v116H0z"/>
+ <circle cx="57" cy="24" r="12" fill="#fff0b3"/>
+ <path fill="#ca8831" d="M0 33Q20 15 53 29T100 19v97H0Z"/>
+ <path fill="#f5ba37" d="M0 30Q32 46 58 33T100 32v84H0Z"/>
+ <path fill="#e39a1b" d="M0 40q58 4 100 40v36H0Z"/>
+ <path d="M0 51q57 5 92 46M0 62q49 6 78 45M0 73q45 7 59 42M0 86q23 1 36 22M60 43l40 15M73 38l27 9" stroke="#ffcf54" stroke-width="5" fill="none"/>
+ <use href="#grain" transform="translate(20 79) rotate(-13) scale(1.13)"/>
+ <use href="#grain" transform="translate(24 86) rotate(6) scale(.8)"/>
+ <use href="#grain" transform="translate(81 75) rotate(9)"/>
+ <use href="#grain" transform="translate(91 86) rotate(12) scale(.84)"/>
+ <use href="#grain" transform="translate(72 89) rotate(5) scale(.71)"/>
+</svg>
