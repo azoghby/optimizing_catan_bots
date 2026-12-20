@@ -11,7 +11,8 @@ import ActionsToolbar from "./ActionsToolbar";
 import "./GameScreen.scss";
 import { RollFeedback } from "./Production";
 import {theft} from "./Exchange";
-import History, { LatestMove, StealResult, TurnPanel } from "./History";
+import {useLiveMove} from "./LiveMove";
+import History, { describe, LatestMove, StealResult, TurnPanel } from "./History";
 import TableScores from "./TableScores";
 import { store } from "../store";
 import ACTIONS from "../actions";
@@ -25,13 +26,14 @@ import "./practice.css";
 import Recap from "./Recap";
 import Guide from "./Guide";
 import Feedback from "./Feedback";
-import { tradeUpdate } from "./Negotiation";
+import { seatName, tradeUpdate } from "./Negotiation";
 
 function GameScreen({ replayMode }: { replayMode: boolean }) {
   const { gameId, stateIndex } = useParams();
   const { state, dispatch } = useContext(store);
   const update = useCallback((data: GameState) => dispatch({type: ACTIONS.SET_GAME_STATE, data}), [dispatch]);
 
+  const live=useLiveMove(state.gameState,replayMode);
   const [panel, setPanel] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -78,9 +80,14 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     game.current_prompt === "DECIDE_TRADE" ? name+" is reviewing the offer" :
     game.current_prompt === "DECIDE_ACCEPTEES" ? name+" is choosing a trading partner" :
     game.is_initial_build_phase ? "Placing starting pieces" : "Waiting for " + name;
+  const last=game.action_records[game.action_records.length-1];
+  const actor=last?.[0][0];
+  const gain=live?.changes.find(change=>change.award) ?? live?.changes.find(change=>change.points>0);
+  const showMove=last && !game.winning_color && !replayMode && !placement && last[0][1]!=="END_TURN" &&
+    (gain || (!mine && actor!=="RED" && game.current_prompt!=="DECIDE_TRADE"));
   const stolen = !replayMode && !game.winning_color && !placement && theft(game.action_records[game.action_records.length-1]);
   const trade = !replayMode && !game.winning_color && !placement && tradeUpdate(game);
-  return <RollFeedback replay={replayMode} game={game} key={gameId}><main className="island-table" data-panel={panel} onKeyDown={e => {
+  return <RollFeedback replay={replayMode} game={game} key={gameId}><main className="island-table" data-panel={panel} data-live={!!live} onKeyDown={e => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]")) setPanel(false);
   }}>
     <nav className="table-nav" aria-label="Table">
@@ -94,11 +101,15 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
       <button className="panel-toggle" aria-expanded={panel} aria-controls="table-info"
         onClick={()=>setPanel(!panel)}>{panel ? "Close" : "Table"}</button>
     </nav>
-    <div className="phone-scores" aria-label="Victory points"><TableScores state={game}/></div>
+    <div className="phone-scores" aria-label="Victory points"><TableScores state={game} changes={live?.changes}/></div>
     <header className="turn-heading" aria-live="polite" aria-atomic="true" data-trade={!!trade}>
       {stolen ? <><StealResult event={stolen}/><span>{hint}</span></> : trade ? <>
         <strong key={trade.headline} className="accepted-note">{trade.headline}</strong>
         <span>{trade.detail ?? (mine ? hint : name+(game.current_prompt === "DECIDE_TRADE" ? " is reviewing the offer" : " is choosing a partner"))}</span>
+      </> : showMove ? <>
+        <strong className="move-head"><i className={"house "+actor}/>{seatName(actor)} {describe(game,last)}</strong>
+        {gain && <b className="point-note">{gain.color!==actor ? seatName(gain.color)+" " : ""}{gain.award && gain.award+" · "}+{gain.points} VP</b>}
+        {mine && <span>{hint}</span>}
       </> : <>
         <strong><i className={"house "+color} />{title}</strong>
         <span>{hint}</span>
@@ -106,14 +117,14 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     </header>
     <ZoomableBoard replayMode={replayMode} />
     <div className="roll-corner"><Roll key={gameId} game={game}/></div>
-    <LatestMove game={game}/>
+    <LatestMove game={game} compact={!!showMove || !!trade || !!stolen}/>
     <footer className="player-tray">
       <ActionsToolbar isBotThinking={false} replayMode={replayMode} />
     </footer>
     <History game={game} />
     <aside className="game-panel" id="table-info" aria-label="Game panel">
       <div className="score-head"><h2>Players</h2><span>First to {game.game.vps_to_win} points</span></div>
-      <TableScores state={game} />
+      <TableScores state={game} changes={live?.changes} />
       <TurnPanel game={game}/>
       {!replayMode && <PracticeControls key={gameId} state={game} update={update} />}
       <nav className="web-links"><a href="#/">Home</a>

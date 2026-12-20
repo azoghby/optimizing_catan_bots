@@ -1,3 +1,4 @@
+import type {GameState} from "../utils/api.types";
 import {expect, test} from "vitest";
 import {makeGameState} from "../test/fixtures";
 import {render} from "@testing-library/react";
@@ -91,4 +92,22 @@ test("show pre-roll actions, free roads and paid builds without leaking draws",(
   expect(container.textContent?.match(/free road/g)).toHaveLength(2);
   expect(container.textContent).not.toContain("KNIGHT");
   unmount();
+});
+
+import {moveDelay,scoreChanges} from "./LiveMove";
+
+test("show an award transfer without exposing opponents' hidden points",()=>{
+  const base={colors:["BLUE","RED","WHITE","ORANGE"] as GameState["colors"]};
+  const before=makeGameState({...base,player_state:{P0_VICTORY_POINTS:6,P0_HAS_ROAD:true,P1_ACTUAL_VICTORY_POINTS:5}});
+  const after=makeGameState({...base,player_state:{P0_VICTORY_POINTS:4,P1_ACTUAL_VICTORY_POINTS:7,P1_HAS_ROAD:true},final_points:{BLUE:7}});
+  expect(scoreChanges(before,after)).toEqual([{color:"BLUE",points:-2},{color:"RED",points:2,award:"Longest Road"}]);
+});
+
+test("both paces leave more time for a build or payout than a rejection",()=>{
+  const sample=(record:GameState["action_records"][number])=>makeGameState({is_initial_build_phase:false,action_records:[record]});
+  for(const slow of [true,false]){
+    const reply=moveDelay(sample([["BLUE","REJECT_TRADE",null],null]),slow);
+    expect(moveDelay(sample([["BLUE","BUILD_CITY",2],null]),slow)).toBeGreaterThan(reply);
+    expect(moveDelay(sample([["BLUE","ROLL",null],[4,1]]),slow)).toBeGreaterThan(reply);
+  }
 });

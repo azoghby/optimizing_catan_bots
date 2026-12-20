@@ -11,7 +11,7 @@ New games start with **Fast 20.11**, trained on 92,148 simulated counteroffers. 
 ### Your first game
 
 1. Select **Play now** or **New game**. Choose an outlined corner for your settlement, then a dashed edge for your road.
-2. Open **Turn log** beside your cards to see who collected resources. Expand a turn to review builds and trades.
+2. Open **Turn log** beside your cards to see who collected resources. Review builds and steals, or open **Trades** to see both sides of each deal.
 3. Use **How to play** for the rules. On a phone, open **Table** for build costs and bot speed.
 
 **Playing offline** — Visit once online and wait for **Ready offline**. Bookmark the play link and use **Resume game** in the same browser. Saves stay on that device and disappear if you clear site data. Share the play link above with friends.

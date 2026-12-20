@@ -23,7 +23,13 @@ self.addEventListener("message", event => {
   if (event.data?.type !== "practice-check") return;
   const bundle = event.data.bundle;
   if (files.some(path => new URL(path, self.registration.scope).href === bundle)) {
-    event.source?.postMessage({type: "practice-ready", bundle});
+    event.waitUntil((async () => {
+      const cache = await caches.open(version);
+      const stored = new Set((await cache.keys()).map(request => request.url));
+      if (files.every(path => stored.has(new URL(path, self.registration.scope).href))) {
+        event.source?.postMessage({type: "practice-ready", bundle});
+      }
+    })());
   }
 });
 self.addEventListener("fetch", event => {

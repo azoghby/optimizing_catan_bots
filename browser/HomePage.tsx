@@ -156,12 +156,16 @@ export default function HomePage() {
           <div className="practice-status" role="status">
             {failed ? "The game couldn’t load. Check your connection and reload." :
               error || (!ready ? status || "Getting the game ready…" :
-                intent ? "Setting up the table…" : offline ? "Ready offline · Saves in this browser" : "Saves in this browser")}
+                intent ? "Setting up the table…" : offline ? <>
+                  <strong>Ready offline</strong> · Saves in this browser
+                  <div>Bookmark this page to play without Wi-Fi.</div>
+                </> : "Saves in this browser")}
           </div>
         </div>
         <div className="practice-help">
           <details>
             <summary>How to start</summary>
+            <p>For offline play, open this page in your usual browser while online. Bookmark it once the status confirms offline play is ready. Open that bookmark on this device in the same browser profile to play or resume. Clearing site data removes your saves.</p>
             <p>When it’s your turn, choose an outlined corner for a settlement, then a dashed edge for a road. You’ll place two of each before rolling.</p>
             <p>Try to cover different resources and numbers. A 6 or 8 comes up more often than a 2 or 12.</p>
             <p>On a phone, tap <strong>Table</strong> for scores, costs and settings. Use <strong>Bot pace</strong> to speed up play or choose <strong>Manual</strong> to see one move at a time.</p>

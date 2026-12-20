@@ -299,15 +299,17 @@ function TradeHistory({game}:{game:GameState}) {
   </section>;
 }
 
-export function LatestMove({game}:{game:GameState}) {
+export function LatestMove({game,compact=false}:{game:GameState;compact?:boolean}) {
   const {dispatch}=useContext(store);
   const record=game.action_records[game.action_records.length-1];
   if (!record) return null;
   const [actor,type]=record[0];
   const totals=type==="ROLL" ? Object.entries(game.roll_payouts?.[game.action_records.length] ?? {})
     .map(([color,counts])=>({color:color as Color,n:counts.reduce((a,b)=>a+b,0)})).filter(x=>x.n) : [];
+  const earlier=game.action_records[game.action_records.length-2];
   return <button type="button" className="latest-move" onClick={()=>dispatch({type:ACTIONS.SET_LEFT_DRAWER_OPENED,data:true})}>
-    <span aria-live="polite" aria-atomic="true"><Seat color={actor}/> {describe(game,record)}
+    <span aria-live="polite" aria-atomic="true">{!compact ? <><Seat color={actor}/> {describe(game,record)}</> : totals.length ? "Collected" :
+        earlier ? <>Previously · <Seat color={earlier[0][0]}/> {describe(game,earlier)}</> : "Opening placements"}
       {totals.map(({color,n})=><span key={color} className="mini-paid" title={seatName(color)+" +"+n}>
         <i aria-hidden="true" className={"house "+color}/><span className="sr-cost">{seatName(color)} received </span>+{n}</span>)}
     </span>

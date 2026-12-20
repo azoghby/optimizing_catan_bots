@@ -79,7 +79,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("LiveMove.ts", "TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")
@@ -98,12 +98,12 @@ def main():
     toolbar.write_text('import Feedback from "./Feedback";\n' + toolbar.read_text())
     change("pages/ActionsToolbar.tsx", "{(botsTurn || gameState.winning_color) && (",
            "{gameState.winning_color && !replayMode ? <Feedback game={gameState} /> : botsTurn && (")
-    # Give the roll and trade feedback time to settle at Normal speed.
     change("pages/PracticeControls.tsx", "    const timer = window.setTimeout(() => run(), delays[pace]);",
-           """    const action = state.action_records[state.action_records.length-1]?.[0][1];
-    const minimum = action === "ACCEPT_TRADE" || action === "CONFIRM_TRADE" || action === "MOVE_ROBBER" ? 1800 : action === "ROLL" ? 950 : 0;
-    const delay = state.is_initial_build_phase ? Math.min(850, delays[pace]) : Math.max(minimum, delays[pace]);
-    const timer = window.setTimeout(() => run(), delay);""")
+           '    const timer = window.setTimeout(() => run(), moveDelay(state, pace === "Slow"));')
+    change("pages/PracticeControls.tsx", 'const delays = { Normal: 300, Slow: 3000, Manual: 0 };',
+           'import {moveDelay} from "./LiveMove";\nconst paces = ["Normal","Slow","Manual"] as const;')
+    change("pages/PracticeControls.tsx", "keyof typeof delays", "typeof paces[number]")
+    change("pages/PracticeControls.tsx", "Object.keys(delays)", "paces")
     controls = UI / "src/pages/PracticeControls.tsx"
     text = controls.read_text().replace('import { humanizeActionRecord } from "../utils/promptUtils";',
         'import { describe } from "./History";').replace('import { bundleText } from "./TradeComposer";',
