@@ -61,6 +61,23 @@ class RobberFinishes(unittest.TestCase):
         table = TradeTable(seats, self.actor, unseen_development=(1, 1, 0, 0, 0))
         self.assertEqual(finish_risk(self.board, self.actor, table, (move,))[move], 1.)
 
+    def test_skipping_a_knight_shifts_the_last_knight_to_the_other_hand(self):
+        seats = (PublicSeat(self.actor, 4, 0),
+                 replace(self.seat(self.rival, 8, (0,) * 5), knights=2, dev_count=1),
+                 PublicSeat(self.other, 4, 0, dev_count=1), PublicSeat(self.last, 4, 0))
+        move = Action(self.actor, T.MOVE_ROBBER, (next(iter(self.board.map.land_tiles)), None))
+
+        def risk(first, second):
+            rows = (seats[0], replace(seats[1], knight_odds=first),
+                    replace(seats[2], knight_odds=second), seats[3])
+            table = TradeTable(rows, self.actor, unseen_development=(1, 1, 0, 0, 0))
+            return finish_risk(self.board, self.actor, table, (move,))[move]
+
+        prior = risk(1., 1.)
+        self.assertLess(risk(.35, 1.), prior)
+        self.assertGreater(risk(1., .35), prior)
+        self.assertAlmostEqual(risk(.35, .35), prior)
+
     def test_a_road_can_open_a_real_settlement_route(self):
         seat = self.seat(self.rival, 9, (2, 2, 1, 1, 0))
         self.assertNotIn(((2, 2, 1, 1, 0), 1), scoring_routes(self.board, seat))

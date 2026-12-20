@@ -169,4 +169,11 @@ def finish_risk(board, color, table, moves):
                     can_win |= (needed == 1) & top_point & can_buy
                 estimates[key] = can_win
             losses[move] |= estimates[key]
-    return {move: float(worlds[valid].mean()) for move, worlds in losses.items()}
+    # Weight whole deals, never individual seats in isolation. A Knight less
+    # likely to be held by one seat is still in the deck or another hand.
+    weights = valid.astype(float)
+    for seat in table.seats:
+        if seat.color in held and seat.knight_odds < 1:
+            weights[held[seat.color][1]] *= seat.knight_odds
+    mass = weights.sum()
+    return {move: float(weights[worlds].sum() / mass) for move, worlds in losses.items()}

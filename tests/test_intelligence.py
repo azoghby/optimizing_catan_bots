@@ -6,7 +6,7 @@ from catanatron import Color, Game
 from catanatron.models.enums import Action, ActionType as T
 from catanatron.models.player import SimplePlayer
 
-from bots.intelligence import BuildForecast, expected_hidden_points, race_bonus, robber_scores
+from bots.intelligence import BuildForecast, expected_hidden_points, race_bonus, robber_scores, reconcile_points
 from bots.trade_policy import PublicSeat, TradeTable, expected_hand
 
 
@@ -26,6 +26,34 @@ class IntelligenceTests(unittest.TestCase):
         self.assertLess(old, 1)
         # A seat still playing at nine public points cannot hold a tenth.
         self.assertEqual(expected_hidden_points(replace(seat, points=9), False, 2, 10), 0.)
+
+    def test_skipped_knight_redistributes_only_plausible_hidden_points(self):
+        seat = PublicSeat(self.rival, 6, 0, dev_count=1)
+        blocked = replace(seat, knight_odds=.35)
+
+        def estimate(rival, pool):
+            return expected_hidden_points(rival, False, 1, 10, pool)
+
+        full = (14, 5, 2, 2, 2)
+        self.assertGreater(estimate(blocked, full), estimate(seat, full))
+        self.assertLess(estimate(blocked, full), 1)
+        no_knights = (0, 2, 1, 0, 0)
+        self.assertEqual(estimate(blocked, no_knights), estimate(seat, no_knights))
+        self.assertEqual(estimate(blocked, (3, 0, 0, 0, 0)), 0)
+        self.assertEqual(estimate(blocked, (0, 2, 0, 0, 0)), 1)
+        self.assertEqual(estimate(replace(blocked, points=9), full), 0)
+        self.assertEqual(estimate(replace(blocked, dev_count=4), (1, 3, 0, 0, 0)), 3)
+
+    def test_joint_point_estimate_accounts_for_other_hands_and_undealt_cards(self):
+        rivals = [PublicSeat(self.rival, 6, 0, dev_count=2),
+                  PublicSeat(self.third, 8, 0, dev_count=2)]
+        estimates = {self.rival: 1.2, self.third: .8}
+        limited = reconcile_points(estimates, rivals, (3, 1, 0, 0, 0), 10)
+        self.assertAlmostEqual(sum(limited.values()), 1.)
+        self.assertGreater(limited[self.rival], limited[self.third])
+        forced = reconcile_points(estimates, rivals, (1, 3, 0, 0, 0), 10)
+        self.assertEqual(forced, {self.rival: 2., self.third: 1.})
+        self.assertEqual(reconcile_points(estimates, rivals, (2, 3, 0, 0, 0), 10), estimates)
 
     def best(self, seats, moves):
         actions = [Action(self.actor, T.MOVE_ROBBER, move) for move in moves]

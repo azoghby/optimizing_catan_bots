@@ -8,7 +8,7 @@ from catanatron.state_functions import (
 )
 from .bot import choose
 from .card_memory import HandMemory
-from .intelligence import expected_hidden_points, build_forecast, production_rates, race_bonus
+from .intelligence import expected_hidden_points, build_forecast, production_rates, race_bonus, reconcile_points
 from .trade_policy import PublicSeat, TradeTable, expected_hand
 
 
@@ -103,6 +103,19 @@ def public_pickups(board, colors, recent_actions, from_setup=False):
     return holdings
 
 
+def unseen_development(state, observer):
+    """Only public plays and the observer's own cards leave the pool."""
+    composition = (("KNIGHT", 14), ("VICTORY_POINT", 5), ("ROAD_BUILDING", 2),
+                   ("MONOPOLY", 2), ("YEAR_OF_PLENTY", 2))
+    unseen = []
+    for card, initial in composition:
+        count = initial - get_dev_cards_in_hand(state, observer, card)
+        if card != "VICTORY_POINT":
+            count -= sum(get_played_dev_cards(state, c, card) for c in state.colors)
+        unseen.append(count)
+    return tuple(unseen)
+
+
 class BotPlayer(Player):
     LABEL = "v_17"
     compare_port_city = False
@@ -190,14 +203,21 @@ class BotPlayer(Player):
         army_target = next((s.knights + 1 for s in seats if s.has_army), 3)
         road_target = next((s.road_length + 1 for s in seats if s.has_road), 5)
         recent_buyers = {a.color for a in recent_actions if a.action_type == ActionType.BUY_DEVELOPMENT_CARD}
+        unseen = unseen_development(state, self.color)
+        rivals = [s for s in seats if s.color != self.color and s.dev_count]
+        hidden_points = {
+            s.color: expected_hidden_points(s, s.color in recent_buyers,
+                                            get_played_dev_cards(state, s.color), game.vps_to_win,
+                                            unseen if self.infer_knights else ())
+            for s in rivals
+        }
+        if rivals and self.infer_knights:
+            hidden_points = reconcile_points(hidden_points, rivals, unseen, game.vps_to_win)
         evaluated = []
         consider_block = playable_actions[0].action_type == ActionType.MOVE_ROBBER
         for s in seats:
             rate = rates[s.color]
-            hidden = None
-            if s.color != self.color and s.dev_count:
-                hidden = expected_hidden_points(s, s.color in recent_buyers,
-                                                get_played_dev_cards(state, s.color), game.vps_to_win)
+            hidden = hidden_points.get(s.color)
             bonus = race_bonus(s, rate, army_target, road_target,
                                bool(state.board.buildable_node_ids(s.color)), hidden)
             forecast = None
@@ -208,14 +228,6 @@ class BotPlayer(Player):
                 bonus += .70 * (forecast.readiness - min(.65, .08 * s.hand_size))
             evaluated.append(replace(s, race_bonus=bonus, forecast=forecast))
         seats = tuple(evaluated)
-        composition = (("KNIGHT", 14), ("VICTORY_POINT", 5), ("ROAD_BUILDING", 2),
-                       ("MONOPOLY", 2), ("YEAR_OF_PLENTY", 2))
-        unseen = []
-        for card, initial in composition:
-            count = initial - get_dev_cards_in_hand(state, self.color, card)
-            if card != "VICTORY_POINT":
-                count -= sum(get_played_dev_cards(state, c, card) for c in state.colors)
-            unseen.append(count)
         confirmed = ()
         if confirmed_this_turn and len(offers_this_turn) == 1:
             confirmed = confirmed_this_turn if self.remember_terms else offers_this_turn[0]
@@ -224,7 +236,7 @@ class BotPlayer(Player):
         table = TradeTable(seats, state.colors[state.current_turn_index], tuple(declined),
                            get_actual_victory_points(state, self.color), game.vps_to_win,
                            tuple(state.resource_freqdeck), get_dev_cards_in_hand(state, self.color, "KNIGHT"),
-                           state.is_initial_build_phase, tuple(unseen), worlds, state.discard_limit,
+                           state.is_initial_build_phase, unseen, worlds, state.discard_limit,
                            state.discard_counts[state.color_to_index[self.color]], state.free_roads_available,
                            player_can_play_dev(state, self.color, "YEAR_OF_PLENTY"),
                            confirmed,

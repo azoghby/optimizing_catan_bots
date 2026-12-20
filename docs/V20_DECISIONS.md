@@ -97,3 +97,30 @@ conserving sample is small, and this does not measure win rate or human play.
 ```sh
 PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron .venv/bin/python -m evaluations.eval_knight_inference --seed 30300000 --boards 128 --workers 7
 ```
+
+### Hidden points and endgame robber decisions
+
+After an eligible skipped Knight, V20 increases the estimated point share
+of a held development hand. The discount applies only to the fraction of
+unseen non-point cards that are Knights. Known card counts and the remaining
+points to win bound the estimate. Rival totals cannot exceed available points
+or leave more points in the undealt deck than there are cards in it.
+The endgame simulation weights each complete
+deal once by the product of the evidence for the hands containing Knights.
+This keeps the same card from appearing in two seats and preserves the link
+between held cards and the next purchase.
+
+On 192 new seeded games, two Fast seats competed with two seats that held
+all action cards until six visible points. Among completed turns with active
+evidence, mean squared error for hidden point counts decreased from 0.3198
+to 0.2354 for regular seats (303 turns) and from 0.9944 to 0.6153 for
+conserving seats (46 turns). The revised mean estimate was low for regular
+seats (0.94 versus 1.22) and high for conserving seats (1.26 versus 1.17).
+Disabling the full Knight inference feature on the same positions changed
+19 of 260 eligible robber actions (destination or victim). That comparison includes the original
+Knight inference. It does not isolate the effect of the point adjustment.
+These are repeated observations from simulated games, not a win-rate test.
+
+```sh
+PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron .venv/bin/python -m evaluations.eval_blocked_points --boards 192 --seed 30600000 --workers 7
+```

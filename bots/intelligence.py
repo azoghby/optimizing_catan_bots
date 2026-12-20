@@ -16,7 +16,7 @@ def production_rates(board, colors):
     return rates
 
 
-def expected_hidden_points(seat, bought_recently, played_cards, target_points):
+def expected_hidden_points(seat, bought_recently, played_cards, target_points, pool=()):
     # Fitted on both quick-playing and card-holding opponents. Each pair
     # gives the share of held cards that are points before/after two plays.
     shares = {
@@ -24,7 +24,35 @@ def expected_hidden_points(seat, bought_recently, played_cards, target_points):
         (True, False): (.27, .72), (True, True): (.26, .50),
     }
     share = shares[seat.dev_count > 1, bought_recently][played_cards >= 2]
-    return min(max(0, target_points - 1 - seat.points), share * seat.dev_count)
+    limit = max(0, target_points - 1 - seat.points)
+    if pool and seat.dev_count:
+        other = sum(pool) - pool[1]
+        limit = min(limit, pool[1])
+        if seat.knight_odds < 1 and other:
+            # Only the Knight fraction of non-point cards is discounted.
+            # One skipped turn is evidence about the hand as a whole.
+            weight = (1 - (1 - seat.knight_odds) * pool[0] / other) ** (1 / seat.dev_count)
+            share /= share + (1 - share) * weight
+        return min(limit, max(seat.dev_count - other, share * seat.dev_count))
+    return min(limit, share * seat.dev_count)
+
+
+def reconcile_points(estimates, rivals, pool, target):
+    """Keep rival estimates jointly feasible, including the undealt deck."""
+    points = pool[1]
+    total = sum(estimates.values())
+    undealt = sum(pool) - sum(seat.dev_count for seat in rivals)
+    minimum = max(0, points - undealt)
+    if total > points:
+        return {c: value * points / total for c, value in estimates.items()}
+    if total < minimum:
+        room = {s.color: max(0., min(s.dev_count, target - 1 - s.points) - estimates[s.color])
+                for s in rivals}
+        capacity = sum(room.values())
+        if capacity:
+            fraction = min(1., (minimum - total) / capacity)
+            return {c: value + room[c] * fraction for c, value in estimates.items()}
+    return estimates
 
 
 def race_bonus(seat, rates, army_target, road_target, can_settle, hidden=None):
