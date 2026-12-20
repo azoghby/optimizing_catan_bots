@@ -71,3 +71,29 @@ The two follow-up robber blocks produced 178 wins versus 166 in 576 games per po
 The other policies remain experimental. The Expert opponent model used 64,421 routine action choices from the simulator training set. It changed only eight of 96 games. The combined Fast policy performed worse in its own block. Because the combined and standalone trials used different seeds, the difference cannot establish a harmful interaction.
 
 The four candidates 20.6–20.9 completed four Chrome engine games. A separate release test finished 416 actions in Fast mode with networking disabled and restored the game after reloading. Private-card swap tests cover robber moves, discard decisions and sampled search scores.
+
+### Opponent Knights and skipped blocks
+
+Fast and its descendants update the odds that an opponent holds at least one
+Knight. They wait until that player has publicly used a Knight at least once.
+A completed turn with a blocked building and an unchanged development hand
+multiplies those odds by 0.35 for four or more blocked production dots
+(counting cities twice), or 0.75 otherwise. The cumulative multiplier bottoms
+out at 0.20. A robber move invalidates the opportunity. Buying or playing a
+development card clears the evidence. The estimator has no access to secret
+card identities. It affects the value of denying production and competing
+for Largest Army.
+
+An initial rule that applied even before the player's first Knight hurt
+predictions against opponents deliberately conserving Knights. The revised
+rule was tested on 128 new boards with two Fast seats and two seats that hold
+Knights below six visible points. On turns where the rule changed the
+estimate, the mean squared error of the probability of holding any Knight
+fell from 0.3480 to 0.1070 for Fast (263 observations) and from 0.2277 to
+0.1002 for conserving seats (37 observations). The baseline uses the unseen
+deck and public hand count. Turns from the same game are correlated, the
+conserving sample is small, and this does not measure win rate or human play.
+
+```sh
+PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron .venv/bin/python -m evaluations.eval_knight_inference --seed 30300000 --boards 128 --workers 7
+```

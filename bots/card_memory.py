@@ -3,6 +3,8 @@ from random import Random
 
 from catanatron.models.enums import ActionType as T, RESOURCES
 
+from .knight_inference import KnightEvidence
+
 COST = {T.BUILD_SETTLEMENT: (1, 1, 1, 1, 0), T.BUILD_CITY: (0, 0, 0, 2, 3),
         T.BUY_DEVELOPMENT_CARD: (0, 0, 1, 1, 1), T.BUILD_ROAD: (1, 1, 0, 0, 0)}
 WORLD_COUNT = 12
@@ -62,6 +64,7 @@ class HandMemory:
         self.rng = Random(257 + state.colors.index(observer))
         self.trade_responses = {color: [0., 0.] for color in state.colors}
         self.offered_terms = None
+        self.knights = KnightEvidence(state.colors)
         self.buildings = {}
         self.initial_houses = dict.fromkeys(state.colors, 0)
         self.initial_roads = 2 * len(state.colors)
@@ -156,6 +159,7 @@ class HandMemory:
 
     def update(self, action, personal_steal=None):
         c, kind, value = action.color, action.action_type, action.value
+        self.knights.observe(c, kind, self.tiles[self.robber], self.buildings)
         if kind == T.OFFER_TRADE:
             self.offered_terms = value[:10]
         elif kind in (T.ACCEPT_TRADE, T.COUNTER_TRADE, T.REJECT_TRADE) and self.offered_terms:

@@ -98,6 +98,8 @@ class DevelopmentTiming(unittest.TestCase):
         own.has_army, own.knights = True, 3
         rival.knights, rival.dev_count = 3, 1
         self.assertGreater(self.score(T.PLAY_KNIGHT_CARD), 7)
+        rival.knight_odds = .35
+        self.assertLess(self.score(T.PLAY_KNIGHT_CARD), 0)
         rival.dev_count = 0
         self.assertLess(self.score(T.PLAY_KNIGHT_CARD), 0)
 

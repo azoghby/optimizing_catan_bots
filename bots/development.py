@@ -1,9 +1,9 @@
 """Decide when to buy development cards and when to spend each playable card."""
 from collections import Counter
-from math import comb
 
 from catanatron.models.enums import ActionType as T, RESOURCES
 
+from .knight_inference import knight_chance
 from .army_draw import knight_leverage, point_draw_chance
 from .production_forecast import RoundForecast
 from .land_strategy import CITY, DEVELOPMENT, ROAD_SETTLEMENT, SETTLEMENT
@@ -139,8 +139,7 @@ def development_scores(color, hand, board, actions, table, production, goals,
                 draws = min(total, getattr(rival, "dev_count", 0))
                 if rival.knights != holder.knights or not draws:
                     continue
-                no_knight = comb(total - unseen[0], draws) / comb(total, draws)
-                if no_knight < .56:
+                if knight_chance(unseen[0], total, draws, getattr(rival, "knight_odds", 1.)) > .44:
                     return 18 if table.threat(rival.color) >= table.target_points - 2 else 11
         tile = board.map.land_tiles[board.robber_coordinate]
         block = sum(2 if kind == "CITY" else 1 for node in tile.nodes.values()

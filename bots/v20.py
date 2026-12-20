@@ -15,6 +15,7 @@ from .v20_trade import MODELS, probabilities
 
 
 class Fast(Combined):
+    infer_knights = True
     LABEL = "Fast"
     model_path = MODELS / "fast.json"
     predict = staticmethod(probabilities)

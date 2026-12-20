@@ -97,7 +97,7 @@ def _race_value(played, held, holder, can_play_now, extra, winning):
 
 
 @lru_cache(maxsize=8192)
-def _knight_leverage(played, counts, held, holder, can_play_now, knights, vp, unseen, winning, limits):
+def _knight_leverage(played, counts, held, holder, can_play_now, knights, vp, unseen, winning, limits, odds):
     if not knights or sum(counts) >= unseen:
         return 0.
     leverage, mass = 0., 0.
@@ -105,6 +105,9 @@ def _knight_leverage(played, counts, held, holder, can_play_now, knights, vp, un
         if any(cap < min(n - k, vp) for n, k, cap in zip(counts, rival_hands, limits)):
             spaces = tuple((n - k, cap) for n, k, cap in zip(counts, rival_hands, limits))
             p *= sum(m for _, m in _point_allocations(vp, unseen - knights - vp, spaces))
+        for n, likelihood in zip(rival_hands, odds):
+            if n:
+                p *= likelihood
         mass += p
         hands = (held,) + rival_hands
         gain = (_race_value(played, hands, holder, can_play_now, 1, winning)
@@ -130,7 +133,8 @@ def knight_leverage(table, color, actions, pool):
                     for i, s in enumerate(seats))
     limits = tuple(max(0, table.target_points - s.points - 1) for s in seats[1:])
     return _knight_leverage(played, counts, table.own_knights_in_hand, holder, can_play,
-                            pool[0], pool[1], total, winning, limits)
+                            pool[0], pool[1], total, winning, limits,
+                            tuple(getattr(s, "knight_odds", 1.) for s in seats[1:]))
 
 
 def port_city_target(land, exchange):

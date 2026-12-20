@@ -51,7 +51,7 @@ def runtime():
         archive.write(ROOT / ".upstream/LICENSE", "Catanatron-LICENSE")
         archive.write(HERE / "engine.py", "engine.py")
         archive.write(HERE / "review.py", "review.py")
-        for module in ("__init__ army_draw bot card_memory card_timing development discard intelligence land_strategy "
+        for module in ("__init__ army_draw bot card_memory knight_inference card_timing development discard intelligence land_strategy "
                        "opening_plan player production_forecast race_search trade_policy turn_search threat_routes "
                        "midgame_policy v18 v18_phases v18_offers v18_plan v19 v20 v20_trade v20_5 v20_public v20_7 v20_negotiation counter_value").split():
             archive.write(ROOT / "bots" / (module + ".py"), "bots/" + module + ".py")

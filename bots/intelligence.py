@@ -5,6 +5,7 @@ from math import exp
 
 from catanatron.models.enums import RESOURCES, ActionType
 from .race_search import scoring_routes
+from .knight_inference import knight_chance
 
 
 def production_rates(board, colors):
@@ -173,6 +174,14 @@ def robber_scores(board, color, table, goal, hand, actions, pressure=None):
         for rival, strength in pressure.items():
             block_weights[rival] *= .45 + .75 * strength
             weights[rival] *= .55 + .65 * strength
+    # A rival less able to lift a blockade makes production denial more
+    # durable. Keep this small and independent of the value of stealing.
+    pool = table.unseen_development
+    for seat in table.seats:
+        if pool and seat.knight_odds < 1 and seat.color != color:
+            prior = knight_chance(pool[0], sum(pool), seat.dev_count)
+            revised = knight_chance(pool[0], sum(pool), seat.dev_count, seat.knight_odds)
+            block_weights[seat.color] *= 1 + .5 * (prior - revised)
     payout_values = {}
 
     def block(coord):

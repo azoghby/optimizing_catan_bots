@@ -31,6 +31,7 @@ class PublicSeat:
     forecast: object = None
     hand_worlds: tuple = ()
     trade_responses: tuple = (0., 0.)
+    knight_odds: float = 1.
 
     @property
     def threat(self):

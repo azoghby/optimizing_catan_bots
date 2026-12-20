@@ -109,6 +109,7 @@ class BotPlayer(Player):
     card_port_builds = False
     remember_terms = False
     learned_counter = False
+    infer_knights = False
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
@@ -146,6 +147,7 @@ class BotPlayer(Player):
         pickups = public_pickups(state.board, state.colors, recent_actions, from_setup)
         own_hand = get_player_freqdeck(state, self.color)
         sizes = {c: player_num_resource_cards(state, c) for c in state.colors}
+        knight_odds = {}
         responses = {}
         means = {}
         worlds = ()
@@ -156,6 +158,8 @@ class BotPlayer(Player):
                 memory = self._hand_memory = HandMemory(game, self.color)
             memory.read(game)
             responses = memory.trade_responses
+            if self.infer_knights:
+                knight_odds = memory.knights.odds
             tactical_hands = any(a.action_type in (ActionType.MOVE_ROBBER, ActionType.PLAY_MONOPOLY)
                                  for a in playable_actions)
             if any(a.action_type == ActionType.REJECT_TRADE for a in playable_actions):
@@ -180,6 +184,7 @@ class BotPlayer(Player):
                                     state.player_state[f"{key}_HAS_ARMY"],
                                     state.player_state[f"{key}_HAS_ROAD"],
                                     get_dev_cards_in_hand(state, color),
+                                    knight_odds=knight_odds.get(color, 1.) if color != self.color else 1.,
                                     hand_worlds=seat_worlds.get(color, ()),
                                     trade_responses=tuple(responses.get(color, (0., 0.)))))
         army_target = next((s.knights + 1 for s in seats if s.has_army), 3)
