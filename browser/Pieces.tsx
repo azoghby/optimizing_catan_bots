@@ -168,3 +168,20 @@ export function Exchange({give, get, hand}: {give:number[]; get:number[]; hand?:
     {missing.some(Boolean) && <div className="shortfall"><strong>To accept, you still need</strong>{bundle(missing)}</div>}
   </div>;
 }
+
+export function BankSupply({counts}:{counts:number[]}) {
+  if (!counts || counts.length !== resources.length) return null;
+  return <div className="bank-supply" role="group" aria-label="Bank supply">
+    <span>Bank</span>
+    {resources.map((resource,i)=>{
+      const count=counts[i];
+      const depth=count>=10 ? 3 : count>=5 ? 2 : count>0 ? 1 : 0;
+      const label=resource[0]+resource.slice(1).toLowerCase()+" · "+["Empty","Low","Medium","Plenty"][depth];
+      return <div key={resource} role="img" title={label} aria-label={label}
+        className={"bank-stack stock-"+resource} data-depth={depth}>
+        {Array.from({length:Math.max(1,depth)},(_,j)=>
+          <span key={j}>{j===depth-1 || !depth ? <Piece name={resource}/> : null}</span>)}
+      </div>;
+    })}
+  </div>;
+}

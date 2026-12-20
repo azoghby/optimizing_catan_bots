@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useParams } from "react-router-dom";
-import { Roll } from "./Pieces";
+import { BankSupply, Roll } from "./Pieces";
 
 import PracticeControls from "./PracticeControls";
 import type { GameState } from "../utils/api.types";
@@ -97,6 +97,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
           <path fill="#174438" d="m6 17 9-8 9 8v7h-7v-6h-4v6H6Z"/>
         </svg><span>Catan practice</span>
       </a>
+      <BankSupply counts={game.resource_freqdeck}/>
       {game.winning_color && !replayMode ? <Recap game={game}/> : <Guide/>}
       <button className="panel-toggle" aria-expanded={panel} aria-controls="table-info"
         onClick={()=>setPanel(!panel)}>{panel ? "Close" : "Table"}</button>

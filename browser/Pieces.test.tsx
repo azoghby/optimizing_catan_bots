@@ -1,7 +1,7 @@
 import { production } from "./Production";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { Exchange, ResourceHand, Roll } from "./Pieces";
+import { BankSupply, Exchange, ResourceHand, Roll } from "./Pieces";
 import { makeGameState } from "../test/fixtures";
 
 afterEach(cleanup);
@@ -98,4 +98,14 @@ test("opponent flights follow public payouts even if a city produces less than t
   expect(production(before,game)?.flights).toEqual([{to:"BLUE",resource:"ORE",tile:"1,0,-1"}]);
   game.roll_payouts={1:{}};
   expect(production(before,game)?.flights).toEqual([]);
+});
+
+test("bank stacks follow the public supply without showing counts",()=>{
+  const {container,rerender}=render(<BankSupply counts={[19,10,9,5,4]}/>);
+  const stacks=()=>Array.from(container.querySelectorAll<HTMLElement>(".bank-stack"),s=>s.dataset.depth);
+  expect(stacks()).toEqual(["3","3","2","2","1"]);
+  rerender(<BankSupply counts={[0,1,5,10,19]}/>);
+  expect(stacks()).toEqual(["0","1","2","3","3"]);
+  expect(screen.getByRole("img",{name:"Wood · Empty"})).toBeTruthy();
+  expect(container.textContent).toBe("Bank");
 });

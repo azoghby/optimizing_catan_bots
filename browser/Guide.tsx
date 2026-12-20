@@ -3,7 +3,7 @@ import { useRef } from "react";
 export default function Guide() {
   const ref = useRef<HTMLDialogElement>(null);
   return <>
-    <button type="button" className="rules-toggle" onClick={() => ref.current?.showModal()}>How to play</button>
+    <button type="button" className="rules-toggle" aria-label="How to play" onClick={() => ref.current?.showModal()}><span>How to play</span></button>
     <dialog className="practice-guide" ref={ref} aria-labelledby="guide-title">
       <form method="dialog"><button autoFocus>Close</button></form>
       <h2 id="guide-title">Your first game</h2>
@@ -26,6 +26,7 @@ export default function Guide() {
       <h3>Bonus points</h3>
       <p>Tap a development card beside your resources to inspect it. On small screens, tap Devs to open your hand. A gold border means it’s ready. You can play one per turn, starting the turn after you buy it. Victory Points count automatically. Helmets by each player show Knights already played.</p>
       <p>Longest Road and Largest Army are worth two points each. Be first to connect five roads or play three Knights. To take an award, beat the current holder. Some development cards are hidden points.</p>
+      <p>The stacks at the top show the bank’s supply. Three cards mean plenty, two mean the supply is getting lower, and one means it’s running low. A crossed-out card means the bank is out.</p>
       <p>Open Table on a phone to see building costs and practice controls. Choose Manual under Bot pace to step through moves. Use Home to leave the table and Resume game in this browser to return.</p>
       <small>Independent practice project powered by <a href="https://github.com/bcollazo/catanatron" target="_blank" rel="noreferrer">Catanatron</a> and Pyodide. <a href="https://github.com/azoghby/optimizing_catan_bots" target="_blank" rel="noreferrer">Source code</a> · <a href="./LICENSE.txt" target="_blank" rel="noreferrer">Engine license</a></small>
     </dialog>

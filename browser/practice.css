@@ -676,3 +676,38 @@
   #root .turn-heading[data-trade=true] strong {font-size:14px}
   #root .turn-heading[data-trade=true] span {font-size:13px}
 }
+
+/* The bank stays in the navigation bar, outside the board's zoom area. */
+.bank-supply {display:flex;align-items:center;gap:5px;--card:28px;--step:4px}
+.bank-supply>span {font:600 14px system-ui;color:#f4e8ca;margin-right:4px}
+.bank-stack {width:var(--card);height:calc(var(--card) + 5px + 2 * var(--step));position:relative}
+.bank-stack>span {
+  position:absolute;box-sizing:border-box;inset:auto 0 0;height:calc(var(--card) + 5px);
+  display:grid;place-items:center;border-radius:4px;border:1px solid #102e29;
+  background:var(--wash);box-shadow:inset 0 -3px var(--band),inset 0 0 0 1px #fff4d7;
+}
+.bank-stack>span:nth-child(2) {bottom:var(--step)}
+.bank-stack>span:nth-child(3) {bottom:calc(2 * var(--step))}
+.bank-stack .piece {width:calc(var(--card) - 3px);height:auto;margin-bottom:3px}
+.bank-stack[data-depth="0"]>span {background:transparent;border:1px dashed #aec4b8;box-shadow:none}
+.bank-stack[data-depth="0"] .piece {opacity:.45;filter:grayscale(1);margin:0}
+.bank-stack[data-depth="0"]::after {content:"";position:absolute;inset:auto 4% calc(var(--card) / 2 + 2px);height:2px;transform:rotate(-50deg);background:#fff0d0}
+@media(max-width:700px) {
+  .bank-supply {--card:25px;gap:3px;margin-right:auto}
+  .bank-supply>span {display:none}
+}
+@media(max-width:420px) {
+  .table-nav .rules-toggle {min-width:44px;font-size:19px}
+  .rules-toggle span {display:none}
+  .rules-toggle::before {content:"?"}
+  .bank-supply {--card:clamp(21px,6.4vw,26px)}
+}
+.bank-stack>span:not(:last-child) {box-shadow:inset 0 -2px #fff6dc}
+@media(min-width:881px) and (max-width:1000px) {
+  .table-nav {gap:10px;padding-inline:12px}
+  .table-home {font-size:20px}
+  .bank-supply {--card:24px;gap:3px}
+}
+@media(min-width:360px) and (max-width:420px) {
+  .bank-supply>span {display:block;font-size:12px}
+}
