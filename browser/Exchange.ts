@@ -24,3 +24,14 @@ export function theft(record?:GameActionRecord) {
   const resource=thief==="RED" || victim==="RED" ? resources.find(r=>r===result) : undefined;
   return {thief,victim,resource};
 }
+
+export function seatName(color: Color) {
+  return color === "RED" ? "You" : color[0]+color.slice(1).toLowerCase();
+}
+
+export function rollRecipients(colors: Color[], paid?: Partial<Record<Color,number[]>>) {
+  return colors.flatMap(color=>{
+    const counts = paid?.[color];
+    return counts?.some(n=>n>0) ? [[color,counts] as const] : [];
+  }).sort(([a],[b])=>Number(b==="RED")-Number(a==="RED"));
+}

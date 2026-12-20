@@ -43,7 +43,7 @@ export function moveDelay(game:GameState, slow:boolean) {
   switch(action) {
     case "REJECT_TRADE": case "DISCARD_RESOURCE": return slow ? 650 : 300;
     case "END_TURN": return slow ? 850 : 350;
-    case "ROLL": return slow ? 2400 : 1500;
+    case "ROLL": return slow ? 3100 : 1850;
     case "CONFIRM_TRADE": return slow ? 3400 : 2300;
     case "MARITIME_TRADE": case "MOVE_ROBBER":
     case "ACCEPT_TRADE": case "COUNTER_TRADE": case "OFFER_TRADE": return slow ? 2400 : 1600;

@@ -1,3 +1,5 @@
+import {seatName} from "./Exchange";
+export {seatName};
 import { Exchange } from "./Pieces";
 import { useState } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
@@ -14,10 +16,6 @@ type Props = {
   hand: number[];
   submit: (action: GameAction) => Promise<void>;
 };
-
-export function seatName(color: Color) {
-  return color === "RED" ? "You" : color[0]+color.slice(1).toLowerCase();
-}
 
 export function acceptedText(seats: Color[], proposer: Color) {
   const names = new Intl.ListFormat("en").format(seats.map(seatName));

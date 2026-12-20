@@ -1,7 +1,7 @@
 import { production } from "./Production";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import { BankSupply, Exchange, ResourceHand, Roll } from "./Pieces";
+import { BankSupply, Exchange, ResourceHand, Roll, RollResult } from "./Pieces";
 import { makeGameState } from "../test/fixtures";
 
 afterEach(cleanup);
@@ -108,4 +108,25 @@ test("bank stacks follow the public supply without showing counts",()=>{
   expect(stacks()).toEqual(["0","1","2","3","3"]);
   expect(screen.getByRole("img",{name:"Wood · Empty"})).toBeTruthy();
   expect(container.textContent).toBe("Bank");
+});
+
+test("the roller and each actual resource payout stay paired in roll history", () => {
+  const game = makeGameState();
+  game.colors = ["BLUE","WHITE","ORANGE","RED"];
+  game.action_records = [[["BLUE","ROLL",null],[4,4]]];
+  game.roll_payouts = {1:{BLUE:[2,0,0,0,0],RED:[0,0,1,2,0],WHITE:[0,0,0,0,0]}};
+  const view = () => <><RollResult game={game}/><Roll game={game}/></>;
+  const {container,rerender} = render(view());
+  expect(container.querySelector(".roll-result strong")?.textContent).toBe("Blue rolled 8");
+  const gains = () => Array.from(container.querySelectorAll(".roll-recipient"), el=>el.textContent?.trim());
+  expect(gains()).toEqual(["You received +1 sheep +2 wheat","Blue received +2 wood"]);
+  game.action_records.push([["RED","ROLL",null],[4,3]]);
+  rerender(view());
+  expect(container.querySelector(".roll-result strong")?.textContent).toBe("You rolled 7");
+  expect(gains()).toEqual([]);
+  const dialog = container.querySelector("dialog")!;
+  dialog.showModal = () => dialog.setAttribute("open","");
+  fireEvent.click(screen.getByLabelText("Last roll 4 + 3 = 7"));
+  expect(gains()).toEqual(["You received +1 sheep +2 wheat","Blue received +2 wood"]);
+  expect(dialog.querySelector("li:first-child .roll-gains")).toBeNull();
 });

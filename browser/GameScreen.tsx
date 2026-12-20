@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useParams } from "react-router-dom";
-import { BankSupply, Roll } from "./Pieces";
+import { BankSupply, Roll, RollResult } from "./Pieces";
 
 import PracticeControls from "./PracticeControls";
 import type { GameState } from "../utils/api.types";
@@ -21,7 +21,7 @@ import {
   getState,
   setPerspective,
 } from "../utils/apiClient";
-import { isPlayersTurn } from "../utils/stateUtils";
+import { isPlayersTurn, playerKey } from "../utils/stateUtils";
 import "./practice.css";
 import Recap from "./Recap";
 import Guide from "./Guide";
@@ -60,6 +60,8 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
   const color = game.winning_color || game.current_color;
   const name = color[0]+color.slice(1).toLowerCase();
   const rolling = game.current_playable_actions.some(a => a[1] === "ROLL");
+  const beforeBotRoll = !mine && game.current_prompt === "PLAY_TURN" &&
+    game.player_state[playerKey(game,color)+"_HAS_ROLLED"] === false;
   const instruction: Record<string,string> = {
     BUILD_INITIAL_SETTLEMENT: "Choose an outlined corner for your settlement",
     BUILD_INITIAL_ROAD: "Choose a dashed edge for your road",
@@ -79,12 +81,13 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     delegated ? "A bot is playing for you" : mine ? placement || instruction[game.current_prompt] :
     game.current_prompt === "DECIDE_TRADE" ? name+" is reviewing the offer" :
     game.current_prompt === "DECIDE_ACCEPTEES" ? name+" is choosing a trading partner" :
-    game.is_initial_build_phase ? "Placing starting pieces" : "Waiting for " + name;
+    game.is_initial_build_phase ? "Placing starting pieces" : beforeBotRoll ? "Ready to roll" : "Waiting for " + name;
   const last=game.action_records[game.action_records.length-1];
   const actor=last?.[0][0];
   const gain=live?.changes.find(change=>change.award) ?? live?.changes.find(change=>change.points>0);
   const showMove=last && !game.winning_color && !replayMode && !placement && last[0][1]!=="END_TURN" &&
     (gain || (!mine && actor!=="RED" && game.current_prompt!=="DECIDE_TRADE"));
+  const rolled = !replayMode && !game.winning_color && !placement && last?.[0][1]==="ROLL";
   const stolen = !replayMode && !game.winning_color && !placement && theft(game.action_records[game.action_records.length-1]);
   const trade = !replayMode && !game.winning_color && !placement && tradeUpdate(game);
   return <RollFeedback replay={replayMode} game={game} key={gameId}><main className="island-table" data-panel={panel} data-live={!!live} onKeyDown={e => {
@@ -104,7 +107,10 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     </nav>
     <div className="phone-scores" aria-label="Victory points"><TableScores state={game} changes={live?.changes}/></div>
     <header className="turn-heading" aria-live="polite" aria-atomic="true" data-trade={!!trade}>
-      {stolen ? <><StealResult event={stolen}/><span>{hint}</span></> : trade ? <>
+      {rolled ? <>
+        <RollResult game={game}/>
+        {mine && <span>{hint}</span>}
+      </> : stolen ? <><StealResult event={stolen}/><span>{hint}</span></> : trade ? <>
         <strong key={trade.headline} className="accepted-note">{trade.headline}</strong>
         <span>{trade.detail ?? (mine ? hint : name+(game.current_prompt === "DECIDE_TRADE" ? " is reviewing the offer" : " is choosing a partner"))}</span>
       </> : showMove ? <>

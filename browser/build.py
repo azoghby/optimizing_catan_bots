@@ -82,6 +82,16 @@ def main():
     for name in ("LiveMove.ts", "TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
+    # The static app replaces the server lobby and routes controls through a Worker.
+    # Keep the upstream integration tests exercising their browser equivalents.
+    shutil.copy(HERE / "App.test.tsx", UI / "src")
+    with (UI / "vitest.setup.ts").open("a") as setup:
+        setup.write("""\nimport {vi} from 'vitest';
+vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) => fetch(...args)}));
+""")
+    change("pages/PracticeControls.test.tsx", "Let v_17 play", "Let bot play")
+    change("pages/PracticeControls.test.tsx", '"Take back"', '"Take back seat"')
+    shutil.copy(HERE / "GameScreen.test.tsx", UI / "src/pages")
     for art in (HERE / "terrain").glob("tile_*.svg"):
         shutil.copy(art, UI / "src/assets")
     change("App.tsx", "BrowserRouter as Router", "HashRouter as Router")

@@ -1,8 +1,8 @@
 import { CardPing } from "./Production";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { GameState } from "../utils/api.types";
 
-import {resources} from "./Exchange";
+import {resources, seatName, rollRecipients} from "./Exchange";
 export {resources};
 
 // Editable Figma originals, grouped into 64-unit icon cells.
@@ -121,14 +121,44 @@ function Cube({value}: {value:number}) {
   return <div className="die-cube">{faces[value].map(n => <Die key={n} value={n}/>)}</div>;
 }
 
+function RollGains({game,move}: {game:GameState;move:number}) {
+  const recipients = rollRecipients(game.colors, game.roll_payouts?.[move]);
+  if (!recipients.length) return null;
+  return <div className="roll-gains">{recipients.map(([color,counts])=>
+    <div className="roll-recipient" key={color}>
+      <i aria-hidden="true" className={"house "+color}/>{seatName(color)}
+      <span className="sr-cost"> received </span>
+      {resources.map((resource,j)=>{
+        const count = counts[j];
+        return count ? <span key={resource} className="roll-resource" title={count+" "+resource.toLowerCase()}>
+          <Piece name={resource}/>+{count}<span className="sr-cost"> {resource.toLowerCase()} </span>
+        </span> : null;
+      })}
+    </div>)}</div>;
+}
+
+export function RollResult({game}: {game:GameState}) {
+  const move = game.action_records.length;
+  const record = game.action_records[move-1];
+  if (record?.[0][1] !== "ROLL") return null;
+  const [a,b] = record[1] as [number,number];
+  const roller = record[0][0];
+  return <div key={move} className="roll-result">
+    <strong><i className={"house "+roller} aria-hidden="true"/>{seatName(roller)} rolled <b>{a+b}</b></strong>
+    <RollGains game={game} move={move}/>
+  </div>;
+}
+
 export function Roll({game}: {game:GameState}) {
   const history = useRef<HTMLDialogElement>(null);
+  const [open,setOpen] = useState(false);
   const rolls = [];
   for (let i=game.action_records.length-1; i>=0; i--) {
     const record = game.action_records[i];
     if (record[0][1] !== "ROLL") continue;
     const [a,b] = record[1] as [number,number];
     rolls.push({i,a,b,color:record[0][0]});
+    if (!open) break;
   }
   const latest = rolls[0];
   const initial = useRef(latest?.i);
@@ -136,21 +166,25 @@ export function Roll({game}: {game:GameState}) {
   const {a,b,i} = latest;
   return <>
     <button className="last-roll" aria-label={`Last roll ${a} + ${b} = ${a+b}`}
-      title="View roll history" aria-haspopup="dialog" onClick={()=>history.current?.showModal()}>
+      title="View rolls and resources" aria-haspopup="dialog" aria-describedby="last-roller"
+      onClick={()=>{setOpen(true); history.current?.showModal();}}>
+      <span id="last-roller" className="sr-cost">{seatName(latest.color)} rolled. View rolls and resources.</span>
+      <i className={"house "+latest.color} aria-hidden="true"/>
       <div key={i} className={"dice-pair"+(i !== initial.current ? " tumble" : "")} aria-hidden="true">
         <Cube value={a}/><Cube value={b}/>
       </div>
-      <b key={"sum"+i} aria-live="polite">{a+b}</b>
+      <b key={"sum"+i}>{a+b}</b>
     </button>
-    <dialog ref={history} className="practice-guide roll-log" aria-labelledby="roll-title">
+    <dialog ref={history} className="practice-guide roll-log" aria-labelledby="roll-title" onClose={()=>setOpen(false)}>
       <form method="dialog"><button autoFocus>Close</button></form>
       <h2 id="roll-title">Roll history</h2>
-      <ol reversed>{rolls.map(r=><li key={r.i}>
+      <ol reversed>{open && rolls.map(r=><li key={r.i}><div className="roll-summary">
         <i className={"house "+r.color} aria-hidden="true"/>
-        <span>{r.color === "RED" ? "Red" : r.color.toLowerCase()}</span>
+        <span>{seatName(r.color)}</span>
         <small>Move {r.i+1}</small>
         <div aria-label={r.a+" plus "+r.b}><Die value={r.a}/><Die value={r.b}/></div>
-        <b>{r.a+r.b}</b>
+        <b>{r.a+r.b}</b></div>
+        <RollGains game={game} move={r.i+1}/>
       </li>)}</ol>
     </dialog>
   </>;

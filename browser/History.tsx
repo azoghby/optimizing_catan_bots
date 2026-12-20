@@ -1,4 +1,4 @@
-import {theft,exchange,type Deal,type Party} from "./Exchange";
+import {theft,exchange,rollRecipients,type Deal,type Party} from "./Exchange";
 import { useContext, useState } from "react";
 import Drawer from "@mui/material/Drawer";
 import { store } from "../store";
@@ -198,19 +198,18 @@ function LiveTurns({game,limit}:{game:GameState;limit?:number}) {
 }
 
 function Payout({turn,game}: {turn:Turn;game:GameState}) {
-  const entries = Object.entries(turn.paid ?? {}).filter(([,counts])=>counts.some(n=>n>0)).sort(([a],[b])=>Number(b==="RED")-Number(a==="RED"));
+  const entries = rollRecipients(game.colors, turn.paid);
   return <>
     <div className="roll-line">
       <Seat color={turn.roller}/> rolled <b>{turn.sum}</b><small>Turn {turn.number}</small>
     </div>
-    <EventList game={game} actions={turn.actions}/>
-    {!!entries.length && !!turn.actions.length && <div className="payout-caption">From the roll</div>}
     {entries.map(([seat,counts]) => <div className="paid-line" key={seat}>
       <Seat color={seat as Color}/>
       <span className="sr-cost">received {bundleText(counts)}</span>
       {counts.map((n,i) => n > 0 && <span key={i} className="gain" aria-hidden="true"
         title={n+" "+resources[i].toLowerCase()}><Piece name={resources[i]}/>+{n}</span>)}
     </div>)}
+    <EventList game={game} actions={turn.actions}/>
   </>;
 }
 
@@ -305,15 +304,11 @@ export function LatestMove({game,compact=false}:{game:GameState;compact?:boolean
   const record=game.action_records[game.action_records.length-1];
   if (!record) return null;
   const [actor,type]=record[0];
-  const totals=type==="ROLL" ? Object.entries(game.roll_payouts?.[game.action_records.length] ?? {})
-    .map(([color,counts])=>({color:color as Color,n:counts.reduce((a,b)=>a+b,0)})).filter(x=>x.n) : [];
   const earlier=game.action_records[game.action_records.length-2];
   return <button type="button" className="latest-move" onClick={()=>dispatch({type:ACTIONS.SET_LEFT_DRAWER_OPENED,data:true})}>
-    <span aria-live="polite" aria-atomic="true">{!compact ? <><Seat color={actor}/> {describe(game,record)}</> : totals.length ? "Collected" :
-        earlier ? <>Previously · <Seat color={earlier[0][0]}/> {describe(game,earlier)}</> : "Opening placements"}
-      {totals.map(({color,n})=><span key={color} className="mini-paid" title={seatName(color)+" +"+n}>
-        <i aria-hidden="true" className={"house "+color}/><span className="sr-cost">{seatName(color)} received </span>+{n}</span>)}
-    </span>
+    <span aria-live="polite" aria-atomic="true">{type==="ROLL" ? "View turn log" :
+      !compact ? <><Seat color={actor}/> {describe(game,record)}</> :
+        earlier ? <>Previously · <Seat color={earlier[0][0]}/> {describe(game,earlier)}</> : "Opening placements"}</span>
     <span aria-hidden="true">›</span>
   </button>;
 }
