@@ -44,6 +44,11 @@ class TurnPlannerTests(unittest.TestCase):
         _, win, capture = evaluate(sheep, wood)
         self.assertAlmostEqual(win, 5/21 * 4/20)
         self.assertEqual(capture, 1.)
+        skipped = replace(table, seats=(replace(proposer, knight_odds=.35), table.seats[1]))
+        _, higher_risk, same_road = trade_defense(board, skipped)(sheep, wood)
+        # 45 of 210 possible hands contain no Knight, including all 10 VP pairs.
+        self.assertAlmostEqual(higher_risk, 10 / (45 + .35 * 165))
+        self.assertEqual(same_road, capture)
         self.assertEqual(evaluate((0,1,1,0,0), wood), (False, 0., 0.))
         # The public VP pool can rule out a win but the holder still loses the award.
         no_points = replace(table, unseen_development=(11,0,1,2,2))

@@ -6,7 +6,7 @@ Play as Red against three bots. First to 10 points wins. **No install or account
 
 [Player guide](docs/OFFLINE_PLAYTEST.md) · [Give feedback](https://azoghby.github.io/optimizing_catan_bots/feedback.html) · [Developer guide](docs/DEVELOPMENT.md)
 
-New games start with **Fast 20.11**, trained on 92,148 simulated counteroffers. You can also choose Classic, Advanced or Expert. [How the v20 bots think](docs/V20.md)
+Choose **Normal** for quick turns or **Expert** for deeper simulations of close decisions. Both use the same trade model, trained on 92,148 simulated counteroffers. [How the bots think](docs/V20.md)
 
 ### Your first game
 

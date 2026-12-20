@@ -49,7 +49,7 @@ function OpeningExample() {
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const [mode, setMode] = useState("FAST");
+  const [mode, setMode] = useState("NORMAL");
   const [lastGame] = useState(readLastGame);
   const [status, setStatus] = useState(runtime.practiceStatus ?? "");
   const [intent, setIntent] = useState<Intent | null>(null);
@@ -129,15 +129,12 @@ export default function HomePage() {
             <label htmlFor="bot-level">Bots for new games</label>
             <select id="bot-level" value={mode} disabled={!!intent} aria-describedby="bot-hint"
               onChange={event => setMode(event.target.value)}>
-              <option value="V_17">Classic</option>
-              <option value="FAST">Fast</option>
-              <option value="ADVANCED">Advanced</option>
+              <option value="NORMAL">Normal</option>
               <option value="EXPERT">Expert</option>
             </select>
-            <small id="bot-hint">{mode === "V_17" ? "Original practice bots. Adjust the pace at the table." :
-              mode === "FAST" ? "Two-turn planning and smarter counteroffers." :
-              mode === "ADVANCED" ? "Simulates close calls before committing to a move." :
-              "Looks further ahead. Tricky moves may take a moment."}</small>
+            <small id="bot-hint">{mode === "NORMAL"
+              ? "Quick turns with planning and counteroffers."
+              : "Simulates close decisions up to two turns ahead. May take longer."}</small>
           </div>
           <div className="practice-choices">
             {failed ? (

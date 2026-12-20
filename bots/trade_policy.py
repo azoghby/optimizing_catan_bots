@@ -104,6 +104,13 @@ def trade_defense(board, table):
     hidden = [(n, comb(vp, n) * comb(unseen - vp, held - n))
               for n in range(min(held, vp, table.target_points - seat.points - 1) + 1)
               if held - n <= unseen - vp]
+    if table.defend_road_trades and seat.knight_odds != 1.:
+        # A skipped Knight under robber pressure shifts probability toward
+        # hands without Knights. Count each such hand once, including VP.
+        other = unseen - vp - cards[0]
+        hidden = [(n, seat.knight_odds * weight
+                   + (1 - seat.knight_odds) * comb(vp, n) * comb(other, held - n))
+                  for n, weight in hidden]
     total = sum(weight for _, weight in hidden)
     chance = {points: sum(weight for n, weight in hidden if seat.points + n + points >= table.target_points)
               / max(1, total) for _, points in routes}

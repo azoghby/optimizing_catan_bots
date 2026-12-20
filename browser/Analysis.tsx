@@ -56,7 +56,7 @@ export function Results({result,siteShown=false}: {result:Comparison; siteShown?
     </table>
     <p>{ahead+behind===0 ? "Both moves finished level on points in every pair." :
       <>The played move led on points {ahead} {ahead===1?"time":"times"}, and the alternative led {behind} {behind===1?"time":"times"}. Tied on points in {pairs.length-ahead-behind} of {pairs.length} pairs.</>}</p>
-    <p>Fast plays all seats in {pairs.length} paired simulations with matching dice and sampled hidden cards. These short runs can’t predict who would win.</p>
+    <p>Normal plays all seats in {pairs.length} paired simulations with matching dice and sampled hidden cards. These short runs can’t predict who would win.</p>
   </div>;
 }
 

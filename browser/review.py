@@ -80,12 +80,12 @@ def play_line(root, first, seed, horizon):
     from random import Random
     from catanatron.models.enums import ActionRecord
     from catanatron.state_functions import get_actual_victory_points
-    from bots.last_point import PracticeFast
+    from bots.practice import Normal
     game = root.copy()
     state = game.state
     game.random = state.random = Random(seed ^ 0x8644)
     dice = Random(seed ^ 0x1753)
-    state.players = [PracticeFast(c) for c in state.colors]
+    state.players = [Normal(c) for c in state.colors]
     actor = first.color
     rolls = cards = 0
     action = first

@@ -53,7 +53,7 @@ def runtime():
         archive.write(HERE / "review.py", "review.py")
         for module in ("__init__ army_draw bot card_memory knight_inference card_timing development discard intelligence land_strategy "
                        "opening_plan player production_forecast race_search trade_policy turn_search threat_routes "
-                       "midgame_policy v18 v18_phases v18_offers v18_plan v19 v20 v20_trade v20_5 v20_public v20_7 v20_negotiation last_point counter_value").split():
+                       "midgame_policy v18 v18_phases v18_offers v18_plan v19 v20 v20_trade v20_5 v20_public v20_7 v20_negotiation last_point practice counter_value").split():
             archive.write(ROOT / "bots" / (module + ".py"), "bots/" + module + ".py")
 
 
@@ -201,7 +201,7 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
       onClick={onClick}""")
     change(actions, 'href="#"', 'type="button"')
     change(actions, "useRef<HTMLAnchorElement>", "useRef<HTMLButtonElement>")
-    change("pages/PracticeControls.tsx", 'aria-label="Practice controls">', 'aria-label="Practice controls"><h2>Practice · {state.seat_control?.mode && state.seat_control.mode !== "V_17" ? state.seat_control.mode[0] + state.seat_control.mode.slice(1).toLowerCase() : "Classic"}</h2>')
+    change("pages/PracticeControls.tsx", 'aria-label="Practice controls">', 'aria-label="Practice controls"><h2>Practice · {state.seat_control?.mode === "EXPERT" ? "Expert" : "Normal"}</h2>')
     change("pages/PracticeControls.tsx", '"Let v_17 play"', '"Let bot play"')
     change("pages/PracticeControls.tsx", '"v_17 plays your seat"', '"Bot playing Red"')
     change("pages/PracticeControls.tsx", '"Take back"', '"Take back seat"')

@@ -1,6 +1,6 @@
 # Fast 20.11 trade negotiation
 
-Choose **Fast** at [Play the game](https://azoghby.github.io/optimizing_catan_bots/practice.html). New browser games now default to Fast. Saved Fast games use the new policy on their next decision. Advanced and Expert are unchanged.
+Both **Normal** and **Expert** use this negotiation policy in [browser practice](https://azoghby.github.io/optimizing_catan_bots/practice.html). Fast is the historical name used in the experiments below.
 
 ## What changed
 

@@ -27,6 +27,19 @@ class SearchTests(unittest.TestCase):
             game.execute(action)
         raise AssertionError("Missing test fork")
 
+    def test_practice_expert_fallback_and_search_isolation(self):
+        game = self.game.copy()
+        color = game.state.current_color()
+        normal = engine.Normal(color).decide(game, game.playable_actions)
+        expert = engine.Expert(color)
+        expert.budget = 0
+        self.assertEqual(expert.decide(game, game.playable_actions), normal)
+        players = list(game.state.players)
+        from bots.practice import tactical_rollout
+        scores = search(game, self.choices, 2, 1, float("inf"), rollout=tactical_rollout)
+        self.assertEqual(len(scores[0]), 2)
+        self.assertEqual(game.state.players, players)
+
     def test_hidden_deck_and_live_randomness(self):
         game = self.game.copy()
         rng = game.random.getstate()
@@ -79,13 +92,19 @@ class SearchTests(unittest.TestCase):
 class ModeTests(unittest.TestCase):
     def test_saved_opponents_and_legacy_default(self):
         with TemporaryDirectory() as tmp, patch.object(engine, "SAVES", Path(tmp)):
-            for cls in (engine.PracticeFast, Advanced, Expert):
+            for cls in (engine.Normal, engine.Expert):
                 status, res = engine.create(dict(players=["HUMAN"]+[cls.LABEL.upper()]*3))
                 self.assertEqual(status, 200)
                 doc = engine.load(res["game_id"])
                 for index in ("latest", "0"):
                     game = engine.restore(doc, index)
                     self.assertEqual([type(p) for p in game.state.players if p.is_bot], [cls]*3)
-                doc.pop("mode")
-                self.assertEqual([type(p) for p in engine.restore(doc).state.players if p.is_bot],
-                                 [engine.BotPlayer]*3)
+            for mode, cls in [(None, engine.Normal), ("FAST", engine.Normal),
+                              ("V_17", engine.Normal), ("ADVANCED", engine.Expert)]:
+                doc.pop("mode", None)
+                if mode:
+                    doc["mode"] = mode
+                for index in ("latest", "0"):
+                    game = engine.restore(doc, index)
+                    self.assertEqual([type(p) for p in game.state.players if p.is_bot], [cls]*3)
+                self.assertEqual(engine.saved_mode(doc), cls.LABEL.upper())

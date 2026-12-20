@@ -1,0 +1,50 @@
+"""Live practice modes. Keep historical league policies reproducible."""
+from time import monotonic
+
+from catanatron.models.enums import ActionType as T
+from catanatron.state_functions import get_actual_victory_points
+
+from .last_point import PracticeFast
+from .v20 import candidates, followup, search, select
+
+
+class Normal(PracticeFast):
+    LABEL = "Normal"
+
+
+def tactical_rollout(game, tree, path, rng):
+    """Use the current non-recursive policy when the cheap rollout misses tactics."""
+    state = game.state
+    # The branch owns these players. Reuse their public memory between
+    # simulated actions without touching the live seats or recursing.
+    if not isinstance(state.current_player(), Normal):
+        state.players = [Normal(c) for c in state.colors]
+    color = state.current_color()
+    if (state.is_resolving_trade or game.playable_actions[0].action_type == T.MOVE_ROBBER
+            or get_actual_victory_points(state, color) >= 8):
+        return state.current_player().decide(game, game.playable_actions)
+    return followup(game, tree, path)
+
+
+class Expert(Normal):
+    LABEL = "Expert"
+    budget = 1.25
+    worlds = 10
+    rounds = 2
+
+    def decide(self, game, playable_actions):
+        self.last_search = None
+        deadline = monotonic() + self.budget
+        base = super().decide(game, playable_actions)
+        if monotonic() >= deadline:
+            return base
+        # Synthetic offers bypass Normal's price and acceptance checks.
+        choices = [pair for pair in candidates(game, base)
+                   if pair[0] == base or pair[0].action_type != T.OFFER_TRADE]
+        if len(choices) < 2:
+            return base
+        samples = search(game, choices, self.worlds, self.rounds, deadline,
+                         rollout=tactical_rollout)
+        best = select(samples)
+        self.last_search = (len(samples[0]), best)
+        return choices[best][0]

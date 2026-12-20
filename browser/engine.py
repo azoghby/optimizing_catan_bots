@@ -13,15 +13,19 @@ from catanatron.serialization import (
     SCHEMA_VERSION, action_from_json, action_record_from_json, state_from_json,
     state_to_json, web_view,
 )
-from bots.player import BotPlayer
-from bots.v20 import Advanced, Expert
-from bots.last_point import PracticeFast
+from bots.practice import Normal, Expert
 
-MODES = {"V_17": BotPlayer, "FAST": PracticeFast, "ADVANCED": Advanced, "EXPERT": Expert}
+MODES = {"NORMAL": Normal, "EXPERT": Expert}
+LEGACY_MODES = {"FAST": "NORMAL", "V_17": "NORMAL", "ADVANCED": "EXPERT"}
+
+
+def saved_mode(doc):
+    mode = doc.get("mode", "NORMAL")
+    return LEGACY_MODES.get(mode, mode)
 
 
 SAVES = Path("/saves")
-SEATS = ["HUMAN", "V_17", "V_17", "V_17"]
+SEATS = ["HUMAN"] + ["NORMAL"] * 3
 GAME_PATH = re.compile(r"/api/games/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})/(.+)")
 
 
@@ -34,7 +38,7 @@ def check(valid, status=400):
         raise Rejected(status)
 
 
-def players(mode="V_17"):
+def players(mode="NORMAL"):
     return [HumanPlayer(c) if c == Color.RED else MODES[mode](c) for c in Color]
 
 
@@ -94,7 +98,7 @@ def checkpoint(doc, game):
 
 
 def restore(doc, index="latest"):
-    mode = doc.get("mode", "V_17")
+    mode = saved_mode(doc)
     records = doc["head"]["action_records"]
     if index == "latest" and "payouts" in doc:
         return state_from_json(doc["head"], players(mode))
@@ -114,7 +118,7 @@ def restore(doc, index="latest"):
 
 
 def status(game, doc):
-    return dict(seat="RED", mode=doc.get("mode", "V_17"), assisted=doc.get("assisted", "unknown"), controller=doc["controller"], revision=doc["revision"],
+    return dict(seat="RED", mode=saved_mode(doc), assisted=doc.get("assisted", "unknown"), controller=doc["controller"], revision=doc["revision"],
                 state_index=len(game.state.action_records), current_color=game.state.current_color().value,
                 finished=game.winning_color() is not None)
 
@@ -168,7 +172,7 @@ def control(doc, body, switch):
         if game.state.current_player().is_bot:
             game.play_tick()
         else:
-            game.play_tick(decide_fn=lambda _, g, actions: MODES[doc.get("mode", "V_17")](Color.RED).decide(g, actions))
+            game.play_tick(decide_fn=lambda _, g, actions: MODES[saved_mode(doc)](Color.RED).decide(g, actions))
             doc["assisted"] = "yes"
         checkpoint(doc, game)
     save(doc)
@@ -230,7 +234,7 @@ def route(method, path, body):
             from .review import analyze
         else:  # The browser archive loads engine as a top-level module.
             from review import analyze
-        initial = state_from_json(doc["base"], players(doc.get("mode", "V_17")))
+        initial = state_from_json(doc["base"], players(saved_mode(doc)))
         return 200, analyze(initial, doc["head"]["action_records"])
     if method == "GET" and resource.startswith("states/"):
         index = resource[7:]
