@@ -57,3 +57,48 @@ class AdaptiveTests(unittest.TestCase):
         legal = self.game.playable_actions
         self.assertEqual(Adaptive(self.color).decide(self.game, legal),
                          Fast211(self.color).decide(self.game, legal))
+
+    def test_road_race_switches_to_city_when_rival_can_retake(self):
+        board = self.game.state.board
+        rival = self.game.state.colors[1]
+        for edge in ((0, 5), (5, 16), (16, 21)):
+            board.build_road(self.color, edge)
+        for edge in ((1, 2), (3, 12)):
+            board.build_road(rival, edge)
+        hand = (1, 1, 0, 2, 3)
+        set_hand(self.game, self.color, hand)
+        actions = self.game.playable_actions
+
+        def choose(holdings, points):
+            seats = tuple(replace(s, hand_size=4, holdings=holdings) if s.color == rival else s
+                          for s in self.table.seats)
+            table = replace(self.table, seats=seats, own_points=points, bank=(15,) * 5)
+            bot = Adaptive(self.color)
+            bot.pressure = None
+            move = bot.select_move(self.color, list(hand), board, actions, True, table)
+            self.assertIn(move, actions)
+            return move.action_type
+
+        self.assertEqual(choose((0, 0, 2, 2, 0), 5), T.BUILD_ROAD)
+        self.assertEqual(choose((2, 2, 0, 0, 0), 5), T.BUILD_CITY)
+        self.assertEqual(choose((2, 2, 0, 0, 0), 8), T.BUILD_ROAD)
+
+    def test_army_reserve_switches_real_purchase_back_to_expansion(self):
+        hand = (2, 1, 1, 1, 2)
+        set_hand(self.game, self.color, hand)
+        actions = self.game.playable_actions
+
+        def choose(policy, reserve):
+            own, *others = self.table.seats
+            table = replace(self.table, seats=(replace(own, dev_count=reserve), *others),
+                            bank=(15,) * 5, own_knights_in_hand=reserve,
+                            unseen_development=(12 - reserve, 5, 2, 2, 2))
+            bot = policy(self.color)
+            bot.pressure = None
+            move = bot.select_move(self.color, list(hand), self.game.state.board, actions, True, table)
+            self.assertIn(move, actions)
+            return move.action_type
+
+        self.assertEqual(choose(Fast211, 0), T.BUILD_ROAD)
+        self.assertEqual(choose(Adaptive, 0), T.BUY_DEVELOPMENT_CARD)
+        self.assertEqual(choose(Adaptive, 1), T.BUILD_ROAD)
