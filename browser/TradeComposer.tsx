@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import { Piece, resources } from "./Pieces";
 
@@ -8,7 +8,7 @@ export const bundleText = (counts: readonly (number | string)[]) =>
 
 type Offer = { hand: number[]; send: (terms: number[]) => Promise<void> };
 
-export function TradeEditor({hand, send, original, close}: Offer & {original?:number[]; close:()=>void}) {
+export function TradeEditor({hand, send, original, close, context}: Offer & {context?:ReactNode;original?:number[]; close:()=>void}) {
   const [terms,setTerms] = useState<number[]>(() => original ?
     original.map((n,i) => i < 5 ? Math.min(n,hand[i]) : n) : Array(10).fill(0));
   const [pending,setPending] = useState(false);
@@ -25,6 +25,8 @@ export function TradeEditor({hand, send, original, close}: Offer & {original?:nu
   return <>
     <DialogTitle id="trade-title">{original ? "Counteroffer" : "Offer a trade"}</DialogTitle>
     <DialogContent>
+      {original && <div className="original-offer">Original offer · Give {bundleText(original.slice(0,5))} for {bundleText(original.slice(5))}</div>}
+      {context}
       <table className="trade-grid">
         <thead><tr><th>In hand</th><th>You give</th><th>You get</th></tr></thead>
         <tbody>{resources.map((r,i) => <tr key={r}>

@@ -587,3 +587,45 @@
   #root .turn-heading:has(.point-note) .move-head {font-size:14px}
   #root .turn-heading:has(.point-note) span {width:100%;text-align:center}
 }
+
+/* The same seat order follows an offer from its first reply to confirmation. */
+.trade-responses {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:14px 0}
+.trade-responses>div {padding:8px 2px;display:grid;justify-items:center;gap:4px;color:#4b6056;background:#e9ede4;border-radius:6px;font:550 12px/1.3 system-ui}
+.trade-responses strong {font:700 14px/1.25 system-ui;color:#1c3e34;gap:5px}
+.trade-seat .house.RED {background:#cf3927}
+.trade-responses [data-reply=Accepted] {background:#cdeed6;color:#105537;box-shadow:inset 0 0 0 1px #42905f;font-weight:750}
+.trade-responses [data-reply=Accepted] span:before {content:"";display:inline-block;vertical-align:3px;transform:rotate(-45deg);width:9px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;margin-right:5px}
+.trade-responses [data-reply=Countered] {background:#ffe8b6;color:#734010}
+.trade-responses [data-reply="Your choice"] {background:#fff1d2;color:#624411;box-shadow:inset 0 0 0 1px #c18931}
+.trade-responses [data-reply=Declined] {background:transparent;box-shadow:inset 0 0 0 1px #d3d9cc}
+.offer-dialog .MuiDialogContent-root {padding-bottom:4px}
+.offer-dialog .exchange {margin-top:0}
+.offer-dialog .exchange .piece {width:32px;height:32px}
+.offer-dialog #negotiation-title+.MuiDialogContent-root>.exchange {background:#f0f0e5;border-radius:8px;padding:0 12px}
+.offer-dialog .exchange>div:first-child {border:0}
+.offer-dialog .exchange .shortfall {font-size:14px}
+.offer-dialog .trade-option {padding:12px 0;border-color:#cad3c6}
+.offer-dialog .trade-option .exchange .piece {width:24px;height:24px}
+.offer-dialog .trade-option .exchange {font-size:14px}
+.offer-dialog .MuiDialog-paper:has(#negotiation-title) .MuiDialogActions-root {grid-template-columns:1fr 1.3fr 1fr}
+.offer-dialog .MuiDialog-paper:has(#negotiation-title) .MuiDialogActions-root button:first-child {grid-column:1/-1;order:2;min-height:32px;font-size:13px}
+.offer-dialog .MuiDialog-paper:has(#negotiation-title) .MuiDialogActions-root button:nth-child(2) {background:#f3e3db;color:#7c3222}
+.offer-dialog .MuiDialogActions-root button:nth-child(3) {background:#e4ecdf}
+.offer-dialog .MuiDialog-paper:has(#trade-title) .MuiDialogActions-root button:last-child:not(:disabled) {background:#185844;color:#fff}
+.offer-dialog .MuiDialogActions-root button:nth-child(2):last-child {grid-column:1/-1}
+.offer-dialog .MuiDialog-paper .MuiDialogActions-root button:disabled {opacity:.55}
+.original-offer {font-size:14px;color:#3f554c}
+.live-offer {height:0;position:relative;z-index:9;width:min(410px,96%);margin:0 auto;pointer-events:none}
+.live-offer .offer-terms,.live-offer .trade-responses {position:relative;top:8px;background:#fffaf0;color:#183d34;padding:10px 12px 0;margin:0;border-radius:9px 9px 0 0}
+.live-offer .offer-terms {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;justify-content:space-between;font-size:13px}
+.live-offer .trade-responses {border-radius:0 0 9px 9px;padding-bottom:10px;box-shadow:0 6px 9px #193c3733}
+@media(prefers-reduced-motion:no-preference) {
+ .trade-responses [data-reply=Accepted] {animation:score-in .3s ease-out}
+}
+@media(max-width:420px) {
+ .offer-dialog .MuiDialogContent-root,.offer-dialog .MuiDialogTitle-root {padding-inline:12px}
+ .trade-responses {gap:4px}
+ .trade-responses>div {font-size:11px}
+ .offer-dialog .MuiDialog-paper .MuiDialogActions-root button {padding-inline:4px;min-width:0}
+ .offer-dialog .MuiDialog-paper:has(#negotiation-title) .MuiDialogActions-root {gap:5px;grid-template-columns:1fr 1.45fr 1fr}
+}

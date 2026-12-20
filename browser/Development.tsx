@@ -1,8 +1,12 @@
-import {useState} from "react";
+import {createPortal} from "react-dom";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import {createContext,useContext,useState} from "react";
 import Dialog from "@mui/material/Dialog";
 import type {GameState} from "../utils/api.types";
 import {playerKey} from "../utils/stateUtils";
 import "./Development.css";
+
+export const DevTarget=createContext<HTMLDivElement|null|undefined>(undefined);
 
 const cards = {
   KNIGHT: {
@@ -60,6 +64,9 @@ export function Illustration({kind}:{kind:Kind}) {
 }
 
 export default function Development({game,items=[]}:{game:GameState;items?:Item[]}) {
+  const dock=useContext(DevTarget);
+  const compact=useMediaQuery("(max-width:700px), (min-width:881px) and (max-width:1020px)");
+  const [expanded,expand]=useState(false);
   const [selected,select] = useState<Kind|null>(null);
   const prefix = playerKey(game,"RED")+"_";
   const held = (Object.keys(cards) as Kind[]).flatMap(kind=>{
@@ -79,15 +86,28 @@ export default function Development({game,items=[]}:{game:GameState;items?:Item[
       status==="On hold" ? "You still have this card. It can’t be played at this step." : "";
     return [{kind,count,card,play,status,reason}];
   });
-  if (!held.length) return null;
+  if (dock===null) return null;
+  const total=held.reduce((sum,c)=>sum+c.count,0);
+  const ready=held.some(c=>c.play);
   const detail = held.find(entry=>entry.kind===selected);
-  return <section className="dev-hand" aria-label="Your development cards">
-    {held.map(({kind,count,card,play,status})=>
+  const buttons=held.map(({kind,count,card,play,status})=>
       <button key={kind} type="button" style={{backgroundColor:card.tint}} data-ready={!!play}
-        aria-label={card.name+", "+count+" in hand, "+status} onClick={()=>select(kind)}>
+        aria-label={card.name+", "+count+" in hand, "+status} title={card.name+" · "+status} onClick={()=>{expand(false);select(kind)}}>
         <Illustration kind={kind}/><span>{card.name}<small>{status}</small></span>
         <b>{count}</b>
-      </button>)}
+      </button>);
+  const hand=<section className="dev-hand" aria-label="Your development cards">
+    {compact || !total ? <button className="dev-stack" type="button" data-ready={ready}
+      aria-label={"Development cards, "+total+" in hand"+(ready?", ready to play":"")} aria-haspopup="dialog"
+      onClick={()=>held.length===1 ? select(held[0].kind) : expand(true)}>
+      <span className="dev-fan">{held.slice(0,3).map(c=><Illustration key={c.kind} kind={c.kind}/>)}</span>
+      <span>Devs</span><b>{total}</b>
+    </button> : buttons}
+    <Dialog open={expanded} onClose={()=>expand(false)} className="dev-list" aria-labelledby="hand-title">
+      <h2 id="hand-title">Development cards</h2>
+      {total ? buttons : <p>Buy a card from Build for 1 sheep, 1 wheat and 1 ore. Your cards will appear here.</p>}
+      <button type="button" onClick={()=>expand(false)}>Close</button>
+    </Dialog>
     {detail && <Dialog open onClose={()=>select(null)} aria-labelledby="dev-name" className="dev-detail">
       <div style={{backgroundColor:detail.card.tint}}><Illustration kind={detail.kind}/></div>
       <h2 id="dev-name">{detail.card.name}</h2>
@@ -101,4 +121,5 @@ export default function Development({game,items=[]}:{game:GameState;items?:Item[
       </footer>
     </Dialog>}
   </section>;
+  return dock ? createPortal(hand,dock) : hand;
 }

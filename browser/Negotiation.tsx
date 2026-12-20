@@ -5,6 +5,7 @@ import type { Color, DomesticTrade, GameAction, GameState } from "../utils/api.t
 import { TradeEditor, bundleText } from "./TradeComposer";
 
 type Props = {
+  game?:GameState;
   replies: DomesticTrade[];
   color: Color;
   proposer: Color;
@@ -23,6 +24,54 @@ export function acceptedText(seats: Color[], proposer: Color) {
   return names+" accepted "+(proposer === "RED" ? "your" : seatName(proposer)+"’s")+" offer";
 }
 
+type Response = "Accepted" | "Declined" | "Countered" | "Thinking" | "Waiting" | "Your choice";
+export function negotiationState(game:GameState) {
+  if (!["DECIDE_TRADE","DECIDE_ACCEPTEES"].includes(game.current_prompt)) return null;
+  const proposer=game.colors[game.current_turn_index];
+  const answers=new Map<Color,Response>();
+  let terms:number[] | undefined;
+  for (let i=game.action_records.length-1;i>=0;i--) {
+    const [seat,action,value]=game.action_records[i][0];
+    if (action==="OFFER_TRADE") {
+      terms=value?.slice(0,10).map(Number);
+      break;
+    }
+    if (action==="REJECT_TRADE") answers.set(seat,"Declined");
+    else if (action==="ACCEPT_TRADE") answers.set(seat,"Accepted");
+    else if (action==="COUNTER_TRADE") answers.set(seat,"Countered");
+    else break;
+  }
+  const players=game.colors.flatMap((seat,i)=>{
+    if (seat===proposer) return [];
+    const status:Response=game.acceptees?.[i] ? "Accepted" : game.counteroffers?.[i] ? "Countered" :
+      answers.get(seat) ?? (seat!==game.current_color ? "Waiting" : seat==="RED" ? "Your choice" : "Thinking");
+    return [{seat,status}];
+  });
+  return {players,proposer,terms};
+}
+
+function Responses({offer}:{offer:NonNullable<ReturnType<typeof negotiationState>>}) {
+  return <div className="trade-responses" role="status" aria-label="Trade replies" aria-atomic="true">
+    {offer.players.map(({seat,status})=>
+      <div key={seat} data-reply={status}>
+        <strong className="trade-seat"><i aria-hidden="true" className={"house "+seat}/>{seatName(seat)}</strong>
+        <span>{status}</span>
+      </div>)}
+  </div>;
+}
+
+export function LiveOffer({game}:{game:GameState}) {
+  const offer=negotiationState(game);
+  if (!offer?.terms || game.current_playable_actions.some(a=>a[1]==="REJECT_TRADE" || a[1]==="CANCEL_TRADE")) return null;
+  const {terms,proposer}=offer;
+  return <section className="live-offer" aria-label="Trade in progress">
+    <div className="offer-terms"><strong>{proposer==="RED" ? "Your offer" : seatName(proposer)+"’s offer"}</strong>
+      <span>{bundleText(terms.slice(0,5))} for {bundleText(terms.slice(5))}</span>
+    </div>
+    <Responses offer={offer}/>
+  </section>;
+}
+
 export function tradeUpdate(game: GameState) {
   const last = game.action_records[game.action_records.length-1]?.[0];
   if (last?.[1] === "CONFIRM_TRADE" && last[2]) {
@@ -37,11 +86,17 @@ export function tradeUpdate(game: GameState) {
     };
   }
   if (!["DECIDE_TRADE","DECIDE_ACCEPTEES"].includes(game.current_prompt)) return;
-  const seats = game.colors.filter((_,i)=>game.acceptees?.[i]);
-  if (seats.length) return {headline:acceptedText(seats,game.colors[game.current_turn_index])};
+  const seats = negotiationState(game)?.players.filter(p=>p.status==="Accepted").map(p=>p.seat) ?? [];
+  if (seats.length) {
+    const proposer=game.colors[game.current_turn_index];
+    return {headline:acceptedText(seats,proposer),
+      detail:game.current_prompt==="DECIDE_ACCEPTEES" ?
+        (proposer==="RED" ? "Choose a partner to complete the trade" : seatName(proposer)+" is choosing a partner") : undefined};
+  }
 }
 
-export default function Negotiation({ accepted = [], replies, color, proposer, counters, hand, submit }: Props) {
+export default function Negotiation({ game, accepted = [], replies, color, proposer, counters, hand, submit }: Props) {
+  const offer=game && negotiationState(game);
   const [open, setOpen] = useState(true);
   const [editing,setEditing] = useState(false);
   const [pending, setPending] = useState(false);
@@ -72,15 +127,16 @@ export default function Negotiation({ accepted = [], replies, color, proposer, c
 
   return <>
     <Button onClick={() => setOpen(true)}>Review trade</Button>
-    <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" aria-labelledby={editing ? "trade-title" : "negotiation-title"}>
-      {editing && original ? <TradeEditor hand={hand} original={reverse(original)}
+    <Dialog className="offer-dialog" open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" aria-labelledby={editing ? "trade-title" : "negotiation-title"}>
+      {editing && original ? <TradeEditor context={offer && <Responses offer={offer}/>}  hand={hand} original={reverse(original)}
         close={()=>setEditing(false)} send={terms=>submit([color, "COUNTER_TRADE", reverse(terms)])}/> : <>
       <DialogTitle id="negotiation-title">{reject ? seatName(proposer)+" offers a trade" :
         accepting.length ? acceptedText(accepting,proposer) : "Choose a trading partner"}</DialogTitle>
       <DialogContent>
-        {reject && accepted.length > 0 && <p className="accepted-note">{acceptedText(accepted,proposer)}</p>}
-        {accepting.length > 0 && <p className="confirm-note">Choose a partner to complete the trade.</p>}
         {original && <Exchange give={original.slice(5)} get={original.slice(0,5)} hand={hand}/>}
+        {offer && <Responses offer={offer}/>}
+        {reject && !offer && accepted.length > 0 && <p className="accepted-note">{acceptedText(accepted,proposer)}</p>}
+        {accepting.length > 0 && <p className="confirm-note">Choose a partner to complete the trade.</p>}
         {choices.map(a => a[2] && <div className="trade-option" data-accepted={!isCounter(a)} key={String(a[2][10])}>
           <div><strong className="trade-seat"><i className={"house "+a[2][10]}/>{seatName(a[2][10] as Color)}
             <small>{isCounter(a) ? "Counteroffer" : "Accepted"}</small></strong>
@@ -98,7 +154,7 @@ export default function Negotiation({ accepted = [], replies, color, proposer, c
         {cancel && <Button disabled={pending} onClick={() => act(cancel)}>Cancel trade</Button>}
         {reject && <Button disabled={pending} onClick={() => act(reject)}>Decline</Button>}
         {original && <Button disabled={pending || !hand.some(Boolean)} onClick={()=>setEditing(true)}>Counteroffer</Button>}
-        {accept && <Button disabled={pending} variant="contained" onClick={() => act(accept)}>Accept</Button>}
+        {reject && <Button disabled={pending || !accept} variant="contained" onClick={() => accept && act(accept)}>Accept</Button>}
       </DialogActions>
       </>}
     </Dialog>

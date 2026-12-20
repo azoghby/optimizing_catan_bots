@@ -26,7 +26,7 @@ import "./practice.css";
 import Recap from "./Recap";
 import Guide from "./Guide";
 import Feedback from "./Feedback";
-import { seatName, tradeUpdate } from "./Negotiation";
+import { LiveOffer, seatName, tradeUpdate } from "./Negotiation";
 
 function GameScreen({ replayMode }: { replayMode: boolean }) {
   const { gameId, stateIndex } = useParams();
@@ -115,6 +115,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
         <span>{hint}</span>
       </>}
     </header>
+    {!replayMode && <LiveOffer game={game}/>}
     <ZoomableBoard replayMode={replayMode} />
     <div className="roll-corner"><Roll key={gameId} game={game}/></div>
     <LatestMove game={game} compact={!!showMove || !!trade || !!stolen}/>

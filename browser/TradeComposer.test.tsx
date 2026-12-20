@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import TradeComposer from "./TradeComposer";
 import { makeGameState } from "../test/fixtures";
-import Negotiation, { tradeUpdate } from "./Negotiation";
+import Negotiation, { LiveOffer, tradeUpdate } from "./Negotiation";
 
 afterEach(cleanup);
 const click = (name:string) => fireEvent.click(screen.getByRole("button",{name}));
@@ -58,4 +58,43 @@ test("show all acceptances until resolved, and report confirmed terms from your 
   expect(tradeUpdate(game)).toBeUndefined();
   game.action_records.push([["BLUE","CONFIRM_TRADE",[1,0,0,0,0,0,2,0,0,0,"RED"]],null]);
   expect(tradeUpdate(game)).toEqual({headline:"You traded with Blue",detail:"2 brick for 1 wood"});
+});
+
+test("the live offer follows each response and disappears once the proposer decides",()=>{
+  const terms=[1,0,0,0,0,0,1,0,0,0];
+  const game=makeGameState({colors:["RED","BLUE","ORANGE","WHITE"],current_turn_index:0,
+    current_prompt:"DECIDE_TRADE",current_color:"WHITE",current_playable_actions:[],
+    action_records:[
+      [["RED","OFFER_TRADE",terms],null],
+      [["BLUE","ACCEPT_TRADE",terms],null],
+      [["ORANGE","REJECT_TRADE",terms],null],
+    ]});
+  const {container,rerender}=render(<LiveOffer game={game}/>);
+  expect(screen.getByText("1 wood for 1 brick")).toBeTruthy();
+  expect(container.querySelector('[data-reply=Accepted]')?.textContent).toContain("Blue");
+  expect(container.querySelector('[data-reply=Declined]')?.textContent).toContain("Orange");
+  expect(container.querySelector('[data-reply=Thinking]')?.textContent).toContain("White");
+  expect(tradeUpdate(game)?.headline).toBe("Blue accepted your offer");
+  game.current_prompt="PLAY_TURN";
+  rerender(<LiveOffer game={game}/>);
+  expect(container.childElementCount).toBe(0);
+});
+
+test("a short hand can counter in place and keep the other players’ replies visible",()=>{
+  const terms=[1,0,0,0,0,0,2,0,0,0];
+  const game=makeGameState({colors:["BLUE","WHITE","ORANGE","RED"],current_turn_index:0,
+    current_prompt:"DECIDE_TRADE",current_color:"RED",acceptees:[false,true,false,false],
+    counteroffers:[null,null,terms,null],action_records:[[["BLUE","OFFER_TRADE",terms],null]]});
+  const submit=vi.fn();
+  render(<Negotiation game={game} color="RED" proposer="BLUE" hand={[0,1,0,0,0]} counters={{ORANGE:terms}}
+    replies={[["RED","REJECT_TRADE",terms]]} submit={submit}/>);
+  expect(screen.getByRole("button",{name:"Accept"})).toBeDisabled();
+  expect(screen.getByText("To accept, you still need")).toBeTruthy();
+  click("Counteroffer");
+  expect(screen.getByText("Accepted")).toBeTruthy();
+  expect(screen.getByText("Countered")).toBeTruthy();
+  expect(screen.getByText(/Original offer/)).toBeTruthy();
+  click("Back to offer");
+  click("Decline");
+  expect(submit).toHaveBeenCalledWith(["RED","REJECT_TRADE",terms]);
 });

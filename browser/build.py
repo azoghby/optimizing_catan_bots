@@ -189,7 +189,7 @@ def main():
     change("pages/PracticeControls.tsx", '"Take back"', '"Take back seat"')
     # Reuse the existing legal-action callbacks and resource pickers in the illustrated hand.
     change(actions, 'import SimCardIcon from "@mui/icons-material/SimCard";',
-           'import Development from "./Development";')
+           'import Development, {DevTarget} from "./Development";')
     source = toolbar.read_text()
     start = source.index("      <OptionsButton", source.index("      {gameState.current_playable_actions.some"))
     end = source.index("      <OptionsButton", start+1)
@@ -202,6 +202,14 @@ def main():
     change(actions, 'return <Negotiation key=', 'return <><Development game={gameState}/><Negotiation key=')
     change(actions, 'submit={action => carryOutAction(action)()} />;', 'submit={action => carryOutAction(action)()} /></>;')
     change(actions, '          <PlayButtons />\n        )}', '          <PlayButtons />\n        ) || <Development game={gameState}/>}')
+    # Render the card buttons beside the resource hand while keeping their legal
+    # play callbacks in PlayButtons. The slot exists even when the hand is empty.
+    change(actions, "  const { gameState } = state;", "  const [dock,setDock] = useState<HTMLDivElement|null>(null);\n  const { gameState } = state;")
+    change(actions, '      </div>\n      <div className="actions-toolbar">',
+           '        <div ref={setDock} className="dev-dock"/>\n      </div>\n      <DevTarget.Provider value={dock}><div className="actions-toolbar">')
+    change(actions, '      </div>\n    </>\n  );\n}\n\ntype OptionItem',
+           '      </div></DevTarget.Provider>\n    </>\n  );\n}\n\ntype OptionItem')
+    change(actions, '<Negotiation key={gameState.state_index}', '<Negotiation game={gameState} key={gameState.state_index}')
     for mode in ("MONOPOLY", "YEAR_OF_PLENTY"):
         start_picker = "dispatch({ type: ACTIONS.SET_IS_PLAYING_" + mode + " });"
         change(actions, start_picker, start_picker + "\n    setResourceSelectorOpen(true);")

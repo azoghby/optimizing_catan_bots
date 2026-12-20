@@ -1,10 +1,3 @@
-.dev-hand {display:flex;justify-content:center;gap:8px;flex:0 0 100%;min-width:0}
-#root .dev-hand button {display:flex;align-items:center;position:relative;gap:4px;border:1px solid #fff9e9;box-shadow:inset 0 -3px #56381530;color:#283830;border-radius:6px;width:142px;min-width:0;height:55px;text-align:left;padding:4px 12px 6px 4px;font:700 13px/1.1 system-ui}
-#root .dev-hand button[data-ready=true] {outline:2px solid #f9c760;outline-offset:1px}
-#root .dev-hand button:is(:hover,:focus-visible) {outline:3px solid white}
-.dev-hand svg {width:35px;flex:none}
-.dev-hand b {position:absolute;right:-3px;top:-5px;background:#173e34;color:white;border:1px solid #fffaed;text-align:center;min-width:20px;border-radius:12px;font:700 12px/18px system-ui}
-.dev-hand small {display:block;font:550 11px/1.2 system-ui;margin-top:2px}
 .dev-detail .MuiDialog-paper {background:#fffbef;color:#183d34;width:330px;border-radius:14px;text-align:center;font:15px/1.5 system-ui}
 .dev-detail svg {width:100px;display:block;margin:12px auto}
 .dev-detail h2 {margin:18px 0 4px;font:29px Georgia,serif}
@@ -13,23 +6,44 @@
 .dev-detail footer {display:flex;justify-content:center;gap:8px;padding:0 12px 18px}
 .dev-detail button {border:none;border-radius:6px;background:#e5ebe0;cursor:pointer;color:#183d34;font:650 14px system-ui;min-height:44px;padding:8px 14px}
 .dev-detail button+button {background:#16553f;color:white}
-#root .actions-toolbar:has(.dev-hand) {flex-wrap:wrap;row-gap:9px}
-@media(max-width:1080px) and (min-width:881px),(max-width:750px) {
-  .dev-hand {gap:6px}
-  #root .dev-hand button {width:100px;flex-direction:column;justify-content:center;gap:0;padding:1px 0 4px;height:61px;text-align:center;font-size:11px}
-  .dev-hand svg {width:28px}
-  .dev-hand small {display:none}
-}
-@media(max-width:360px) {
-  #root .dev-hand button {font-size:10px}
-}
-@media(max-height:680px) and (max-width:880px) {
-  #root main:has(.dev-hand)[data-panel=false] .practice-controls>[role=status] {display:none}
-  #root .player-tray:has(.dev-hand) {padding-block:7px}
-  .player-tray:has(.dev-hand) .stock .piece {height:33px;padding:1px}
-  .player-tray:has(.dev-hand) .stock span {position:absolute;clip-path:inset(50%)}
-  #root .dev-hand button {height:49px}
-  .dev-hand svg {width:21px}
-  #root main:has(.dev-hand) .tile-face>span:not(:only-child) {display:none}
-}
 .dev-detail aside {margin:0 18px 18px;padding:10px;background:#f5ecd3;border-radius:6px;font:14px/1.4 system-ui}
+.dev-dock {flex:0 0 auto;min-width:0;max-width:40%}
+.dev-hand {display:flex;align-items:center;gap:6px}
+.dev-hand button,.dev-list button {position:relative;display:flex;align-items:center;justify-content:center;gap:3px;border:1px solid #fff9e9;border-radius:6px;box-shadow:inset 0 -3px #56381530;color:#283830;font:700 12px/1.1 system-ui;cursor:pointer}
+.dev-hand button {width:78px;min-width:0;flex-direction:column;padding:3px;height:76px}
+.dev-hand button[data-ready=true],.dev-list button[data-ready=true] {outline:2px solid #f9c760;outline-offset:1px}
+.dev-hand button:is(:hover,:focus-visible) {outline:2px solid white}
+.dev-hand svg,.dev-list svg {width:33px;flex:none}
+.dev-hand b,.dev-list b {background:#173e34;color:white;border:1px solid #fffaed;text-align:center;min-width:20px;border-radius:12px;font:700 12px/19px system-ui}
+.dev-hand b {position:absolute;right:-4px;top:-6px}
+.dev-hand small {display:none}
+.dev-hand:has(button:nth-child(4)) button {font-size:10px;padding-inline:0}
+.dev-hand:has(button:nth-child(5)) button {font-size:clamp(9px, .9vw, 10px)}
+.dev-hand .dev-stack {background:#32584f;color:#e9f1e6;border-color:#89a69b;width:60px}
+.dev-stack .dev-fan {height:36px;display:flex;align-items:center;justify-content:center}
+.dev-fan svg {width:29px;background:#fff3cf;border-radius:4px;border:1px solid #604b35}
+.dev-fan svg+svg {margin-left:-21px}
+.dev-fan:empty::before {content:"";height:27px;width:20px;border:2px solid #c4d8cc;border-radius:3px;box-shadow:3px 2px #71998a;transform:rotate(-8deg)}
+.dev-list .MuiPaper-root {background:#fffbef;color:#183d34;width:320px;margin:14px;gap:10px;padding:18px}
+.dev-list h2 {margin:0 0 6px;font:24px Georgia,serif}
+.dev-list button {min-height:46px;padding:7px 12px;gap:10px;font-size:14px;background:#e5ebe0}
+.dev-list button span {flex:1;text-align:left}
+.dev-list small {display:block;font-weight:500;margin-top:3px}
+#root .state-summary:has(.dev-dock) .rack>div:first-child {display:none}
+#root .state-summary:has(.dev-dock) .rack {flex:0 1 448px;min-width:0}
+#root .state-summary:has(.dev-dock) .open-drawer-btn {min-width:46px;padding-inline:5px;max-width:63px}
+@media(max-width:700px),(min-width:881px) and (max-width:1020px) {
+ .dev-hand .dev-stack {width:50px;height:69px}
+ #root .state-summary:has(.dev-dock) .open-drawer-btn {width:46px;padding:0}
+}
+@media(max-width:410px) {
+ .dev-hand .dev-stack {width:44px}
+ .dev-fan svg {width:25px}
+ #root .state-summary .stock span {font-size:10px}
+ #root .state-summary:has(.dev-dock) .rack {gap:5px}
+}
+@media(max-height:560px) {
+ .dev-hand button,.dev-hand .dev-stack {height:40px}
+ .dev-hand button>span:not(.dev-fan) {display:none}
+ .dev-hand svg {width:26px}
+}
