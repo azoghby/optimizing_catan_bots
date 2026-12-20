@@ -1,5 +1,5 @@
-const version = "practice-a91e1cba1b545d6a";
-const files = ["./", "./LICENSE.txt", "./assets/index-BeqEIMKE.js", "./assets/index-Bq3H5Tcs.css", "./engine-9bb420efe37c8256.zip", "./favicon.ico", "./feedback.html", "./index.html", "./logo192.png", "./logo512.png", "./manifest.json", "./play.html", "./practice.html", "./robots.txt", "./runtime/numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl", "./runtime/pyodide-lock.json", "./runtime/pyodide.asm.js", "./runtime/pyodide.asm.wasm", "./runtime/pyodide.js", "./runtime/python_stdlib.zip", "./worker-b95089000f1bf309.js"];
+const version = "practice-8ba2aa2afe62948a";
+const files = ["./", "./LICENSE.txt", "./assets/index-Bq3H5Tcs.css", "./assets/index-CbOOn1Hu.js", "./engine-35efde2ed5a8cd05.zip", "./favicon.ico", "./feedback.html", "./index.html", "./logo192.png", "./logo512.png", "./manifest.json", "./play.html", "./practice.html", "./robots.txt", "./runtime/numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl", "./runtime/pyodide-lock.json", "./runtime/pyodide.asm.js", "./runtime/pyodide.asm.wasm", "./runtime/pyodide.js", "./runtime/python_stdlib.zip", "./worker-64183e8ef2b14e54.js"];
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   // A stale HTML response can reference scripts absent from this build.
