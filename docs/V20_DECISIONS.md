@@ -124,3 +124,38 @@ These are repeated observations from simulated games, not a win-rate test.
 ```sh
 PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron .venv/bin/python -m evaluations.eval_blocked_points --boards 192 --seed 30600000 --workers 7
 ```
+
+### Adaptive spending experiment
+
+`bots.adaptive.Adaptive` is an opt-in Fast211 subclass. It uses current public
+production, reachable building sites, visible Knights, the acting player's
+reserve and the unseen card pool. When a development purchase is legal, it
+can raise the score for a realistic army race, a point-rich deck or a lack
+of expansion sites. It withholds that bonus if spending would delay a
+nearby settlement or city with a plausible supply of the missing resource.
+Paid roads lose priority if they would delay such a build or lead nowhere.
+The existing road search protects verified one- and two-road award routes.
+Setup, free road turns and positions within two points of winning keep the
+existing policy.
+
+A broader prototype changed trading priorities too. On 128 development
+boards it won 27 times against 33 baseline wins. The narrower approach won
+76 versus 74 on 256 new development boards. Neither pilot is included in
+the held-out result below.
+
+Each seed rotates the tested seat and replays the same opening against
+three Fast211 opponents. After different actions the random sequences can
+diverge. The paired bootstrap samples whole boards. Timing measures local
+Python decisions during parallel play, not browser latency.
+
+```sh
+PYTHONHASHSEED=0 PYTHONPATH=.upstream/catanatron .venv/bin/python -m evaluations.eval_adaptive --seed 32200000 --boards 384 > .local/adaptive-final.jsonl
+```
+
+On the 384 held-out boards, Adaptive won 93 games and Fast won 91.
+Actions diverged on 58 boards. Seven losses became wins and five wins
+became losses. The win-rate difference was +0.52 percentage points with
+a paired 95% interval from −1.30 to +2.34. Average time per decision
+was 2.08 ms versus 2.06 ms. This is insufficient evidence to switch
+the default. The largest group of first differences was buying a card
+instead of making an offer (25 boards).

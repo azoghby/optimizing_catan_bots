@@ -23,12 +23,15 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
         owners = sorted({owner for owner, _ in board.buildings.values()}, key=lambda c: c.name)
         trade_table = TradeTable(tuple(PublicSeat(c, 0, 3) for c in owners), None)
 
-    land = LandPlan(color, hand, board, trade_table, production)
+    plan_type = trade_table.plan_type or LandPlan
+    land = plan_type(color, hand, board, trade_table, production)
     if actions[0].action_type == T.DISCARD_RESOURCE and trade_table.discards_owed:
         return choose_discard(land, actions, trade_table.discards_owed)
     goal, goals = land.goal, land.goals
     cards = development_scores(color, hand, board, actions, trade_table, production,
                                goals, land.road_value, land.road_distance)
+    if trade_table.plan_type:
+        land.adjust_purchases(cards)
     robber = (robber_scores(board, color, trade_table, goal, hand, actions, pressure)
               if actions[0].action_type == T.MOVE_ROBBER else {})
 
@@ -55,7 +58,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
         income = production.copy()
         for r, probability in board.map.node_production[build.value].items():
             income[r] += probability
-        plan = LandPlan(color, left, trial, trade_table, income)
+        plan = plan_type(color, left, trial, trade_table, income)
         stock = tuple(n + paid for n, paid in zip(trade_table.bank, cost))
         return cost, left, trade_evaluator(income, plan.goals, plan.ports, stock)
 

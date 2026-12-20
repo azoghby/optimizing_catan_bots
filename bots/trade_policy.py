@@ -59,6 +59,7 @@ class TradeTable:
     compare_port_city: bool = False
     card_port_builds: bool = False
     learned_counter: bool = False
+    plan_type: type | None = None
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
