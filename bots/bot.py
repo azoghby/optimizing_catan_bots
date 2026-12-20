@@ -178,17 +178,13 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
 
     defense = trade_defense(board, trade_table) if site_cost else None
 
-    # Treat the original request as evidence of a road plan. A counter
-    # still supplies the requested material, and our estimate of the
-    # proposer's other road cards may be wrong.
-    if defense and trade_table.defend_road_trades and (
-            trade_table.threat(trade_table.turn_color) >= trade_table.target_points - 2):
-        reject = next(a for a in actions if a.action_type == T.REJECT_TRADE)
-        give, get = tuple(reject.value[:5]), tuple(reject.value[5:10])
-        if any(get[:2]):
-            _, finish_gain, capture_gain = defense(give, get)
-            if capture_gain > .5 and finish_gain > 0:
-                return reject
+    def race_cost(threat, safe, capture_gain):
+        # A small gain for a trailing player is different from financing
+        # two points for a leader, especially if we lose the award ourselves.
+        pressure = threat - (trade_table.target_points - 2)
+        urgency = min(1., max(0., 1 + pressure))
+        award_cost = 2 * urgency + 4 * (board.road_color == color)
+        return award_cost * capture_gain + (0 if safe else 2 * max(0., pressure))
 
     def response_gain(terms):
         receive, pay = terms[:5], terms[5:10]
@@ -197,16 +193,23 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
             return -1
         after = tuple(h+n-p for h,n,p in zip(hand, receive, pay))
         safe, finish_gain, capture_gain = defense(tuple(receive), tuple(pay)) if defense else (False, 0., 0.)
-        if threat >= trade_table.target_points - 1:
+        if not trade_table.defend_road_trades and threat >= trade_table.target_points - 1:
             # A premium that leaves the active seat unable to score may be
             # worth taking when it funds our own point build.
             if not safe or not any(benefit > 1 and payable(after, cost) and not payable(hand, cost)
                                    for cost, benefit in goals):
                 return -1
         risk = trade_table.trade_risk(trade_table.turn_color, pay, receive)
-        # Losing our own award is costly even if the proposer lacks hidden VP.
-        if board.road_color == color:
-            risk += 4 * capture_gain
+        if trade_table.defend_road_trades:
+            # Score each price independently. Asking for a brick back can
+            # remove the very road line the original offer would enable.
+            risk += race_cost(threat, safe, capture_gain)
+            # We can only spend on our next turn. Discount a newly funded
+            # finish if this deal could cost us the award before then.
+            if (winning_costs and not any(payable(hand, cost) for cost in winning_costs)
+                    and any(payable(after, cost) for cost in winning_costs)):
+                award_loss = capture_gain if board.road_color == color else 0.
+                risk -= 3 * (1 - finish_gain) * (1 - award_loss)
         if site_cost:
             risk += site_cost(pay, receive)
         margin = .8 if threat >= trade_table.target_points - 2 else .12
@@ -219,12 +222,19 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
         wins_now = any(payable(after, cost) for cost in winning_costs)
         if wins_now:
             return 100 - .02 * threat
-        if threat >= trade_table.target_points - 1 or bank_equivalent(pay, receive):
+        if bank_equivalent(pay, receive):
             return -1
-        if trade_table.check_partner_hands:
+        if not trade_table.defend_road_trades and threat >= trade_table.target_points - 1:
+            return -1
+        risk = trade_table.trade_risk(partner, pay, receive)
+        if trade_table.check_partner_hands or trade_table.defend_road_trades:
             # Reverse the price to assess the recipient, after protecting our own finish.
             partner_defense = trade_defense(board, replace(trade_table, turn_color=partner))
-            if partner_defense and partner_defense(tuple(receive), tuple(pay))[1] >= .15:
+            exposure = partner_defense(tuple(receive), tuple(pay)) if partner_defense else (False, 0., 0.)
+            safe, finish_gain, capture_gain = exposure
+            if trade_table.defend_road_trades:
+                risk += race_cost(threat, safe, capture_gain) + 20 * finish_gain
+            elif finish_gain >= .15:
                 return -1
         if trade_table.followup_offer and not funded_build(after, conversion_targets(followup=True)):
             return -1
@@ -238,7 +248,7 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
             gain = value(after) - value(tuple(hand))
             if not trade_table.can_play_plenty:
                 gain += funded_build(after, conversion_targets(followup=already_offered))
-        return gain - .02 * threat - .1 - trade_table.trade_risk(partner, pay, receive)
+        return gain - .02 * threat - .1 - risk
 
     def score(a):
         t, v = a.action_type, a.value

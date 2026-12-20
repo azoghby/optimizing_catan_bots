@@ -289,7 +289,9 @@ def propose(hand, value, board, color, table, alternative_gain, finishing=None, 
             likelihood = 0.
             for partner in partners:
                 seat = partner.seat
-                if (seat.threat >= table.target_points - 1 and not wins_now) or seat.hand_size < len(want):
+                if seat.hand_size < len(want):
+                    continue
+                if not table.defend_road_trades and not wins_now and seat.threat >= table.target_points - 1:
                     continue
                 # A hard-to-source requested bundle, or a deal lopsided in our
                 # favor, is unlikely to clear. Prefer an attainable next build.
@@ -346,7 +348,7 @@ def counteroffer(original, hand, response_gain, board, color, table):
     if not proposer:
         return None
     seat = proposer.seat
-    if seat.threat >= table.target_points - 1:
+    if not table.defend_road_trades and seat.threat >= table.target_points - 1:
         return None
 
     # Their initial offer is direct evidence: they hold the offered cards and

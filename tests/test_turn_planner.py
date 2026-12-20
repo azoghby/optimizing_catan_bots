@@ -49,7 +49,7 @@ class TurnPlannerTests(unittest.TestCase):
         no_points = replace(table, unseen_development=(11,0,1,2,2))
         self.assertEqual(trade_defense(board, no_points)(sheep, wood), (False, 0., 1.))
 
-    def test_likely_winning_road_request_ends_negotiation(self):
+    def test_counter_removes_the_road_finish(self):
         board = self.road_race()
         actor, holder = Color.BLUE, Color.ORANGE
         hand = (1,2,2,1,0)
@@ -63,10 +63,36 @@ class TurnPlannerTests(unittest.TestCase):
                 table = TradeTable((proposer, other), actor, own_points=4, bank=(10,)*5,
                                    unseen_development=(11,5,1,2,2), defend_road_trades=True)
                 actions = [Action(seat, kind, terms) for kind in (T.REJECT_TRADE, T.ACCEPT_TRADE)]
-                self.assertEqual(choose(seat, cards, board, actions, False, table), actions[0])
+                move = choose(seat, cards, board, actions, False, table)
+                self.assertEqual(move.action_type, T.COUNTER_TRADE)
+                self.assertEqual(move.value, (0,1,1,0,0, 1,0,0,0,0))
                 # The same request is negotiable if two hidden points are impossible.
                 early = replace(table, seats=(replace(proposer, points=4, race_bonus=1.), other))
                 self.assertNotEqual(choose(seat, cards, board, actions, False, early), actions[0])
+
+    def test_wood_for_ore_depends_on_both_players_finishes(self):
+        board = self.road_race()
+        board.build_settlement(Color.RED, 8, initial_build_phase=True)
+        terms = (0,0,0,0,1, 1,0,0,0,0, 0)
+        actions = [Action(Color.RED, kind, terms) for kind in (T.REJECT_TRADE, T.ACCEPT_TRADE)]
+
+        def reply(points, hidden, bonus, estimate, hand):
+            forecast = BuildForecast((), (.1,)*5, (3,3,3,3,2), estimate)
+            actor = PublicSeat(Color.BLUE, points, sum(estimate), dev_count=hidden,
+                               forecast=forecast, holdings=estimate, hand_worlds=(estimate,), race_bonus=bonus)
+            responder = PublicSeat(Color.RED, 9, sum(hand))
+            table = TradeTable((actor, responder), Color.BLUE, own_points=9, bank=(10,)*5,
+                               unseen_development=(11,5,1,2,2), defend_road_trades=True)
+            return choose(Color.RED, hand, board, actions, False, table).action_type
+
+        city = [1,0,0,2,2]
+        near_road = (1,2,0,0,1)
+        # A possible hidden win vs a funded city is different from just collecting ore.
+        self.assertEqual(reply(6,2,2.4,near_road,city), T.ACCEPT_TRADE)
+        self.assertEqual(reply(6,2,2.4,near_road,[1,0,0,0,0]), T.REJECT_TRADE)
+        # The active player can spend first. If the award wins, save the wood.
+        self.assertEqual(reply(8,0,1.1,near_road,city), T.REJECT_TRADE)
+        self.assertEqual(reply(8,0,1.1,(0,2,0,1,1),city), T.ACCEPT_TRADE)
 
     def test_roll_55_preserves_ore_and_captures_longest_road(self):
         blue, orange = Color.BLUE, Color.ORANGE

@@ -271,15 +271,16 @@ and LastPoint benchmarks retain their original behavior.
 
 On roll 41 of an Expert game, White showed six points, held two development
 cards and needed two roads to pass Blue. Both bots originally agreed to
-give wood for sheep. An initial fix asked for brick as well, still supplying wood.
-The live practice policy now refuses to negotiate a wood or brick request
-if the proposer is within two points on the public threat scale, the deal
-newly funds a verified road capture in over half of compatible hand samples,
-and it increases the estimated chance of an immediate finish. The threat
-scale includes production and awards. It is not a VP count.
+give wood for sheep. The practice bots now score the offer and each
+counter separately. They weigh their own next build against the estimated
+chance of enabling a finish, the risk of losing their own award and how
+close the other player appears to be. A deal that funds a winning city on
+the responder's next turn can justify taking some risk. The value of that
+city drops if the proposer can win first or take the responder's award.
 
-In this replay, Orange and Blue each estimated one hidden point on average,
-but two were possible. The deal unlocked the road in 11 of Orange's 12
-samples and 9 of Blue's 12. After the recorded human rejection, both bots
-declined outright in Fast, Advanced and Expert. White built one road and
-passed. This tests the immediate threat, not the eventual winner.
+In the replay, the original deal unlocked the road in 11 of Orange's 12
+hand samples and 9 of Blue's 12. After the recorded human rejection, both
+bots countered for brick and sheep in Fast, Advanced and Expert. White
+accepted Orange's counter and spent the wood on one road, then passed
+without the brick needed for the second. This checks the immediate threat.
+The eventual winner is unknown.

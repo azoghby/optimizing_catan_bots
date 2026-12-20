@@ -182,7 +182,7 @@ class BotPlayer(Player):
                 gap = game.vps_to_win - get_visible_victory_points(state, proposer)
                 held = get_dev_cards_in_hand(state, proposer)
                 tactical_hands |= gap <= 2 + (held if self.defend_road_trades else min(1, held))
-            if getattr(self, "check_partner_hands", False):
+            if self.defend_road_trades or getattr(self, "check_partner_hands", False):
                 tactical_hands |= any(a.action_type == ActionType.CONFIRM_TRADE for a in playable_actions)
             means, worlds, seat_worlds = memory.posterior(own_hand, sizes, tactical_hands)
         rates = production_rates(state.board, state.colors)
