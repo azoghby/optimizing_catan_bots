@@ -48,7 +48,7 @@ const cards = {
     </>,
   },
   VICTORY_POINT: {
-    name:"Victory Point", tint:"#ffedb5", effect:"Each card adds one hidden point to your score automatically. Your total already includes it.",
+    name:"Victory Point", tint:"#ffedb5", effect:"Your total in parentheses already includes this point. Only you see it during play.",
     art:<>
       <path fill="#ffbf37" d="m6 19 15 12L32 9l11 22 15-12-7 29H13Z"/>
       <path fill="#ffde7c" d="M13 45h38v9H13Z"/>

@@ -9,7 +9,7 @@ export function scoreChanges(before:GameState, game:GameState):Change[] {
     const old=before.player_state, now=game.player_state;
     // End-of-game totals reveal hidden points. Only animate the points
     // that were visible to this seat while the game was in progress.
-    const key=prefix+(color==="RED" ? "ACTUAL_VICTORY_POINTS" : "VICTORY_POINTS");
+    const key=prefix+"VICTORY_POINTS";
     const points=now[key]-old[key];
     const gained=(flag:string)=>now[prefix+flag] && !old[prefix+flag];
     const award=gained("HAS_ARMY") ? "Largest Army" : gained("HAS_ROAD") ? "Longest Road" : undefined;

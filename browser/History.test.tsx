@@ -98,8 +98,8 @@ import {moveDelay,scoreChanges} from "./LiveMove";
 
 test("show an award transfer without exposing opponents' hidden points",()=>{
   const base={colors:["BLUE","RED","WHITE","ORANGE"] as GameState["colors"]};
-  const before=makeGameState({...base,player_state:{P0_VICTORY_POINTS:6,P0_HAS_ROAD:true,P1_ACTUAL_VICTORY_POINTS:5}});
-  const after=makeGameState({...base,player_state:{P0_VICTORY_POINTS:4,P1_ACTUAL_VICTORY_POINTS:7,P1_HAS_ROAD:true},final_points:{BLUE:7}});
+  const before=makeGameState({...base,player_state:{P0_VICTORY_POINTS:6,P0_HAS_ROAD:true,P1_VICTORY_POINTS:4,P1_ACTUAL_VICTORY_POINTS:5}});
+  const after=makeGameState({...base,player_state:{P0_VICTORY_POINTS:4,P1_VICTORY_POINTS:6,P1_ACTUAL_VICTORY_POINTS:7,P1_HAS_ROAD:true},final_points:{BLUE:7}});
   expect(scoreChanges(before,after)).toEqual([{color:"BLUE",points:-2},{color:"RED",points:2,award:"Longest Road"}]);
 });
 
@@ -130,4 +130,25 @@ test("announce only the selected partner and keep the exchange in the turn log",
   unmount();
   game.action_records.splice(2,1,[["WHITE","COUNTER_TRADE",terms],null]);
   expect(tradeUpdate(game)?.headline).toBe("Blue accepted White’s counteroffer");
+});
+
+import TableScores from "./TableScores";
+
+test("a hidden point changes only the owner's private total until the game ends",()=>{
+  const base=makeGameState({colors:["BLUE","RED","WHITE","ORANGE"],bot_colors:["BLUE","WHITE","ORANGE"],
+    winning_color:null,player_state:{P0_VICTORY_POINTS:4,P0_ACTUAL_VICTORY_POINTS:6,
+      P1_VICTORY_POINTS:5,P1_ACTUAL_VICTORY_POINTS:5,P2_VICTORY_POINTS:2,P3_VICTORY_POINTS:3}});
+  const {container,rerender,unmount}=render(<TableScores state={base}/>);
+  const points=(color:string)=>container.querySelector('[data-seat="'+color+'"] td')?.textContent;
+  expect(points("RED")).toBe("5");
+  const drawn={...base,player_state:{...base.player_state,P1_ACTUAL_VICTORY_POINTS:7}};
+  expect(scoreChanges(base,drawn)).toEqual([]);
+  rerender(<TableScores state={drawn}/>);
+  expect(points("RED")).toBe("5 (7)");
+  expect(points("BLUE")).toBe("4");
+  rerender(<TableScores state={{...drawn,winning_color:"WHITE",final_points:{BLUE:6,RED:7,WHITE:10,ORANGE:3}}}/>);
+  expect(points("RED")).toBe("7");
+  expect(points("BLUE")).toBe("6");
+  expect(container.querySelector(".private-vp")).toBeNull();
+  unmount();
 });
