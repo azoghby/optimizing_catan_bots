@@ -49,6 +49,25 @@ class TurnPlannerTests(unittest.TestCase):
         no_points = replace(table, unseen_development=(11,0,1,2,2))
         self.assertEqual(trade_defense(board, no_points)(sheep, wood), (False, 0., 1.))
 
+    def test_likely_winning_road_request_ends_negotiation(self):
+        board = self.road_race()
+        actor, holder = Color.BLUE, Color.ORANGE
+        hand = (1,2,2,1,0)
+        forecast = BuildForecast((), (.1,)*5, (3,3,3,3,2), hand)
+        proposer = PublicSeat(actor, 6, 6, dev_count=2, forecast=forecast,
+                              holdings=hand, hand_worlds=(hand,), race_bonus=2.4)
+        terms = (0,0,1,0,0, 1,0,0,0,0, 0)
+        for seat, cards in ((holder, [2,0,0,3,0]), (Color.RED, [2,0,0,0,1])):
+            with self.subTest(seat=seat):
+                other = PublicSeat(seat, 4, sum(cards), has_road=seat == holder)
+                table = TradeTable((proposer, other), actor, own_points=4, bank=(10,)*5,
+                                   unseen_development=(11,5,1,2,2), defend_road_trades=True)
+                actions = [Action(seat, kind, terms) for kind in (T.REJECT_TRADE, T.ACCEPT_TRADE)]
+                self.assertEqual(choose(seat, cards, board, actions, False, table), actions[0])
+                # The same request is negotiable if two hidden points are impossible.
+                early = replace(table, seats=(replace(proposer, points=4, race_bonus=1.), other))
+                self.assertNotEqual(choose(seat, cards, board, actions, False, early), actions[0])
+
     def test_roll_55_preserves_ore_and_captures_longest_road(self):
         blue, orange = Color.BLUE, Color.ORANGE
         board = self.road_race()

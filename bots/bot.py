@@ -178,6 +178,18 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
 
     defense = trade_defense(board, trade_table) if site_cost else None
 
+    # Treat the original request as evidence of a road plan. A counter
+    # still supplies the requested material, and our estimate of the
+    # proposer's other road cards may be wrong.
+    if defense and trade_table.defend_road_trades and (
+            trade_table.threat(trade_table.turn_color) >= trade_table.target_points - 2):
+        reject = next(a for a in actions if a.action_type == T.REJECT_TRADE)
+        give, get = tuple(reject.value[:5]), tuple(reject.value[5:10])
+        if any(get[:2]):
+            _, finish_gain, capture_gain = defense(give, get)
+            if capture_gain > .5 and finish_gain > 0:
+                return reject
+
     def response_gain(terms):
         receive, pay = terms[:5], terms[5:10]
         threat = trade_table.threat(trade_table.turn_color)
