@@ -28,6 +28,7 @@
   letter-spacing: -.045em;
 }
 .practice-intro p { margin: 22px 0 30px; font-size: clamp(17px, 1.65vw, 21px); max-width: 34ch }
+.practice-intro .practice-status strong {color:var(--accent)}
 .practice-intro strong { color: #ae3026 }
 .practice-choices { display: flex; flex-wrap: wrap; gap: 10px }
 .practice-home button {
