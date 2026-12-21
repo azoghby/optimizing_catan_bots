@@ -53,6 +53,7 @@ export default function HomePage() {
   const [lastGame] = useState(readLastGame);
   const [status, setStatus] = useState(runtime.practiceStatus ?? "");
   const [intent, setIntent] = useState<Intent | null>(null);
+  const [updateReady, setUpdateReady] = useState(false);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -61,8 +62,16 @@ export default function HomePage() {
     const bundle = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
     const check = () => workers.controller?.postMessage({ type: "practice-check", bundle });
     const onMessage = (event: MessageEvent) => {
+      if (event.source === workers.controller && event.data?.type === "practice-update"
+          && event.data.bundle === bundle) {
+        setOffline(false);
+        setUpdateReady(true);
+      }
       if (event.source === workers.controller && event.data?.type === "practice-ready"
-          && event.data.bundle === bundle) setOffline(true);
+          && event.data.bundle === bundle) {
+        setUpdateReady(false);
+        setOffline(true);
+      }
     };
     workers.addEventListener("message", onMessage);
     workers.addEventListener("controllerchange", check);
@@ -123,8 +132,8 @@ export default function HomePage() {
       <div className="practice-lobby">
         <OpeningExample />
         <div className="practice-intro">
-          <h1>Catan practice</h1>
-          <p>Play as <strong>Red</strong> against three bots. Trade, build and be the first to reach 10 points.</p>
+          <h1>Catan Offline</h1>
+          <p>Be the first to reach 10 points.</p>
           <div className="practice-level">
             <label htmlFor="bot-level">Bots for new games</label>
             <select id="bot-level" value={mode} disabled={!!intent} aria-describedby="bot-hint"
@@ -156,8 +165,10 @@ export default function HomePage() {
               <path d="M4 3.5Q4 2 5.5 2h9Q16 2 16 3.5V20l-6-4-6 4Z"/>
             </svg>
             <div>
-              <strong role="status">{ready && offline ? "Ready offline" : "Play offline"}</strong>
-              {ready && offline
+              <strong role="status">{updateReady ? "Update ready" : ready && offline ? "Ready offline" : "Play offline"}</strong>
+              {updateReady
+                ? <button disabled={!!intent} onClick={() => window.location.reload()}>Reload to get the latest version</button>
+                : ready && offline
                 ? "Your one-time download is complete. Bookmark this page and reopen it in the same browser to play without Wi-Fi."
                 : "Open this page once on Wi-Fi in your usual browser. The game downloads automatically. When it’s ready, bookmark this page."}
             </div>

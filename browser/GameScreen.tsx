@@ -98,7 +98,7 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
         <svg width="29" height="32" viewBox="0 0 30 34" aria-hidden="true">
           <path fill="#ebc777" d="M15 1 29 9v16l-14 8L1 25V9Z"/>
           <path fill="#174438" d="m6 17 9-8 9 8v7h-7v-6h-4v6H6Z"/>
-        </svg><span>Catan practice</span>
+        </svg><span>Catan Offline</span>
       </a>
       <BankSupply counts={game.resource_freqdeck}/>
       {game.winning_color && !replayMode ? <Recap game={game}/> : <Guide/>}

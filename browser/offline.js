@@ -4,7 +4,7 @@ self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   // A stale HTML response can reference scripts absent from this build.
   await cache.addAll(files.map(path => new Request(path, {cache: "reload"})));
-  for (const path of ["./", "./index.html", "./play.html", "./practice.html"]) {
+  for (const path of ["./", "./index.html", "./play.html", "./practice.html", "./offline.html"]) {
     const html = await (await cache.match(path)).text();
     if (!files.filter(f => /^\.\/assets\/index-.*\.(js|css)$/.test(f)).every(f => html.includes(f))) {
       await caches.delete(version);
@@ -22,15 +22,17 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
 self.addEventListener("message", event => {
   if (event.data?.type !== "practice-check") return;
   const bundle = event.data.bundle;
-  if (files.some(path => new URL(path, self.registration.scope).href === bundle)) {
-    event.waitUntil((async () => {
-      const cache = await caches.open(version);
-      const stored = new Set((await cache.keys()).map(request => request.url));
-      if (files.every(path => stored.has(new URL(path, self.registration.scope).href))) {
-        event.source?.postMessage({type: "practice-ready", bundle});
-      }
-    })());
+  if (!files.some(path => new URL(path, self.registration.scope).href === bundle)) {
+    event.source?.postMessage({type: "practice-update", bundle});
+    return;
   }
+  event.waitUntil((async () => {
+    const cache = await caches.open(version);
+    const stored = new Set((await cache.keys()).map(request => request.url));
+    if (files.every(path => stored.has(new URL(path, self.registration.scope).href))) {
+      event.source?.postMessage({type: "practice-ready", bundle});
+    }
+  })());
 });
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);

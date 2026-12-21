@@ -239,10 +239,10 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
     change(selector, "Select Resources for Year of Plenty", "Year of Plenty · Choose a set")
     shutil.copy(HERE / "practice.css", UI / "src/pages")
     index = UI / "index.html"
-    index.write_text(index.read_text().replace('href="/', 'href="./').replace("Strong Catan AI Player", "Practice against three computer players in your browser.")
-                     .replace("<title>Catanatron", "<title>Catan practice"))
-    share = """<meta property="og:title" content="Catan practice | Play against three bots" />
-  <meta property="og:description" content="Trade, build and race to 10 points. Play in your browser and pick up offline. No account or install needed." />
+    index.write_text(index.read_text().replace('href="/', 'href="./').replace("Strong Catan AI Player", "Be the first to reach 10 points.")
+                     .replace("<title>Catanatron", "<title>Catan Offline"))
+    share = """<meta property="og:title" content="Catan Offline" />
+  <meta property="og:description" content="Be the first to reach 10 points." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary" />"""
     index.write_text(index.read_text().replace("</head>", share + "\n</head>"))
@@ -266,9 +266,10 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
     shutil.copy(DIST / "index.html", DIST / "play.html")
     manifest = DIST / "manifest.json"
     info = json.loads(manifest.read_text())
-    info.update(short_name="Practice", name="Catan practice", theme_color="#113730", background_color="#f6f6ef")
+    info.update(short_name="Catan Offline", name="Catan Offline", theme_color="#113730", background_color="#f6f6ef")
     manifest.write_text(json.dumps(info, indent=2))
-    shutil.copy(DIST / "index.html", DIST / "practice.html")
+    for page in ("practice.html", "offline.html"):
+        shutil.copy(DIST / "index.html", DIST / page)
     shutil.copy(ROOT / "playtest/feedback.html", DIST)
     shutil.copy(ROOT / ".upstream/LICENSE", DIST / "LICENSE.txt")
     (DIST / ".nojekyll").touch()
