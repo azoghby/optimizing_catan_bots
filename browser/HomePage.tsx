@@ -134,16 +134,18 @@ export default function HomePage() {
         <div className="practice-intro">
           <h1>Catan Offline</h1>
           <p>Be the first to reach 10 points.</p>
-          <div className="practice-level">
-            <label htmlFor="bot-level">Bots for new games</label>
-            <select id="bot-level" value={mode} disabled={!!intent} aria-describedby="bot-hint"
-              onChange={event => setMode(event.target.value)}>
-              <option value="NORMAL">Normal</option>
-              <option value="EXPERT">Expert</option>
-            </select>
-            <small id="bot-hint">{mode === "NORMAL"
-              ? "Quick turns with planning and counteroffers."
-              : "Simulates close decisions up to two turns ahead. May take longer."}</small>
+          <div className="practice-level" role="radiogroup" aria-labelledby="difficulty-label">
+            <span id="difficulty-label">{lastGame ? "New game difficulty" : "Difficulty"}</span>
+            <div className="level-options">
+              {["Normal", "Expert"].map(level => (
+                <label key={level}>
+                  <input type="radio" name="difficulty" value={level.toUpperCase()}
+                    checked={mode === level.toUpperCase()} disabled={!!intent}
+                    onChange={event => setMode(event.target.value)} />
+                  <span>{level}</span>
+                </label>
+              ))}
+            </div>
           </div>
           <div className="practice-choices">
             {failed ? (

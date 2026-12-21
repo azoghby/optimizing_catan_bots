@@ -112,24 +112,49 @@
 }
 
 .practice-level {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 7px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   align-items: center;
-  margin: 0 0 22px;
-  max-width: 420px;
+  justify-content: space-between;
+  margin: 0 0 18px;
+  max-width: 338px;
+  font-weight: 600;
 }
-.practice-level label { text-align: left; font-weight: 600 }
-.practice-level select {
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid #91a8a0;
-  border-radius: 8px;
-  padding: 0 10px;
+.level-options {
+  display: flex;
+  flex: 1 0 184px;
+  padding: 3px;
+  background: #e4ebdf;
+  border-radius: 9px;
+}
+.level-options label { position: relative; flex: 1; cursor: pointer }
+.level-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+.level-options span {
+  display: grid;
+  place-items: center;
   min-height: 44px;
-  font: inherit;
+  border-radius: 6px;
+  font-size: 15px;
 }
-.practice-level small { grid-column: 1/-1; color: var(--muted); line-height: 1.4; min-height: 1.4em }
+.level-options input:checked + span {
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 3px #163b3126, inset 0 0 0 1px #91a8a0;
+}
+.level-options input:focus-visible + span { outline: 3px solid #b14a1d; outline-offset: 1px }
+.level-options input:disabled { cursor: progress }
+@media (forced-colors: active) {
+  .level-options input:checked + span { border: 2px solid Highlight }
+}
 .offline-note button {
   background: transparent;
   color: var(--accent);
