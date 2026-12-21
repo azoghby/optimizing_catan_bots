@@ -138,7 +138,7 @@ def roll_risk(board, seat, table, distance, *, extra_bank=None):
     return chance / (36 * sum(hands.values()))
 
 
-def protect_road(color, hand, board, actions, table, samples=None):
+def protect_road(color, hand, board, actions, table, samples=None, reserve=None):
     if board.road_color != color or not table.bank or table.free_roads:
         return None
     payment = fund(ROAD, hand, table.bank, rates(board, color), (0,)*5)
@@ -149,6 +149,7 @@ def protect_road(color, hand, board, actions, table, samples=None):
     extra_cards = sum(hand) - sum(payment[0]) - 2
     threshold = .04 + .04 * extra_cards * max(0, table.target_points - table.own_points - 1)
     threats = []
+    opportunity = None
     for seat in table.seats:
         if seat.color == color or seat.points < table.target_points - 4:
             continue
@@ -160,7 +161,12 @@ def protect_road(color, hand, board, actions, table, samples=None):
             continue
         if samples and not seat.hand_worlds:
             seat = replace(seat, hand_worlds=samples().get(seat.color, ()))
-        if chance * roll_risk(board, seat, table, distance, extra_bank=payment[1]) >= threshold:
+        danger = chance * roll_risk(board, seat, table, distance, extra_bank=payment[1])
+        if danger < threshold:
+            continue
+        if reserve and opportunity is None:
+            opportunity = reserve(color, hand, board, table, payment)
+        if danger >= (opportunity or 0.):
             threats.append((seat, distance))
     if not threats:
         return None
@@ -226,7 +232,7 @@ class RoadGuard:
                 return memory.posterior(hand, sizes, True)[2] if memory else {}
 
             return protect_road(color, hand, PlanningBoard.snapshot(board),
-                                playable_actions, table, samples) or move
+                                playable_actions, table, samples, getattr(self, "reserve", None)) or move
         return move
 
 

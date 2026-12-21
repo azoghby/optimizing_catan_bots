@@ -146,7 +146,7 @@ def simulate(root, first, seed, rounds, deadline, tree, evaluator=evaluate, roll
     return result
 
 
-def search(game, choices, worlds, rounds, deadline, evaluator=evaluate, rollout=None):
+def search(game, choices, worlds, rounds, deadline, evaluator=evaluate, rollout=None, sample=None):
     """Successive elimination with a paired baseline in every sampled world."""
     moves = [a for a, _ in choices]
     samples = [[] for _ in moves]
@@ -157,7 +157,7 @@ def search(game, choices, worlds, rounds, deadline, evaluator=evaluate, rollout=
             break
         key = f"v20/{len(game.state.action_records)}/{moves[0].color.name}/{i}"
         seed = int.from_bytes(blake2b(key.encode(), digest_size=8).digest(), "big")
-        root = sampled_game(game, seed)
+        root = (sample or sampled_game)(game, seed)
         scores = {}
         for j in active:
             scores[j] = simulate(root, moves[j], seed, rounds, deadline, tree, evaluator, rollout)
