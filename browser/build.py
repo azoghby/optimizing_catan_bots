@@ -122,6 +122,10 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
            'import {moveDelay} from "./LiveMove";\nconst paces = ["Normal","Slow","Manual"] as const;')
     change("pages/PracticeControls.tsx", "keyof typeof delays", "typeof paces[number]")
     change("pages/PracticeControls.tsx", "Object.keys(delays)", "paces")
+    change("pages/PracticeControls.tsx", 'const saved = localStorage.getItem("winter-pace");',
+           'let saved; try { saved = localStorage.getItem("winter-pace"); } catch { return "Slow"; }')
+    change("pages/PracticeControls.tsx", 'localStorage.setItem("winter-pace", next);',
+           'try { localStorage.setItem("winter-pace", next); } catch { /* Keep the session preference. */ }')
     controls = UI / "src/pages/PracticeControls.tsx"
     text = controls.read_text().replace('import { humanizeActionRecord } from "../utils/promptUtils";',
         'import { describe } from "./History";').replace('import { bundleText } from "./TradeComposer";',
@@ -306,11 +310,14 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
     (DIST / ".nojekyll").touch()
     files = sorted(p for p in DIST.rglob("*") if p.is_file() and p.name != ".nojekyll")
     digest = hashlib.sha256()
+    hashes = {}
     for file in files:
-        digest.update(file.read_bytes())
+        content = file.read_bytes()
+        digest.update(content)
+        hashes["./" + file.relative_to(DIST).as_posix()] = hashlib.sha256(content).hexdigest()
+    hashes["./"] = hashes["./index.html"]
     worker = (HERE / "offline.js").read_text()
-    urls = ["./"] + ["./" + p.relative_to(DIST).as_posix() for p in files]
-    (DIST / "offline.js").write_text(worker.replace("@FILES@", json.dumps(urls)).replace("@BUILD@", digest.hexdigest()[:16]))
+    (DIST / "offline.js").write_text(worker.replace("@HASHES@", json.dumps(hashes)).replace("@BUILD@", digest.hexdigest()[:16]))
 
 
 if __name__ == "__main__":

@@ -208,6 +208,14 @@ def check_counter(doc, body):
 
 
 def act(doc, body):
+    # Browser moves carry the position seen by this tab. Older callers send raw actions.
+    if isinstance(body, dict) and body:
+        check(set(body) == {"state_index", "revision", "action"})
+        check(type(body["state_index"]) is int and type(body["revision"]) is int)
+        if (body["state_index"] != len(doc["head"]["action_records"])
+                or body["revision"] != doc["revision"]):
+            return 409, {"error": "Stale position", "stale": True}
+        body = body["action"]
     check(doc["controller"] == "human", 409)
     game = restore(doc)
     if game.winning_color() is not None:

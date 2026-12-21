@@ -1,5 +1,17 @@
 const version = "practice-@BUILD@";
-const files = @FILES@;
+const hashes = @HASHES@;
+const files = Object.keys(hashes);
+
+// Restore evicted files only if they belong to this exact release.
+async function repair(cache, path) {
+  const response = await fetch(path, {cache: "reload"});
+  if (!response.ok) return false;
+  const digest = await crypto.subtle.digest("SHA-256", await response.clone().arrayBuffer());
+  const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  if (hash !== hashes[path]) return false;
+  await cache.put(path, response);
+  return true;
+}
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   // A stale HTML response can reference scripts absent from this build.
@@ -29,9 +41,11 @@ self.addEventListener("message", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(version);
     const stored = new Set((await cache.keys()).map(request => request.url));
-    if (files.every(path => stored.has(new URL(path, self.registration.scope).href))) {
-      event.source?.postMessage({type: "practice-ready", bundle});
+    const missing = files.filter(path => !stored.has(new URL(path, self.registration.scope).href));
+    for (const path of missing) {
+      if (!await repair(cache, path).catch(() => false)) return;
     }
+    event.source?.postMessage({type: "practice-ready", bundle});
   })());
 });
 self.addEventListener("fetch", event => {

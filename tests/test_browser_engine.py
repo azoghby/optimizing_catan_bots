@@ -109,6 +109,23 @@ class BrowserEngineTests(unittest.TestCase):
         self.call("POST", "actions", accept)
         self.call("POST", "counter-check", request, 409)
 
+    def test_stale_bot_step_and_seat_change_cannot_advance_game(self):
+        doc = engine.load(self.gid)
+        game = engine.restore(doc)
+        while game.state.current_color() == engine.Color.RED:
+            game.execute(game.playable_actions[0])
+        doc["head"] = engine.state_to_json(game)
+        engine.save(doc)
+        cursor = dict(state_index=len(game.state.action_records), revision=0)
+        self.call("PUT", "controller", dict(cursor, controller="v_17"))
+        self.call("PUT", "controller", dict(cursor, revision=1, controller="human"))
+        self.assertTrue(self.call("POST", "actions", dict(cursor, action=None), 409)["stale"])
+        step = dict(cursor, revision=2, action=None)
+        self.assertEqual(self.call("POST", "actions", step)["state_index"], cursor["state_index"] + 1)
+        before = self.file.read_bytes()
+        self.assertTrue(self.call("POST", "actions", step, 409)["stale"])
+        self.assertEqual(before, self.file.read_bytes())
+
     def test_second_card_survives_knight_play_and_resume(self):
         from catanatron.state import ActionPrompt
         from catanatron.state_functions import player_clean_turn
@@ -130,7 +147,10 @@ class BrowserEngineTests(unittest.TestCase):
         doc["head"] = engine.state_to_json(game)
         engine.save(doc)
         for count in (1, 2):
-            result = self.call("POST", "actions", ["RED", "BUY_DEVELOPMENT_CARD", None])
+            buy = dict(state_index=count - 1, revision=0, action=["RED", "BUY_DEVELOPMENT_CARD", None])
+            result = self.call("POST", "actions", buy)
+            # A second tab could afford this purchase too. Only a fresh click should spend it.
+            self.assertTrue(self.call("POST", "actions", buy, 409)["stale"])
             self.assertEqual(result["player_state"][key+"KNIGHT_IN_HAND"], count)
         def next_turn():
             doc = engine.load(self.gid)

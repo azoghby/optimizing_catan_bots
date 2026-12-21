@@ -62,6 +62,15 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     })().catch(() => setFailed(true));
   }, [gameId, stateIndex, state.perspective, dispatch]);
 
+  const [stale, setStale] = useState(false);
+  useEffect(() => {
+    const changed = (event: Event) => {
+      if ((event as CustomEvent).detail === gameId) setStale(true);
+    };
+    window.addEventListener("practice-stale", changed);
+    return () => window.removeEventListener("practice-stale", changed);
+  }, [gameId]);
+  if (stale) return <div className="web-error" role="alert">The game moved ahead. Your move wasn’t applied. <button onClick={() => window.location.reload()}>Reload game</button></div>;
   if (failed) return <div className="web-error">This game isn’t available in this browser. <a href="#/">Go home</a></div>;
   if (!visible || visible.game.id !== gameId) {
     return <main className="web-error" role="status">Opening the table…</main>;
