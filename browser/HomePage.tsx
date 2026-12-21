@@ -150,19 +150,28 @@ export default function HomePage() {
               </>
             )}
           </div>
+          <aside className="offline-note" aria-label="Offline play">
+            <svg width="20" height="22" viewBox="0 0 20 22" fill="none"
+              stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 3.5Q4 2 5.5 2h9Q16 2 16 3.5V20l-6-4-6 4Z"/>
+            </svg>
+            <div>
+              <strong role="status">{ready && offline ? "Ready offline" : "Play offline"}</strong>
+              {ready && offline
+                ? "Your one-time download is complete. Bookmark this page and reopen it in the same browser to play without Wi-Fi."
+                : "Open this page once on Wi-Fi in your usual browser. The game downloads automatically. When it’s ready, bookmark this page."}
+            </div>
+          </aside>
           <div className="practice-status" role="status">
             {failed ? "The game couldn’t load. Check your connection and reload." :
               error || (!ready ? status || "Getting the game ready…" :
-                intent ? "Setting up the table…" : offline ? <>
-                  <strong>Ready offline</strong> · Saves in this browser
-                  <div>Bookmark this page to play without Wi-Fi.</div>
-                </> : "Saves in this browser")}
+                intent ? "Setting up the table…" : null)}
           </div>
         </div>
         <div className="practice-help">
           <details>
             <summary>How to start</summary>
-            <p>For offline play, open this page in your usual browser while online. Bookmark it once the status confirms offline play is ready. Open that bookmark on this device in the same browser profile to play or resume. Clearing site data removes your saves.</p>
+            <p>Opening a link from X? Use your regular browser outside private mode before bookmarking. Clearing site data removes your saves and the offline copy.</p>
             <p>When it’s your turn, choose an outlined corner for a settlement, then a dashed edge for a road. You’ll place two of each before rolling.</p>
             <p>Try to cover different resources and numbers. A 6 or 8 comes up more often than a 2 or 12.</p>
             <p>On a phone, tap <strong>Table</strong> for scores, costs and settings. Use <strong>Bot pace</strong> to speed up play or choose <strong>Manual</strong> to see one move at a time.</p>

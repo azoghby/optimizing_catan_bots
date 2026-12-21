@@ -6,6 +6,10 @@ vi.mock("./utils/apiClient", () => ({createGame:vi.fn(), getState:vi.fn()}));
 
 test("practice opens with Normal selected and lets the player change opponents before starting", () => {
   render(<App/>);
+  const note = screen.getByRole("complementary", {name:"Offline play"});
+  expect(note).toHaveTextContent("Open this page once on Wi-Fi");
+  expect(note).toHaveTextContent("bookmark this page");
+  expect(note).not.toHaveTextContent("Ready offline");
   const menu = screen.getByRole("combobox", {name:"Bots for new games"});
   expect(menu).toHaveValue("NORMAL");
   expect(screen.getAllByRole("option").map(el=>el.textContent)).toEqual(["Normal","Expert"]);

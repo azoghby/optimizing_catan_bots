@@ -28,8 +28,7 @@
   letter-spacing: -.045em;
 }
 .practice-intro p { margin: 22px 0 30px; font-size: clamp(17px, 1.65vw, 21px); max-width: 34ch }
-.practice-intro .practice-status strong {color:var(--accent)}
-.practice-intro strong { color: #ae3026 }
+.practice-intro > p strong { color: #ae3026 }
 .practice-choices { display: flex; flex-wrap: wrap; gap: 10px }
 .practice-home button {
   min-height: 54px;
@@ -47,7 +46,24 @@
 .practice-home .new-game:hover { background: #d6e1d1 }
 .practice-home button:disabled { cursor: progress; opacity: .74 }
 .practice-home :focus-visible { outline: 3px solid #b14a1d; outline-offset: 4px }
-.practice-status { min-height: 1.5em; color: var(--muted); margin-top: 14px; font-size: 15px; overflow-wrap: anywhere }
+.offline-note {
+  display: flex;
+  gap: 12px;
+  max-width: 420px;
+  margin-top: 20px;
+  padding: 15px 18px;
+  border: 1px solid #dce4dc;
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.offline-note svg { flex: none; color: var(--accent) }
+.offline-note strong { display: block; margin-bottom: 3px; color: var(--accent); font-weight: 650 }
+.practice-status:empty { display: none }
+.practice-status { color: var(--muted); margin-top: 14px; font-size: 15px; overflow-wrap: anywhere }
 .practice-help { grid-column: 1 / -1; display: flex; gap: 20px; justify-content: space-between; padding-top: 12px }
 .practice-help summary, .practice-help a { cursor: pointer; padding-block: 11px; min-height: 46px; font-weight: 600; color: var(--accent) }
 .practice-help a { flex-shrink: 0; align-self: flex-start; text-underline-offset: 4px }
@@ -81,9 +97,11 @@
 }
 .example-hex.fields span { color: #b13121 }
 @media (max-width: 760px) {
-  .practice-home { padding: 24px 20px }
+  .practice-home { padding: 20px }
+  .offline-note { font-size: 14px; padding: 13px 14px; margin: 16px auto 0; gap: 9px }
+  .practice-intro .practice-level { margin: 0 auto 16px }
   .practice-lobby { max-width: 430px; grid-template-columns: 1fr; row-gap: 22px }
-  .opening-example { grid-area: 1 / 1; width: min(70%, 30svh); min-width: 150px }
+  .opening-example { grid-area: 1 / 1; width: min(57%, 24svh); min-width: 150px }
   .practice-intro { grid-area: 2 / 1; text-align: center }
   .practice-intro h1 { font-size: clamp(36px, 11vw, 46px) }
   .practice-intro p { margin: 16px auto 22px }
@@ -100,9 +118,9 @@
   gap: 7px 12px;
   align-items: center;
   margin: 0 0 22px;
-  max-width: 380px;
+  max-width: 420px;
 }
-.practice-level label { font-weight: 600 }
+.practice-level label { text-align: left; font-weight: 600 }
 .practice-level select {
   color: var(--ink);
   background: transparent;
@@ -112,4 +130,4 @@
   min-height: 44px;
   font: inherit;
 }
-.practice-level small { grid-column: 1/-1; color: var(--muted); line-height: 1.4; min-height: 2.8em }
+.practice-level small { grid-column: 1/-1; color: var(--muted); line-height: 1.4; min-height: 1.4em }
