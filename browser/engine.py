@@ -14,7 +14,14 @@ from catanatron.serialization import (
     SCHEMA_VERSION, action_from_json, action_record_from_json, state_from_json,
     state_to_json, web_view,
 )
-from bots.practice import Normal, Expert
+from bots.endgame import RoadGuard
+from bots.practice import Normal as BaseNormal, Expert
+
+
+class Normal(RoadGuard, BaseNormal):
+    """Apply the pass check only in Normal. Keep Expert's search policy independent."""
+
+
 
 MODES = {"NORMAL": Normal, "EXPERT": Expert}
 LEGACY_MODES = {"FAST": "NORMAL", "V_17": "NORMAL", "ADVANCED": "EXPERT"}

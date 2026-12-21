@@ -107,3 +107,78 @@ class EndgameTests(unittest.TestCase):
             self.assertAlmostEqual(roll_risk(self.board,seat,self.table,3),3/36)
             self.board.player_port_resources_cache[RED] = set()
             self.assertEqual(roll_risk(self.board,seat,self.table,3),0)
+
+    def test_only_spend_when_the_extension_can_change_the_race(self):
+        # For each distance, compare being a road short, exact funding, and
+        # enough surplus to take the award even after our extension.
+        for distance in (3, 2, 1):
+            if distance < 3:
+                self.board.build_road(RED, (36+distance, 37+distance))
+            self.assertEqual(capture_distance(self.board, RED, 3), distance)
+            edges = [Action(WHITE, T.BUILD_ROAD, e) for e in self.board.buildable_edges(WHITE)]
+            for count in (distance-1, distance, distance+1):
+                for knights in (1, 2):
+                    with self.subTest(distance=distance, count=count, knights=knights):
+                        seat = replace(self.red, knights=knights, dev_count=1,
+                                       hand_size=count*2, holdings=(count,count,0,0,0))
+                        table = replace(self.table, seats=(seat, self.white))
+                        move = protect_road(WHITE,(1,1,0,0,0),self.board,edges,table)
+                        if count == distance and knights == 2:
+                            self.assertIn(move, edges)
+                            after = self.board.copy()
+                            after.build_road(WHITE, move.value)
+                            self.assertIsNone(capture_distance(after, RED, distance))
+                        else:
+                            self.assertIsNone(move)
+
+    def test_average_inventory_is_not_a_playable_hand(self):
+        from bots.endgame import roll_risk
+        from unittest.mock import patch
+
+        # Same expected hand. Neither extreme can fund three roads, even at 2:1.
+        red = replace(self.red, hand_size=6, holdings=(3,3,0,0,0))
+        poor = ((5,1,0,0,0),(1,5,0,0,0))
+        exact = ((3,3,0,0,0),)
+        with patch("bots.endgame.yield_resources", return_value=({}, [])):
+            for worlds, chance in [(poor,0.),(exact,1.),(poor+exact+exact,.5)]:
+                seat = replace(red, hand_worlds=worlds)
+                self.assertEqual(roll_risk(self.board,seat,self.table,3), chance)
+
+    def test_resources_returned_to_bank_can_fund_an_extra_road(self):
+        from bots.endgame import roll_risk
+        from unittest.mock import patch
+
+        red = replace(self.red, hand_size=7, holdings=(5,2,0,0,0))
+        table = replace(self.table, bank=(12,0,12,12,12))
+        with patch("bots.endgame.yield_resources", return_value=({}, [])):
+            # A returned brick lets Red trade two surplus wood at the port.
+            self.assertEqual(roll_risk(self.board,red,table,2,extra_bank=table.bank),1.)
+            self.assertEqual(roll_risk(self.board,red,table,2,extra_bank=(13,1,12,12,12)),0.)
+
+    def test_guard_waits_for_the_final_planner_decision(self):
+        from types import SimpleNamespace
+        from bots.endgame import RoadGuard
+
+        end = Action(WHITE, T.END_TURN, None)
+        table = self.table
+        game = SimpleNamespace(state=SimpleNamespace(board=self.board))
+        edges = [Action(WHITE, T.BUILD_ROAD, e) for e in self.board.buildable_edges(WHITE)]
+
+        class Planner:
+            color = WHITE
+            planned = None
+
+            def select_move(self, *args):
+                return end
+
+            def decide(self, game, actions):
+                initial = self.select_move(WHITE, (1,1,1,1,0), game.state.board, actions, False, table)
+                return self.planned or initial
+
+        class Guarded(RoadGuard, Planner):
+            pass
+
+        player = Guarded()
+        self.assertIn(player.decide(game, edges+[end]), edges)
+        player.planned = Action(WHITE, T.BUILD_SETTLEMENT, 25)
+        self.assertEqual(player.decide(game, edges+[end, player.planned]), player.planned)

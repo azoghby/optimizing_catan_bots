@@ -1,4 +1,7 @@
 """Experimental practice decisions based on the public board and the acting seat's hand."""
+from collections import Counter
+from dataclasses import replace
+from functools import lru_cache
 from math import comb, floor
 
 from catanatron.apply_action import yield_resources
@@ -87,30 +90,55 @@ def rates(board, color):
     return tuple(2 if r in ports else 3 if None in ports else 4 for r in RESOURCES)
 
 
-def roll_risk(board, seat, table, distance):
-    """Probability mass of rolls funding the attack, including port exchanges."""
+def plausible_hands(seat):
+    if seat.hand_worlds:
+        return Counter(seat.hand_worlds)
     if len(seat.holdings) != 5:
-        return 0.
+        return {}
     # Preserve the public hand size when converting fractional card estimates.
     hand = [floor(n) for n in seat.holdings]
     order = sorted(range(5), key=lambda i: hand[i] - seat.holdings[i])
     for i in order[:max(0, seat.hand_size - sum(hand))]:
         hand[i] += 1
+    return {tuple(hand): 1}
+
+
+def roll_risk(board, seat, table, distance, *, extra_bank=None):
+    """Mass of funded attacks. With a defense, count only attacks it can stop."""
+    hands = plausible_hands(seat)
+    if not hands:
+        return 0.
     prices = rates(board, seat.color)
     cost = (distance, distance, 0, 0, 0)
+    extra = (distance + 1, distance + 1, 0, 0, 0)
+    spare = 15 - sum(c == seat.color for c in board.roads.values()) // 2
     chance = 0
+
+    def production(bank, roll):
+        paid = yield_resources(board, bank, roll)[0] if roll != 7 else {}
+        stock = tuple(n - sum(cards[i] for cards in paid.values()) for i, n in enumerate(bank))
+        return paid.get(seat.color, (0,)*5), stock
+
     for roll in range(2, 13):
         if roll == 7 and seat.hand_size > table.discard_limit:
             continue
-        paid = yield_resources(board, table.bank, roll)[0] if roll != 7 else {}
-        after = tuple(h + n for h, n in zip(hand, paid.get(seat.color, (0,)*5)))
-        bank = tuple(n - sum(cards[i] for cards in paid.values()) for i, n in enumerate(table.bank))
-        if fund(cost, after, bank, prices, (0,)*5):
-            chance += 6 - abs(7-roll)
-    return chance / 36
+        income, bank = production(table.bank, roll)
+        if extra_bank is not None and spare > distance:
+            defended, stock = production(extra_bank, roll)
+        for hand, weight in hands.items():
+            after = tuple(h + n for h, n in zip(hand, income))
+            if not fund(cost, after, bank, prices, (0,)*5):
+                continue
+            if extra_bank is not None and spare > distance:
+                # Conservatively assume there is room to build one more road.
+                more = tuple(h + n for h, n in zip(hand, defended))
+                if fund(extra, more, stock, prices, (0,)*5):
+                    continue
+            chance += weight * (6 - abs(7-roll))
+    return chance / (36 * sum(hands.values()))
 
 
-def protect_road(color, hand, board, actions, table):
+def protect_road(color, hand, board, actions, table, samples=None):
     if board.road_color != color or not table.bank or table.free_roads:
         return None
     payment = fund(ROAD, hand, table.bank, rates(board, color), (0,)*5)
@@ -128,7 +156,11 @@ def protect_road(color, hand, board, actions, table):
         if chance < .08:
             continue
         distance = capture_distance(board, seat.color, 3)
-        if distance and chance * roll_risk(board, seat, table, distance) >= threshold:
+        if not distance:
+            continue
+        if samples and not seat.hand_worlds:
+            seat = replace(seat, hand_worlds=samples().get(seat.color, ()))
+        if chance * roll_risk(board, seat, table, distance, extra_bank=payment[1]) >= threshold:
             threats.append((seat, distance))
     if not threats:
         return None
@@ -169,13 +201,35 @@ def monopoly_loss(board, table, receive, pay, after, value):
     return risk * max(0., value(after) - value(stripped))
 
 
-class EndgamePolicy:
-    """Opt-in until paired games justify promotion."""
-    endgame_checks = True
+class RoadGuard:
+    """Only reconsider a pass. Never replace an active build or a winning move."""
 
     def select_move(self, color, hand, board, actions, offered, table):
-        move = super().select_move(color, hand, board, actions, offered, table)
-        if move.action_type == T.END_TURN and board.road_color == color:
+        self._road_context = (hand, table)
+        return super().select_move(color, hand, board, actions, offered, table)
+
+    def decide(self, game, playable_actions):
+        # Planners can replace a provisional pass with a stronger build.
+        # Wait for their final decision before spending anything.
+        self._road_context = None
+        move = super().decide(game, playable_actions)
+        context, self._road_context = self._road_context, None
+        board, color = game.state.board, self.color
+        if context and move.action_type == T.END_TURN and board.road_color == color:
             from .v20_5 import PlanningBoard
-            return protect_road(color, hand, PlanningBoard.snapshot(board), actions, table) or move
+            hand, table = context
+
+            @lru_cache(maxsize=1)
+            def samples():
+                memory = getattr(self, "_hand_memory", None)
+                sizes = {s.color: s.hand_size for s in table.seats}
+                return memory.posterior(hand, sizes, True)[2] if memory else {}
+
+            return protect_road(color, hand, PlanningBoard.snapshot(board),
+                                playable_actions, table, samples) or move
         return move
+
+
+class EndgamePolicy(RoadGuard):
+    """Broader trade, Monopoly and robber trials remain separate."""
+    endgame_checks = True
