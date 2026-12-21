@@ -1,10 +1,10 @@
-const version = "practice-b36bcee16e64626e";
-const files = ["./", "./LICENSE.txt", "./assets/index-BSzqT01u.css", "./assets/index-UveKi0Ja.js", "./engine-e5745f12db308c9a.zip", "./favicon.ico", "./feedback.html", "./index.html", "./logo192.png", "./logo512.png", "./manifest.json", "./play.html", "./practice.html", "./robots.txt", "./runtime/numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl", "./runtime/pyodide-lock.json", "./runtime/pyodide.asm.js", "./runtime/pyodide.asm.wasm", "./runtime/pyodide.js", "./runtime/python_stdlib.zip", "./worker-0db435b7121d19a4.js"];
+const version = "practice-c9124470e0d1f7bc";
+const files = ["./", "./LICENSE.txt", "./assets/index-C8TDbqFD.js", "./assets/index-DxS-7E6x.css", "./engine-e5745f12db308c9a.zip", "./favicon.ico", "./feedback.html", "./index.html", "./logo192.png", "./logo512.png", "./manifest.json", "./offline.html", "./play.html", "./practice.html", "./robots.txt", "./runtime/numpy-2.2.5-cp313-cp313-pyodide_2025_0_wasm32.whl", "./runtime/pyodide-lock.json", "./runtime/pyodide.asm.js", "./runtime/pyodide.asm.wasm", "./runtime/pyodide.js", "./runtime/python_stdlib.zip", "./worker-0db435b7121d19a4.js"];
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(version);
   // A stale HTML response can reference scripts absent from this build.
   await cache.addAll(files.map(path => new Request(path, {cache: "reload"})));
-  for (const path of ["./", "./index.html", "./play.html", "./practice.html"]) {
+  for (const path of ["./", "./index.html", "./play.html", "./practice.html", "./offline.html"]) {
     const html = await (await cache.match(path)).text();
     if (!files.filter(f => /^\.\/assets\/index-.*\.(js|css)$/.test(f)).every(f => html.includes(f))) {
       await caches.delete(version);
@@ -22,15 +22,17 @@ self.addEventListener("activate", event => event.waitUntil((async () => {
 self.addEventListener("message", event => {
   if (event.data?.type !== "practice-check") return;
   const bundle = event.data.bundle;
-  if (files.some(path => new URL(path, self.registration.scope).href === bundle)) {
-    event.waitUntil((async () => {
-      const cache = await caches.open(version);
-      const stored = new Set((await cache.keys()).map(request => request.url));
-      if (files.every(path => stored.has(new URL(path, self.registration.scope).href))) {
-        event.source?.postMessage({type: "practice-ready", bundle});
-      }
-    })());
+  if (!files.some(path => new URL(path, self.registration.scope).href === bundle)) {
+    event.source?.postMessage({type: "practice-update", bundle});
+    return;
   }
+  event.waitUntil((async () => {
+    const cache = await caches.open(version);
+    const stored = new Set((await cache.keys()).map(request => request.url));
+    if (files.every(path => stored.has(new URL(path, self.registration.scope).href))) {
+      event.source?.postMessage({type: "practice-ready", bundle});
+    }
+  })());
 });
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
