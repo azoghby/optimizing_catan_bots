@@ -828,3 +828,21 @@
 .offer-sheet:has(.counter-check) .offer-preview {min-height:0;margin:8px 0}
 .counter-check {display:flex;align-items:center;gap:10px;margin:0 12px;padding:8px 0;border-top:1px solid #d3d9cc;color:#40594f;font:14px/1.35 system-ui}
 .counter-check button.MuiButton-root {background:#e4ecdf;flex:none;padding-inline:10px}
+
+.bank-picker {width:min(366px,calc(100vw - 32px));padding:12px;background:#faf8ef;color:#183d34;font:15px/1.3 system-ui}
+.bank-picker [role=group]+[role=group] {margin-top:12px}
+.bank-options {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:6px}
+.bank-picker button {font:inherit;font-weight:650;border:0;cursor:pointer;border-radius:6px;color:inherit}
+.bank-options button {display:grid;justify-items:center;gap:3px;background:var(--wash);padding:5px 0;font-size:13px;box-shadow:inset 0 -3px var(--band)}
+.bank-options .piece {width:36px;height:36px}
+.bank-picker button:disabled {opacity:.44;cursor:default}
+.bank-options button[aria-pressed=true] {box-shadow:inset 0 0 0 3px #153d32;background:var(--wash)}
+.bank-picker button:focus-visible {outline:3px solid #b14a1d;outline-offset:1px}
+.bank-summary {padding:12px 0;text-align:center;font-weight:600}
+.bank-picker .build-confirm {padding:0}
+.bank-picker .build-confirm button:last-child {color:white}
+@media(max-width:380px) {
+  .bank-picker {padding:9px}
+  .bank-options button {font-size:11px}
+  .bank-options .piece {width:31px;height:31px}
+}

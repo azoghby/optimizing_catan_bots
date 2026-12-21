@@ -79,7 +79,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("BuildMenu.tsx", "BuildMenu.test.tsx", "LiveMove.ts", "TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("BankMenu.tsx", "BankMenu.test.tsx", "BuildMenu.tsx", "BuildMenu.test.tsx", "LiveMove.ts", "TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     # The static app replaces the server lobby and routes controls through a Worker.
@@ -244,6 +244,21 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
       >
         Build
       </OptionsButton>""", """      <BuildMenu items={buildItems} disabled={buildActionTypes.size === 0 || isPlayingDevCard}/>""")
+    # The illustrated pickers replace the upstream instant-action menus.
+    source = toolbar.read_text().split("type OptionItem =")[0]
+    start = source.index("  const tradeItems =")
+    end = source.index("  if (isMoveRobber)", start)
+    source = source[:start] + source[end:]
+    start = source.index("      <OptionsButton")
+    end = source.index("      </OptionsButton>", start) + len("      </OptionsButton>")
+    source = source[:start] + """      <BankMenu key={gameState.state_index} actions={tradeActions}
+        disabled={isPlayingDevCard} submit={action => carryOutAction(action)()} />""" + source[end:]
+    source = source.replace('import React, {', 'import {').replace('  useRef,\n  useEffect,\n', '')
+    source = source.replace('import { humanizeTradeAction } from "../utils/promptUtils";',
+                            'import BankMenu from "./BankMenu";')
+    for component in ("AccountBalanceIcon", "MenuItem", "ClickAwayListener", "Grow", "Paper", "Popper", "MenuList"):
+        source = "".join(line for line in source.splitlines(True) if not line.startswith("import " + component + " from "))
+    toolbar.write_text(source)
     for mode in ("MONOPOLY", "YEAR_OF_PLENTY"):
         start_picker = "dispatch({ type: ACTIONS.SET_IS_PLAYING_" + mode + " });"
         change(actions, start_picker, start_picker + "\n    setResourceSelectorOpen(true);")
