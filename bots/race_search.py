@@ -136,6 +136,11 @@ def finish_risk(board, color, table, moves):
         income = payouts[dice]
         gross = hand + income.sum(axis=1)
         routes = scoring_routes(board, seat)
+        if table.endgame and not seat.has_road and np.any(needed <= 2):
+            from .endgame import capture_distance
+            roads = capture_distance(board, seat.color, 3)
+            if roads:
+                routes.append(((roads, roads, 0, 0, 0), 2))
         dev_cost = (0, 0, 1, 1, 1)
         discard_routes = routes + [(dev_cost, 1)]
         ratios = np.asarray(seat.forecast.ratios)

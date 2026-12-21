@@ -5,6 +5,7 @@ from catanatron.models.enums import ActionType as T
 from catanatron.state_functions import get_actual_victory_points, get_player_freqdeck
 
 from .last_point import PracticeFast
+from .endgame import EndgamePolicy
 from .land_strategy import CITY, SETTLEMENT
 from .v20 import candidates, followup, search, select
 
@@ -66,3 +67,11 @@ class Expert(Normal):
         best = select(samples)
         self.last_search = (len(samples[0]), best)
         return choices[best][0]
+
+
+class TrialNormal(EndgamePolicy, Normal):
+    LABEL = "Trial Normal"
+
+
+class TrialExpert(EndgamePolicy, Expert):
+    LABEL = "Trial Expert"

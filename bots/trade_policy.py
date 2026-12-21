@@ -64,6 +64,8 @@ class TradeTable:
     plan_type: type | None = None
     check_partner_hands: bool = False
     defend_road_trades: bool = False
+    endgame: bool = False
+    playable_hidden: int | None = None
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
@@ -143,6 +145,16 @@ def trade_defense(board, table):
             road = plan.award_cost
             if road:
                 routes += ((road, 2),)
+    combined = 0.
+    if table.endgame and not seat.has_road and seat.points >= table.target_points - 4:
+        from .endgame import capture_distance, road_finish_chance
+        combined = road_finish_chance(seat, table)
+        if combined and not road:
+            distance = capture_distance(board, seat.color, 3)
+            if distance:
+                road = (distance, distance, 0, 0, 0)
+                if (road, 2) not in routes:
+                    routes += ((road, 2),)
     ratios = seat.forecast.ratios
     cards = table.unseen_development or (14, 5, 2, 2, 2)
     unseen, vp = sum(cards), cards[1]
@@ -161,6 +173,9 @@ def trade_defense(board, table):
     total = sum(weight for _, weight in hidden)
     chance = {points: sum(weight for n, weight in hidden if seat.points + n + points >= table.target_points)
               / max(1, total) for _, points in routes}
+
+    def win_chance(cost, points):
+        return max(chance[points], combined) if cost == road else chance[points]
 
     def shortfall(hand, cost):
         diff = tuple(h - need for h, need in zip(hand, cost))
@@ -196,8 +211,8 @@ def trade_defense(board, table):
             if any(h < n for h, n in zip(world, give)):
                 continue
             after = tuple(h - n + v for h, n, v in zip(world, give, get))
-            before_win = max((chance[p] for cost, p in routes if shortfall(world, cost) <= 0), default=0.)
-            after_win = max((chance[p] for cost, p in routes if shortfall(after, cost) <= 0), default=0.)
+            before_win = max((win_chance(cost, p) for cost, p in routes if shortfall(world, cost) <= 0), default=0.)
+            after_win = max((win_chance(cost, p) for cost, p in routes if shortfall(after, cost) <= 0), default=0.)
             gain += frequency * max(0., after_win - before_win)
             if road and shortfall(world, road) > 0 and shortfall(after, road) <= 0:
                 captures += frequency

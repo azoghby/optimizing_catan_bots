@@ -227,6 +227,9 @@ def choose(color, hand, board, actions, already_offered, trade_table=None, press
             risk += site_cost(pay, receive)
         margin = .8 if threat >= trade_table.target_points - 2 else .12
         gain = race_gain(trade_table.turn_color, after, trade_value(after) - trade_value(tuple(hand)))
+        if trade_table.playable_hidden and max(receive) >= 3:
+            from .endgame import monopoly_loss
+            risk += monopoly_loss(board, trade_table, receive, pay, after, trade_value)
         return gain - margin - risk - 20 * finish_gain
 
     def confirmation_gain(terms):

@@ -126,6 +126,7 @@ class BotPlayer(Player):
 
     defend_road_trades = False
     rank_by_preferences = False
+    endgame_checks = False
 
     def decide(self, game, playable_actions):
         if len(playable_actions) == 1 and playable_actions[0].action_type not in (
@@ -243,6 +244,19 @@ class BotPlayer(Player):
             confirmed = confirmed_this_turn if self.remember_terms else offers_this_turn[0]
             if confirmed != offers_this_turn[0]:
                 declined.append(offers_this_turn[0])
+        playable_hidden = None
+        if self.endgame_checks and any(a.action_type == ActionType.REJECT_TRADE for a in playable_actions):
+            proposer = state.colors[state.current_turn_index]
+            playable_hidden = get_dev_cards_in_hand(state, proposer)
+            for prior in recent_actions:
+                if prior.action_type == ActionType.END_TURN:
+                    break
+                if prior.color == proposer:
+                    if prior.action_type.name.startswith("PLAY_"):
+                        playable_hidden = 0
+                        break
+                    if prior.action_type == ActionType.BUY_DEVELOPMENT_CARD:
+                        playable_hidden = max(0, playable_hidden - 1)
         table = TradeTable(seats, state.colors[state.current_turn_index], tuple(declined),
                            get_actual_victory_points(state, self.color), game.vps_to_win,
                            tuple(state.resource_freqdeck), get_dev_cards_in_hand(state, self.color, "KNIGHT"),
@@ -251,7 +265,8 @@ class BotPlayer(Player):
                            player_can_play_dev(state, self.color, "YEAR_OF_PLENTY"),
                            confirmed,
                            len(offers_this_turn) >= 2, self.compare_port_city, self.card_port_builds, self.learned_counter,
-                           defend_road_trades=self.defend_road_trades)
+                           defend_road_trades=self.defend_road_trades, endgame=self.endgame_checks,
+                           playable_hidden=playable_hidden)
         return self.select_move(self.color, own_hand, state.board,
                                 playable_actions, bool(offers_this_turn), table)
 
