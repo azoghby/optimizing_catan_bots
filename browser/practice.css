@@ -810,3 +810,18 @@
 #root .turn-heading:has(.tumble) {flex-direction:row;gap:14px}
 .turn-heading .dice-pair {--edge:30px;gap:10px}
 @media(max-height:540px) {.turn-heading .dice-pair {--edge:23px}}
+
+.build-picker {width:min(338px,calc(100vw - 32px));background:#faf8ef;color:#183d34;padding:6px;font:600 15px/1.25 system-ui}
+.build-picker button {background:none;border:0;color:inherit;font:inherit;cursor:pointer;border-radius:6px}
+.build-picker button:disabled {opacity:.5;cursor:default}
+.build-picker button:focus-visible {outline:2px solid #b14a1d;outline-offset:-2px}
+.build-preview {width:100%;display:grid;grid-template-columns:38px 1fr auto;align-items:center;gap:8px;min-height:60px;padding:6px 9px;text-align:left}
+.build-picker button.build-preview:hover:enabled {background:#e1ebdc}
+.build-price,.build-price>span {display:flex;align-items:center}
+.build-price {gap:4px}
+.build-price .piece {width:23px;height:23px}
+.build-price .piece+.piece {margin-left:-5px}
+.build-picker p {margin:4px 10px 16px;font:15px/1.4 system-ui}
+.build-confirm {display:flex;gap:8px;padding:0 6px 6px}
+.build-confirm button {flex:1;min-height:44px;background:#e4ebdf}
+.build-confirm button:last-child {background:#145741;color:white}

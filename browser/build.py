@@ -79,7 +79,7 @@ def main():
         shutil.rmtree(UI)
     shutil.copytree(SOURCE, UI, ignore=shutil.ignore_patterns("node_modules", "dist", ".env*", ".git"))
     (UI / "node_modules").symlink_to(SOURCE / "node_modules", target_is_directory=True)
-    for name in ("LiveMove.ts", "TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
+    for name in ("BuildMenu.tsx", "BuildMenu.test.tsx", "LiveMove.ts", "TableScores.tsx", "Development.tsx", "Development.css", "Exchange.ts", "Development.test.tsx", "Harbor.tsx", "Harbor.css", "Harbor.test.tsx", "HomePage.tsx", "HomePage.css", "Analysis.tsx", "Recap.tsx", "Recap.css", "Recap.test.tsx", "Guide.tsx", "Feedback.tsx", "Feedback.test.tsx", "Pieces.tsx", "Production.tsx", "History.tsx", "History.test.tsx", "TradeComposer.test.tsx", "TradeComposer.tsx", "Negotiation.tsx", "Robber.tsx", "robber.svg", "GameScreen.tsx", "Pieces.test.tsx"):
         shutil.copy(HERE / name, UI / "src/pages")
     shutil.copy(HERE / "bridge.ts", UI / "src")
     # The static app replaces the server lobby and routes controls through a Worker.
@@ -234,6 +234,16 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
     change(actions, '      </div>\n    </>\n  );\n}\n\ntype OptionItem',
            '      </div></DevTarget.Provider>\n    </>\n  );\n}\n\ntype OptionItem')
     change(actions, '<Negotiation key={gameState.state_index}', '<Negotiation game={gameState} key={gameState.state_index}')
+    change(actions, 'import BuildIcon from "@mui/icons-material/Build";', 'import BuildMenu, {type BuildItem} from "./BuildMenu";')
+    change(actions, 'const buildItems = [', 'const buildItems: BuildItem[] = [')
+    change(actions, """      <OptionsButton
+        disabled={buildActionTypes.size === 0 || isPlayingDevCard}
+        menuListId="build-menu-list"
+        icon={<BuildIcon />}
+        items={buildItems}
+      >
+        Build
+      </OptionsButton>""", """      <BuildMenu items={buildItems} disabled={buildActionTypes.size === 0 || isPlayingDevCard}/>""")
     for mode in ("MONOPOLY", "YEAR_OF_PLENTY"):
         start_picker = "dispatch({ type: ACTIONS.SET_IS_PLAYING_" + mode + " });"
         change(actions, start_picker, start_picker + "\n    setResourceSelectorOpen(true);")
