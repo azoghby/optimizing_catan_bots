@@ -1,5 +1,6 @@
+:root {--player-rail:clamp(318px,25vw,376px)}
 #root main.island-table {
-  --felt:#133b33; --ink:#183d34; --line:#d3d9cc; --paper:#faf8ef; --rail:clamp(318px,25vw,376px);
+  --felt:#133b33; --ink:#183d34; --line:#d3d9cc; --paper:#faf8ef; --rail:var(--player-rail);
   position:relative; padding:0 var(--rail) 0 0; height:100dvh; background:var(--felt);
   color:var(--paper); font:14px/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums;
 }
@@ -67,7 +68,7 @@
 #root .actions-toolbar .MuiButton-root.Mui-disabled {color:#bbcec7;background:#21473f}
 #root .actions-toolbar .prompt:empty {display:none}
 #root .actions-toolbar .action-popover {z-index:20}
-.MuiDialog-paper:has(.trade-grid,.trade-option,#negotiation-title) {background:#faf8ef;color:#183d34;border-radius:10px}
+.MuiDialog-paper:not([data-incoming=true]):has(.trade-grid,.trade-option,#negotiation-title) {background:#faf8ef;color:#183d34;border-radius:10px}
 .MuiDialog-paper :is(#trade-title,#negotiation-title) {font:25px Georgia,serif}
 .trade-grid input {border:1px solid #9aad9d;border-radius:5px;color:#183d34;text-align:center;min-height:42px}
 .trade-grid input:disabled {opacity:.5}
@@ -594,7 +595,6 @@
 .offer-dialog .MuiDialogContent-root {padding-bottom:4px}
 .offer-dialog .exchange {margin-top:0}
 .offer-dialog .exchange .piece {width:32px;height:32px}
-.offer-dialog #negotiation-title+.MuiDialogContent-root>.exchange {background:#f0f0e5;border-radius:8px;padding:0 12px}
 .offer-dialog .exchange>div:first-child {border:0}
 .offer-dialog .exchange .shortfall {font-size:14px}
 .offer-dialog .trade-option {padding:12px 0;border-color:#cad3c6}
@@ -738,11 +738,11 @@
 @keyframes roll-arrived {from {transform:scale(.85)} 50% {transform:scale(1.12)}}
 @keyframes collect-roll {from {opacity:0;transform:translateY(3px)}}
 
-/* Incoming trades use the rail, leaving the map and hand available. */
+/* The offer portal lives outside the board, so both share the player rail width. */
 .offer-dialog .offer-sheet.MuiDialog-paper {
-  position:fixed; z-index:1100; right:10px; top:min(274px,42dvh);
+  position:fixed; z-index:1100; right:calc(var(--player-rail) + 10px); top:114px;
   display:flex; flex-direction:column; width:min(354px,calc(100vw - 20px));
-  margin:0; max-height:calc(100dvh - min(274px,42dvh) - 10px);
+  margin:0; max-height:calc(100dvh - 124px);
   border:1px solid #becdc1; box-shadow:0 6px 24px #0c302b33; outline:none;
 }
 .offer-dialog .offer-sheet:has(#trade-title) {width:min(460px,calc(100vw - 20px));top:10px;max-height:calc(100dvh - 20px)}
@@ -767,13 +767,46 @@
 .trade-preview .trade-card .piece,.offer-dialog .exchange .shortfall .piece {width:24px;height:24px}
 .trade-cards[data-packed=true] .trade-card {margin-right:-14px}
 .trade-cards[data-packed=true] {padding-right:14px;row-gap:3px}
+@media(min-width:881px) {
+  .offer-dialog .offer-sheet:has(#trade-title) {top:114px;max-height:calc(100dvh - 124px)}
+}
+@media(max-width:880px) {
+  .offer-dialog .offer-sheet.MuiDialog-paper {right:10px}
+}
+.offer-dialog .offer-sheet[data-incoming=true] {
+  width:min(298px,calc(100vw - 20px));background:#123d37;color:#fff9e9;
+  border-color:#ffffff40;
+}
+.offer-dialog .offer-sheet[data-incoming=true] #negotiation-title {
+  color:#fff9e9;font:650 17px/1.3 system-ui;padding:12px 40px 10px 12px;
+}
+.offer-sheet[data-incoming=true] .exchange {
+  background:transparent;padding:0;display:grid;grid-template-columns:1fr 1fr;
+}
+.offer-sheet[data-incoming=true] .exchange > div {
+  display:grid;justify-items:center;align-content:start;border:0;padding:0;gap:5px;
+}
+.offer-sheet[data-incoming=true] .exchange > div:nth-child(2) {border-left:1px solid #ffffff40}
+.offer-sheet[data-incoming=true] .exchange strong {text-align:center;font:550 13px system-ui;color:#d0e4db}
+.offer-sheet[data-incoming=true] .exchange .trade-cards {justify-content:center;max-width:120px}
+.offer-sheet[data-incoming=true] .exchange .shortfall {
+  display:flex;justify-content:center;grid-column:1/-1;margin-top:8px;color:#ffda86;
+}
+.offer-sheet[data-incoming=true] .exchange .shortfall strong {color:inherit;min-width:0}
+.offer-sheet .shortfall .trade-cards {flex:0 1 auto}
+.offer-sheet .exchange + .trade-responses > div {padding:5px 1px;gap:2px}
+.offer-sheet .exchange + .trade-responses [data-reply=Declined] {background:#d4ded9}
+.offer-dialog .offer-sheet[data-incoming=true]:has(#negotiation-title) .MuiDialogActions-root button:first-child {color:#fff}
+.offer-dialog .offer-sheet[data-incoming=true]:has(#negotiation-title) .MuiDialogActions-root button:last-child {
+  background:#ffda86;color:#183d34;
+}
 @media(max-width:880px),(max-height:600px) {
   .offer-dialog .offer-sheet.MuiDialog-paper {top:8px;max-height:calc(100dvh - 16px)}
 }
 @media(prefers-reduced-motion:no-preference) {
   .offer-dialog .offer-sheet {animation:offer-in .28s cubic-bezier(.2,.7,.25,1)}
 }
-@keyframes offer-in {from {opacity:0;transform:translate(24px,-10px)}}
+@keyframes offer-in {from {opacity:0;transform:translateX(10px)}}
 #root .turn-heading:has(.tumble) {flex-direction:row;gap:14px}
 .turn-heading .dice-pair {--edge:30px;gap:10px}
 @media(max-height:540px) {.turn-heading .dice-pair {--edge:23px}}

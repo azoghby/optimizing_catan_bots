@@ -152,7 +152,7 @@ export default function Negotiation({ game, accepted = [], replies, color, propo
   return <>
     <Button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide trade" : "Review trade"}</Button>
     {open && <Portal><div className="offer-dialog">
-      <Paper role="dialog" className="MuiDialog-paper offer-sheet" elevation={0}
+      <Paper role="dialog" className="MuiDialog-paper offer-sheet" elevation={0} data-incoming={!!original && !editing}
         aria-labelledby={editing ? "trade-title" : "negotiation-title"}
         tabIndex={-1} ref={focusOffer}
         onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
