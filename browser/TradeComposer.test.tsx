@@ -70,7 +70,8 @@ test("the live offer follows each response and disappears once the proposer deci
       [["ORANGE","REJECT_TRADE",terms],null],
     ]});
   const {container,rerender}=render(<LiveOffer game={game}/>);
-  expect(screen.getByText("1 wood for 1 brick")).toBeTruthy();
+  expect(screen.getByRole("img",{name:"1 wood"})).toBeVisible();
+  expect(screen.getByRole("img",{name:"1 brick"})).toBeVisible();
   expect(container.querySelector('[data-reply=Accepted]')?.textContent).toContain("Blue");
   expect(container.querySelector('[data-reply=Declined]')?.textContent).toContain("Orange");
   expect(container.querySelector('[data-reply=Thinking]')?.textContent).toContain("White");
@@ -89,7 +90,11 @@ test("a short hand can counter in place and keep the other players’ replies vi
   render(<Negotiation game={game} color="RED" proposer="BLUE" hand={[0,1,0,0,0]} counters={{ORANGE:terms}}
     replies={[["RED","REJECT_TRADE",terms]]} submit={submit}/>);
   expect(screen.getByRole("button",{name:"Accept"})).toBeDisabled();
-  expect(screen.getByText("To accept, you still need")).toBeTruthy();
+  expect(screen.getByText("Missing")).toBeTruthy();
+  expect(screen.getByRole("dialog")).not.toHaveAttribute("aria-modal","true");
+  click("Hide trade offer");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  click("Review trade");
   click("Counteroffer");
   expect(screen.getByText("Accepted")).toBeTruthy();
   expect(screen.getByText("Countered")).toBeTruthy();

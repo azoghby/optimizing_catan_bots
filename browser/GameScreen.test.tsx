@@ -166,3 +166,21 @@ test("loads a historical state without advancing bots in replay mode", async () 
   expect(postAction).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "Roll dice" })).not.toBeInTheDocument();
 });
+
+test("a live roll lands before payouts and the next bot timer starts", async () => {
+  vi.useFakeTimers();
+  const before = makeGameState({bot_colors:["BLUE"],current_color:"BLUE",current_playable_actions:[],action_records:[]});
+  vi.mocked(getState).mockResolvedValue(before);
+  vi.mocked(postAction).mockResolvedValue({...before,state_index:before.state_index+1,
+    action_records:[[["BLUE","ROLL",null],[4,4]]],roll_payouts:{1:{RED:[1,0,0,0,0]}}});
+  await act(async () => { renderGameScreen(); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+  expect(screen.getByText("Blue is rolling")).toBeVisible();
+  expect(document.querySelectorAll(".tumble .die-cube")).toHaveLength(2);
+  expect(document.querySelector(".roll-result")).toBeNull();
+  await act(async () => { await vi.advanceTimersByTimeAsync(820); });
+  expect(document.querySelector(".roll-result")).toHaveTextContent("Blue rolled 8");
+  expect(document.querySelector(".roll-result")).toHaveTextContent("You received +1 wood");
+  await act(async () => { await vi.advanceTimersByTimeAsync(3099); });
+  expect(postAction).toHaveBeenCalledOnce();
+});

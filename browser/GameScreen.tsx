@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useContext } from "react";
 import { useParams } from "react-router-dom";
-import { BankSupply, Roll, RollResult } from "./Pieces";
+import { BankSupply, Cube, Roll, RollResult } from "./Pieces";
 
 import PracticeControls from "./PracticeControls";
 import type { GameState } from "../utils/api.types";
@@ -33,7 +33,20 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
   const { state, dispatch } = useContext(store);
   const update = useCallback((data: GameState) => dispatch({type: ACTIONS.SET_GAME_STATE, data}), [dispatch]);
 
-  const live=useLiveMove(state.gameState,replayMode);
+  // Only stage a newly played roll. Restores and replay jumps show the saved board immediately.
+  const next = state.gameState;
+  const [shown, setShown] = useState(next);
+  const record = next?.action_records[next.action_records.length-1];
+  const throwing = !replayMode && shown && next && next.game.id === gameId && shown.game.id === next.game.id &&
+    next.state_index === shown.state_index + 1 && record?.[0][1] === "ROLL" &&
+    !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  useEffect(() => {
+    if (!throwing) { setShown(next); return; }
+    const timer = window.setTimeout(() => setShown(next), 820);
+    return () => window.clearTimeout(timer);
+  }, [next, throwing]);
+  const visible = throwing ? shown : next;
+  const live=useLiveMove(visible,replayMode);
   const [panel, setPanel] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -50,11 +63,11 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
   }, [gameId, stateIndex, state.perspective, dispatch]);
 
   if (failed) return <div className="web-error">This game isn’t available in this browser. <a href="#/">Go home</a></div>;
-  if (!state.gameState || state.gameState.game.id !== gameId) {
+  if (!visible || visible.game.id !== gameId) {
     return <main className="web-error" role="status">Opening the table…</main>;
   }
 
-  const game = state.gameState;
+  const game = visible;
   const mine = isPlayersTurn(game);
   const delegated = game.seat_control?.controller === "v_17";
   const color = game.winning_color || game.current_color;
@@ -90,7 +103,9 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
   const rolled = !replayMode && !game.winning_color && !placement && last?.[0][1]==="ROLL";
   const stolen = !replayMode && !game.winning_color && !placement && theft(game.action_records[game.action_records.length-1]);
   const trade = !replayMode && !game.winning_color && !placement && tradeUpdate(game);
-  return <RollFeedback replay={replayMode} game={game} key={gameId}><main className="island-table" data-panel={panel} data-live={!!live} onKeyDown={e => {
+  const dice = throwing ? record[1] as [number, number] : null;
+  return <store.Provider value={{state: throwing ? {...state,gameState:game} : state,dispatch}}>
+  <RollFeedback replay={replayMode} game={game} key={gameId}><main className="island-table" data-panel={panel} data-live={!!live} onKeyDown={e => {
     if (e.key === "Escape" && !document.querySelector("dialog[open]")) setPanel(false);
   }}>
     <nav className="table-nav" aria-label="Table">
@@ -107,7 +122,10 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     </nav>
     <div className="phone-scores" aria-label="Victory points"><TableScores state={game} changes={live?.changes}/></div>
     <header className="turn-heading" aria-live="polite" aria-atomic="true" data-trade={!!trade}>
-      {rolled ? <>
+      {dice && record ? <>
+        <strong><i className={"house "+record[0][0]}/>{record[0][0]==="RED" ? "You’re rolling" : seatName(record[0][0])+" is rolling"}</strong>
+        <div className="dice-pair tumble" aria-hidden="true"><Cube value={dice[0]}/><Cube value={dice[1]}/></div>
+      </> : rolled ? <>
         <RollResult game={game}/>
         {mine && <span>{hint}</span>}
       </> : stolen ? <><StealResult event={stolen}/><span>{hint}</span></> : trade ? <>
@@ -124,9 +142,9 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
     </header>
     {!replayMode && <LiveOffer game={game}/>}
     <ZoomableBoard replayMode={replayMode} />
-    <div className="roll-corner"><Roll key={gameId} game={game}/></div>
+    <div className="roll-corner" hidden={!!throwing}><Roll key={gameId} game={game}/></div>
     <LatestMove game={game} compact={!!showMove || !!trade || !!stolen}/>
-    <footer className="player-tray">
+    <footer className="player-tray" inert={!!throwing}>
       <ActionsToolbar isBotThinking={false} replayMode={replayMode} />
     </footer>
     <History game={game} />
@@ -134,12 +152,12 @@ function GameScreen({ replayMode }: { replayMode: boolean }) {
       <div className="score-head"><h2>Players</h2><span>First to {game.game.vps_to_win} points</span></div>
       <TableScores state={game} changes={live?.changes} />
       <TurnPanel game={game}/>
-      {!replayMode && <PracticeControls key={gameId} state={game} update={update} />}
+      {!replayMode && <PracticeControls paused={!!throwing} key={gameId} state={game} update={update} />}
       <nav className="web-links"><a href="#/">Home</a>
         {!game.winning_color && !replayMode && <Feedback game={game} />}
       </nav>
     </aside>
-  </main></RollFeedback>;
+  </main></RollFeedback></store.Provider>;
 }
 
 export default GameScreen;

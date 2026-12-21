@@ -1,8 +1,8 @@
 import {seatName} from "./Exchange";
 export {seatName};
-import { Exchange } from "./Pieces";
+import { Exchange, TradeCards } from "./Pieces";
 import { useState } from "react";
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
+import { Button, Paper, Portal, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import type { GameActionRecord, Color, DomesticTrade, GameAction, GameState } from "../utils/api.types";
 import { TradeEditor, bundleText } from "./TradeComposer";
 
@@ -64,7 +64,7 @@ export function LiveOffer({game}:{game:GameState}) {
   const {terms,proposer}=offer;
   return <section className="live-offer" aria-label="Trade in progress">
     <div className="offer-terms"><strong>{proposer==="RED" ? "Your offer" : seatName(proposer)+"’s offer"}</strong>
-      <span>{bundleText(terms.slice(0,5))} for {bundleText(terms.slice(5))}</span>
+      <span className="trade-preview"><TradeCards counts={terms.slice(0,5)}/> for <TradeCards counts={terms.slice(5)}/></span>
     </div>
     <Responses offer={offer}/>
   </section>;
@@ -115,6 +115,10 @@ export function tradeUpdate(game: GameState) {
   }
 }
 
+function focusOffer(panel: HTMLDivElement | null) {
+  panel?.focus({preventScroll:true});
+}
+
 export default function Negotiation({ game, accepted = [], replies, color, proposer, counters, hand, submit }: Props) {
   const offer=game && negotiationState(game);
   const [open, setOpen] = useState(true);
@@ -146,8 +150,12 @@ export default function Negotiation({ game, accepted = [], replies, color, propo
   }
 
   return <>
-    <Button onClick={() => setOpen(true)}>Review trade</Button>
-    <Dialog className="offer-dialog" open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" aria-labelledby={editing ? "trade-title" : "negotiation-title"}>
+    <Button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Hide trade" : "Review trade"}</Button>
+    {open && <Portal><div className="offer-dialog">
+      <Paper role="dialog" className="MuiDialog-paper offer-sheet" elevation={0}
+        aria-labelledby={editing ? "trade-title" : "negotiation-title"}
+        tabIndex={-1} ref={focusOffer}
+        onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
       {editing && original ? <TradeEditor context={offer && <Responses offer={offer}/>}  hand={hand} original={reverse(original)}
         close={()=>setEditing(false)} send={terms=>submit([color, "COUNTER_TRADE", reverse(terms)])}/> : <>
       <DialogTitle id="negotiation-title">{reject ? seatName(proposer)+" offers a trade" :
@@ -170,13 +178,14 @@ export default function Negotiation({ game, accepted = [], replies, color, propo
         {failed && <p role="alert">The trade could not be saved. Refresh to load the latest move.</p>}
       </DialogContent>
       <DialogActions sx={{ flexWrap: "wrap" }}>
-        <Button onClick={() => setOpen(false)}>View board</Button>
+        <Button aria-label="Hide trade offer" onClick={() => setOpen(false)}>×</Button>
         {cancel && <Button disabled={pending} onClick={() => act(cancel)}>Cancel trade</Button>}
         {reject && <Button disabled={pending} onClick={() => act(reject)}>Decline</Button>}
         {original && <Button disabled={pending || !hand.some(Boolean)} onClick={()=>setEditing(true)}>Counteroffer</Button>}
         {reject && <Button disabled={pending || !accept} variant="contained" onClick={() => accept && act(accept)}>Accept</Button>}
       </DialogActions>
       </>}
-    </Dialog>
+      </Paper>
+    </div></Portal>}
   </>;
 }

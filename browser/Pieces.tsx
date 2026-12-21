@@ -117,7 +117,7 @@ const faces = [
   [4,3,2,5,1,6], [5,2,1,6,3,4], [6,1,5,2,3,4],
 ];
 
-function Cube({value}: {value:number}) {
+export function Cube({value}: {value:number}) {
   return <div className="die-cube">{faces[value].map(n => <Die key={n} value={n}/>)}</div>;
 }
 
@@ -161,7 +161,6 @@ export function Roll({game}: {game:GameState}) {
     if (!open) break;
   }
   const latest = rolls[0];
-  const initial = useRef(latest?.i);
   if (!latest) return null;
   const {a,b,i} = latest;
   return <>
@@ -170,7 +169,7 @@ export function Roll({game}: {game:GameState}) {
       onClick={()=>{setOpen(true); history.current?.showModal();}}>
       <span id="last-roller" className="sr-cost">{seatName(latest.color)} rolled. View rolls and resources.</span>
       <i className={"house "+latest.color} aria-hidden="true"/>
-      <div key={i} className={"dice-pair"+(i !== initial.current ? " tumble" : "")} aria-hidden="true">
+      <div key={i} className="dice-pair" aria-hidden="true">
         <Cube value={a}/><Cube value={b}/>
       </div>
       <b key={"sum"+i}>{a+b}</b>
@@ -190,16 +189,24 @@ export function Roll({game}: {game:GameState}) {
   </>;
 }
 
+export function TradeCards({counts}: {counts: readonly (number|string)[]}) {
+  const cards = resources.flatMap((resource,i) =>
+    Array.from({length:Number(counts[i])}, () => resource));
+  if (!cards.length) return <>—</>;
+  const label = resources.flatMap((r,i) => counts[i] ? [counts[i]+" "+r.toLowerCase()] : []).join(", ");
+  return <span className="trade-cards" data-packed={cards.length>4} role="img" aria-label={label}>
+    {cards.map((name,i) => <span key={i} className={"trade-card stock-"+name} title={name.toLowerCase()}>
+      <Piece name={name}/>
+    </span>)}
+  </span>;
+}
+
 export function Exchange({give, get, hand}: {give:number[]; get:number[]; hand?:number[]}) {
   const missing = hand ? give.map((n,i) => Math.max(0,n-hand[i])) : [];
-  function bundle(counts:number[]) {
-    if (!counts.some(Boolean)) return "—";
-    return counts.map((n,i) => n ? <span key={i}><Piece name={resources[i]}/>{n} {resources[i].toLowerCase()}</span> : null);
-  }
   return <div className="exchange">
-    <div><strong>You give</strong>{bundle(give)}</div>
-    <div><strong>You get</strong>{bundle(get)}</div>
-    {missing.some(Boolean) && <div className="shortfall"><strong>To accept, you still need</strong>{bundle(missing)}</div>}
+    <div><strong>You give</strong><TradeCards counts={give}/></div>
+    <div><strong>You get</strong><TradeCards counts={get}/></div>
+    {missing.some(Boolean) && <div className="shortfall"><strong>Missing</strong><TradeCards counts={missing}/></div>}
   </div>;
 }
 

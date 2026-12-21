@@ -110,6 +110,12 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
     toolbar.write_text('import Feedback from "./Feedback";\n' + toolbar.read_text())
     change("pages/ActionsToolbar.tsx", "{(botsTurn || gameState.winning_color) && (",
            "{gameState.winning_color && !replayMode ? <Feedback game={gameState} /> : botsTurn && (")
+    change("pages/PracticeControls.tsx", "{state, update}: {state: GameState;",
+           "{state, update, paused = false}: {paused?: boolean; state: GameState;")
+    change("pages/PracticeControls.tsx", "const active = !state.winning_color",
+           "const active = !paused && !state.winning_color")
+    change("pages/PracticeControls.tsx", "disabled={pending || failed} onClick={() => run(true)}",
+           "disabled={paused || pending || failed} onClick={() => run(true)}")
     change("pages/PracticeControls.tsx", "    const timer = window.setTimeout(() => run(), delays[pace]);",
            '    const timer = window.setTimeout(() => run(), moveDelay(state, pace === "Slow"));')
     change("pages/PracticeControls.tsx", 'const delays = { Normal: 300, Slow: 3000, Manual: 0 };',

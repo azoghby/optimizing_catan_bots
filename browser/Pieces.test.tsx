@@ -16,8 +16,10 @@ test("resource cards show all five counts, including zeros", () => {
 test("an incoming offer shows only the amount still needed to accept", () => {
   const terms = {give:[3,0,0,0,1], get:[0,1,0,0,0]};
   const {container, rerender} = render(<Exchange {...terms} hand={[2,1,0,0,1]}/>);
-  expect(container.querySelector(".shortfall")?.textContent).toContain("1 wood");
-  expect(container.querySelector(".shortfall")?.textContent).not.toContain("ore");
+  expect(container.querySelector(".shortfall [role=img]")).toHaveAccessibleName("1 wood");
+  expect(container.querySelectorAll(".shortfall .trade-card")).toHaveLength(1);
+  expect(screen.getByRole("img",{name:"3 wood, 1 ore"}).querySelectorAll(".stock-WOOD")).toHaveLength(3);
+  expect(screen.getByRole("img",{name:"1 brick"})).toHaveTextContent(/^$/);
   rerender(<Exchange {...terms} hand={[3,1,0,0,1]}/>);
   expect(container.querySelector(".shortfall")).toBeNull();
 });
@@ -32,19 +34,19 @@ test("last roll stays visible across subsequent moves", () => {
   expect(screen.getByLabelText("Last roll 4 + 6 = 10")).toBeTruthy();
 });
 
-test("dice animate once per roll, including repeat values, and skip saved rolls", () => {
+test("corner dice track repeated values and keep the history between rolls", () => {
   const game = makeGameState();
   game.action_records = [[["RED","ROLL",null],[3,4]]];
   const {container,rerender} = render(<Roll game={game}/>);
   expect(container.querySelector(".tumble")).toBeNull();
   game.action_records.push([["BLUE","ROLL",null],[3,4]]);
   rerender(<Roll game={game}/>);
-  const pair = container.querySelector(".tumble");
+  const pair = container.querySelector(".dice-pair");
   expect(pair).toBeTruthy();
   expect(container.querySelector(".dice-reveal")).toBeNull();
   game.action_records.push([["BLUE","END_TURN",null],null]);
   rerender(<Roll game={game}/>);
-  expect(container.querySelector(".tumble")).toBe(pair);
+  expect(container.querySelector(".dice-pair")).toBe(pair);
   const dialog = container.querySelector("dialog")!;
   dialog.showModal = () => dialog.setAttribute("open","");
   fireEvent.click(screen.getByLabelText("Last roll 3 + 4 = 7"));

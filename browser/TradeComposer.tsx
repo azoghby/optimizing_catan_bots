@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
-import { Piece, resources } from "./Pieces";
+import { Piece, resources, TradeCards } from "./Pieces";
 
 export { resources };
 export const bundleText = (counts: readonly (number | string)[]) =>
@@ -25,7 +25,7 @@ export function TradeEditor({hand, send, original, close, context}: Offer & {con
   return <>
     <DialogTitle id="trade-title">{original ? "Counteroffer" : "Offer a trade"}</DialogTitle>
     <DialogContent>
-      {original && <div className="original-offer">Original offer · Give {bundleText(original.slice(0,5))} for {bundleText(original.slice(5))}</div>}
+      {original && <div className="original-offer">Original offer <span className="trade-preview">Give <TradeCards counts={original.slice(0,5)}/> for <TradeCards counts={original.slice(5)}/></span></div>}
       {context}
       <table className="trade-grid">
         <thead><tr><th>In hand</th><th>You give</th><th>You get</th></tr></thead>

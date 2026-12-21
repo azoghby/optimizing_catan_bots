@@ -116,7 +116,7 @@
   #root .turn-heading {flex-direction:column;justify-content:center;min-height:62px}
   #root .turn-heading strong {font-size:16px}
   .table-nav .table-home {min-width:44px;min-height:44px}
-  .MuiDialog-paper:has(.trade-grid,#negotiation-title) {margin:10px;width:calc(100% - 20px)}
+  .MuiDialog-paper:not(.offer-sheet):has(.trade-grid,#negotiation-title) {margin:10px;width:calc(100% - 20px)}
   .MuiDialog-paper:has(.trade-grid) .MuiDialogContent-root {padding-inline:12px}
   .trade-grid {font-size:14px}
   .trade-grid input {font-size:16px;width:3.2em}
@@ -300,7 +300,6 @@
 @media(prefers-reduced-motion:no-preference) {
   .tumble .die-cube {--spin:-360deg;--lean:-16deg;--depth:calc(var(--edge) / -2);animation:throw-die 740ms ease-out both}
   .tumble .die-cube:last-child {animation-delay:65ms;--spin:360deg;--lean:16deg}
-  .tumble~b {animation:reveal-total 860ms ease-out}
 }
 /* Matching transform lists preserve the full rotations when interpolated. */
 @keyframes throw-die {
@@ -309,10 +308,6 @@
   75% {transform:translate3d(0,1px,var(--depth)) rotateZ(4deg) rotateX(-16deg) rotateY(-6deg)}
   88% {transform:translate3d(0,-2px,var(--depth)) rotateZ(-2deg) rotateX(7deg) rotateY(2deg)}
   to {transform:translate3d(0,0,var(--depth)) rotateZ(0deg) rotateX(0deg) rotateY(0deg)}
-}
-@keyframes reveal-total {
-  0%,60% {opacity:0}
-  100% {opacity:1}
 }
 .roll-log {width:min(400px,95vw);padding:18px}
 .roll-log ol {list-style:none;margin:0;padding:0;max-height:56dvh;overflow:auto}
@@ -742,3 +737,43 @@
 }
 @keyframes roll-arrived {from {transform:scale(.85)} 50% {transform:scale(1.12)}}
 @keyframes collect-roll {from {opacity:0;transform:translateY(3px)}}
+
+/* Incoming trades use the rail, leaving the map and hand available. */
+.offer-dialog .offer-sheet.MuiDialog-paper {
+  position:fixed; z-index:1100; right:10px; top:min(274px,42dvh);
+  display:flex; flex-direction:column; width:min(354px,calc(100vw - 20px));
+  margin:0; max-height:calc(100dvh - min(274px,42dvh) - 10px);
+  border:1px solid #becdc1; box-shadow:0 6px 24px #0c302b33; outline:none;
+}
+.offer-dialog .offer-sheet:has(#trade-title) {width:min(460px,calc(100vw - 20px));top:10px;max-height:calc(100dvh - 20px)}
+.offer-dialog .offer-sheet #negotiation-title {padding:14px 42px 10px 14px;font-size:21px}
+.offer-dialog .offer-sheet .MuiDialogContent-root {padding:0 12px;overscroll-behavior:contain}
+.offer-dialog .offer-sheet .trade-responses {margin:10px 0 0}
+.offer-dialog .offer-sheet .exchange>div {padding:6px 0;gap:8px}
+.offer-dialog .offer-sheet .exchange strong {min-width:72px}
+.offer-dialog .offer-sheet:has(#negotiation-title) .MuiDialogActions-root {padding:12px;gap:5px;grid-template-columns:1fr 1.4fr 1fr}
+.offer-dialog .offer-sheet .MuiDialogActions-root button {min-width:0;padding-inline:4px;font-size:13px}
+.offer-dialog .offer-sheet:has(#negotiation-title) .MuiDialogActions-root button:first-child {
+  position:absolute;right:4px;top:4px;width:38px;height:38px;font:24px/1 system-ui;
+}
+.trade-preview,.original-offer,.trade-cards,.trade-card {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.trade-cards {flex:1;min-width:0}
+.trade-preview .trade-cards {flex:0 1 auto}
+.trade-card {
+  flex:none;position:relative;justify-content:center;width:35px;height:44px;
+  background:var(--wash);border:1px solid var(--band);border-bottom-width:4px;border-radius:5px;
+}
+.trade-preview .trade-card,.exchange .shortfall .trade-card {height:32px;width:26px}
+.trade-preview .trade-card .piece,.offer-dialog .exchange .shortfall .piece {width:24px;height:24px}
+.trade-cards[data-packed=true] .trade-card {margin-right:-14px}
+.trade-cards[data-packed=true] {padding-right:14px;row-gap:3px}
+@media(max-width:880px),(max-height:600px) {
+  .offer-dialog .offer-sheet.MuiDialog-paper {top:8px;max-height:calc(100dvh - 16px)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .offer-dialog .offer-sheet {animation:offer-in .28s cubic-bezier(.2,.7,.25,1)}
+}
+@keyframes offer-in {from {opacity:0;transform:translate(24px,-10px)}}
+#root .turn-heading:has(.tumble) {flex-direction:row;gap:14px}
+.turn-heading .dice-pair {--edge:30px;gap:10px}
+@media(max-height:540px) {.turn-heading .dice-pair {--edge:23px}}
