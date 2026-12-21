@@ -26,6 +26,50 @@ class BrowserEngineTests(unittest.TestCase):
         self.assertEqual(status, expected, payload.get("error") if isinstance(payload, dict) else payload)
         return json.loads(json.dumps(payload))
 
+    def test_occupied_intersections_stay_protected_after_resume(self):
+        from catanatron.models.board import STATIC_GRAPH
+        from catanatron.state import ActionPrompt
+
+        doc = engine.load(self.gid)
+        game = engine.restore(doc)
+        state = game.state
+        red = engine.Color.RED
+        # Advance to Red's second setup placement, regardless of seat order.
+        while state.current_color() != red or len(state.action_records) < 8:
+            game.execute(game.playable_actions[0])
+        own = state.buildings_by_color[red]["SETTLEMENT"][0]
+        occupied, building = next((n, b) for n, b in state.board.buildings.items() if b[0] != red)
+
+        def check_forbidden():
+            doc["head"] = engine.state_to_json(game)
+            engine.save(doc)
+            before = self.file.read_bytes()
+            actions = self.call("GET", "states/latest")["current_playable_actions"]
+            for node in (occupied, *STATIC_GRAPH.neighbors(occupied)):
+                move = ["RED", "BUILD_SETTLEMENT", node]
+                self.assertNotIn(move, actions)
+                self.call("POST", "actions", move, 400)
+            self.call("POST", "actions", ["RED", "BUILD_CITY", occupied], 400)
+            self.assertEqual(self.file.read_bytes(), before)
+            return actions
+
+        actions = check_forbidden()
+        self.assertTrue(any(a[1] == "BUILD_SETTLEMENT" for a in actions))
+        while state.is_initial_build_phase:
+            game.execute(game.playable_actions[0])
+        state.current_player_index = state.current_turn_index = state.colors.index(red)
+        state.current_prompt = ActionPrompt.PLAY_TURN
+        key = engine.player_key(state, red)
+        state.player_state[key+"_HAS_ROLLED"] = True
+        for resource in ("WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"):
+            state.player_state[key+"_"+resource+"_IN_HAND"] = 3
+        actions = check_forbidden()
+        self.assertIn(["RED", "BUILD_CITY", own], actions)
+        self.call("POST", "actions", ["RED", "BUILD_CITY", own])
+        resumed = engine.restore(engine.load(self.gid))
+        self.assertEqual(resumed.state.board.buildings[occupied], building)
+        self.assertEqual(resumed.state.board.buildings[own], (red, "CITY"))
+
     def test_counter_check_keeps_blue_offer_open(self):
         from catanatron.state import ActionPrompt
         from catanatron.models.enums import ActionType as T
