@@ -1,0 +1,245 @@
+"""Paired trade trials and replay checks for saved offline games."""
+
+import argparse
+import json
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from math import comb
+from pathlib import Path
+from random import Random
+
+from catanatron import Color, Game
+from catanatron.game import TURNS_LIMIT, is_valid_action
+from catanatron.models.enums import ActionRecord
+from catanatron.models.enums import ActionType as T
+from catanatron.serialization import action_record_from_json
+from catanatron.state_functions import get_player_freqdeck
+
+from bots.v23 import InvestmentExpert, InvestmentNormal, TradeExpert, TradeNormal
+from browser.engine import Expert, Normal, restore
+
+PURCHASES = {T.BUILD_CITY, T.BUILD_SETTLEMENT, T.BUILD_ROAD, T.BUY_DEVELOPMENT_CARD}
+
+
+def match(task):
+    seed, swap, invest = task
+    candidate = InvestmentNormal if invest else TradeNormal
+    trial = {c for i, c in enumerate(Color) if (i + swap) % 2}
+    g = Game([(candidate if c in trial else Normal)(c) for c in Color], seed=seed)
+    dice = Random(seed ^ 0x230)
+    s = g.state
+    stats = [Counter(), Counter()]
+    deals = []
+    while not g.winning_color() and s.num_turns < TURNS_LIMIT:
+        p = s.current_player()
+        c = p.color
+        a = p.decide(g, g.playable_actions)
+        record = (
+            ActionRecord(a, (dice.randint(1, 6), dice.randint(1, 6)))
+            if a.action_type == T.ROLL
+            else None
+        )
+        g.execute(a, action_record=record)
+        k = a.action_type
+        row = stats[c in trial]
+        if k in (
+            T.OFFER_TRADE,
+            T.CONFIRM_TRADE,
+            T.COUNTER_TRADE,
+            T.ACCEPT_TRADE,
+            T.REJECT_TRADE,
+            T.ROLL,
+        ):
+            row[k.name] += 1
+        if k == T.END_TURN:
+            deals.clear()
+        if k == T.CONFIRM_TRADE:
+            stats[a.value[-1] in trial]["partner"] += 1
+            deals.append(a)
+        if k in PURCHASES:
+            for trade in deals.copy():
+                # Without these receipts, could we pay the same sequence?
+                hand = get_player_freqdeck(s, c)
+                if any(
+                    h + pay < get
+                    for h, pay, get in zip(hand, trade.value[:5], trade.value[5:10])
+                ):
+                    row["needed"] += 1
+                    deals.remove(trade)
+    winner = g.winning_color()
+    if not winner:
+        raise RuntimeError(f"Game incomplete on {seed}")
+    return {
+        "seed": seed,
+        "variant": "investment" if invest else "standard",
+        "swap": swap,
+        "trial_win": winner in trial,
+        "baseline": stats[0],
+        "trial": stats[1],
+    }
+
+
+def pair_for(doc, invest):
+    if doc.get("mode") == "EXPERT":
+        return Expert, InvestmentExpert if invest else TradeExpert
+    return Normal, InvestmentNormal if invest else TradeNormal
+
+
+def replay(path, invest=False):
+    """Compare each historical choice independently, keeping the log fixed."""
+    doc = json.loads(Path(path).read_text())
+    game = restore(doc, "0")
+    policies = pair_for(doc, invest)
+    for index, entry in enumerate(doc["head"]["action_records"], 1):
+        rec = action_record_from_json(entry)
+        a = rec.action
+        if a.color != Color.RED and a.action_type in {
+            T.ACCEPT_TRADE,
+            T.REJECT_TRADE,
+            T.COUNTER_TRADE,
+            T.CONFIRM_TRADE,
+            T.CANCEL_TRADE,
+        }:
+            choices = [
+                cls(a.color).decide(game, game.playable_actions) for cls in policies
+            ]
+            if not all(
+                is_valid_action(game.playable_actions, game.state, m) for m in choices
+            ):
+                raise ValueError(f"Illegal choice at {index}")
+            yield {
+                "file": Path(path).name,
+                "move": index,
+                "seat": a.color.name,
+                "recorded": a.action_type.name,
+                "baseline": choices[0].action_type.name,
+                "trial": choices[1].action_type.name,
+                "changed": choices[0] != choices[1],
+            }
+        game.execute(a, validate_action=False, action_record=rec)
+
+
+def continuation(task):
+    """Hold actual hands fixed and compare two replies under the same future dice."""
+    path, index, seed, invest = task
+    doc = json.loads(Path(path).read_text())
+    game = restore(doc, str(index - 1))
+    hero = game.state.current_color()
+    if not game.state.is_resolving_trade or hero == Color.RED:
+        raise ValueError("Expected a bot trade decision")
+    policies = pair_for(doc, invest)
+    choices = [p(hero).decide(game, game.playable_actions) for p in policies]
+    if choices[0] == choices[1]:
+        raise ValueError("Both bots already agree")
+    outcomes = []
+    for move in choices:
+        g = game.copy()
+        s = g.state
+        s.players = [Normal(c) for c in s.colors]
+        s.random = g.random = Random(seed)
+        Random(seed ^ 0xCD).shuffle(s.development_listdeck)
+        dice = Random(seed ^ 0x230)
+        g.execute(move)
+        while not g.winning_color() and s.num_turns < TURNS_LIMIT:
+            a = s.current_player().decide(g, g.playable_actions)
+            roll = (
+                ActionRecord(a, (dice.randint(1, 6), dice.randint(1, 6)))
+                if a.action_type == T.ROLL
+                else None
+            )
+            g.execute(a, action_record=roll)
+        if not g.winning_color():
+            raise RuntimeError("Incomplete continuation")
+        outcomes.append(g.winning_color() == hero)
+    return {
+        "file": Path(path).name,
+        "move": index,
+        "seed": seed,
+        "baseline_win": outcomes[0],
+        "trial_win": outcomes[1],
+    }
+
+
+def report(rows):
+    """Aggregate rates by policy and compare sweeps across independent boards."""
+    paired = defaultdict(dict)
+    counts = {"baseline": Counter(), "trial": Counter()}
+    variants = set()
+    for row in rows:
+        seed, swap = row["seed"], row["swap"]
+        variants.add(row.get("variant", "standard"))
+        if swap not in (0, 1) or swap in paired[seed]:
+            raise ValueError("Repeated or invalid seat assignment")
+        paired[seed][swap] = row["trial_win"]
+        for name, stats in counts.items():
+            stats.update(row[name])
+    if not paired or len(variants) != 1 or any(len(v) != 2 for v in paired.values()):
+        raise ValueError("Supply complete paired boards for a single candidate")
+    wins = Counter(sum(v.values()) for v in paired.values())
+    n = wins[0] + wins[2]
+    tail = sum(comb(n, k) for k in range(min(wins[0], wins[2]) + 1)) / 2**n
+    for row in counts.values():
+        row["purchase_share"] = row["needed"] / max(1, row["CONFIRM_TRADE"])
+        row["purchases_per_turn"] = row["needed"] / max(1, row["ROLL"])
+    return {
+        "boards": len(paired),
+        "trial_wins": 2 * wins[2] + wins[1],
+        "trial_sweeps": wins[2],
+        "baseline_sweeps": wins[0],
+        "split": wins[1],
+        "two_sided_p": min(1.0, 2 * tail),
+        **counts,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--start", type=int, default=73000000)
+    parser.add_argument("--boards", type=int, default=96)
+    parser.add_argument("--workers", type=int, default=5)
+    parser.add_argument("--replay", nargs="+")
+    parser.add_argument("--fork", action="append", metavar="SAVE:MOVE")
+    parser.add_argument("--invest", action="store_true")
+    parser.add_argument("--report", nargs="+", metavar="JSONL")
+    args = parser.parse_args()
+    if args.report:
+        rows = [
+            json.loads(line)
+            for file in args.report
+            for line in Path(file).read_text().splitlines()
+            if line.strip()
+        ]
+        print(json.dumps(report(rows), indent=2))
+        return
+    if min(args.boards, args.workers) < 1:
+        parser.error("Boards and workers must be positive")
+    if args.fork:
+        forks = [f.rsplit(":", 1) for f in args.fork]
+        tasks = (
+            (path, int(move), args.start + i, args.invest)
+            for i in range(args.boards)
+            for path, move in forks
+        )
+        with ProcessPoolExecutor(args.workers) as pool:
+            for result in pool.map(continuation, tasks):
+                print(json.dumps(result), flush=True)
+        return
+    if args.replay:
+        for path in args.replay:
+            for row in replay(path, args.invest):
+                print(json.dumps(row))
+        return
+    with ProcessPoolExecutor(args.workers) as pool:
+        for row in pool.map(
+            match,
+            (
+                (i, j, args.invest)
+                for i in range(args.start, args.start + args.boards)
+                for j in range(2)
+            ),
+        ):
+            print(json.dumps(row), flush=True)
+
+
+if __name__ == "__main__":
+    main()
