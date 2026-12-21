@@ -103,3 +103,25 @@ test("a short hand can counter in place and keep the other players’ replies vi
   click("Decline");
   expect(submit).toHaveBeenCalledWith(["RED","REJECT_TRADE",terms]);
 });
+
+test("asking Blue about one wood keeps the two-wood offer available",async()=>{
+  const terms=[0,0,0,1,0,2,0,0,0,0];
+  const game=makeGameState({colors:["BLUE","RED","WHITE","ORANGE"],current_turn_index:0,
+    current_prompt:"DECIDE_TRADE",current_color:"RED",action_records:[[["BLUE","OFFER_TRADE",terms],null]]});
+  const submit=vi.fn().mockResolvedValue(undefined);
+  const check=vi.fn().mockResolvedValue({ok:true,json:async()=>({interested:false})});
+  vi.stubGlobal("fetch",check);
+  try {
+    render(<Negotiation game={game} color="RED" proposer="BLUE" hand={[2,0,0,0,0]} counters={{}}
+      replies={[["RED","REJECT_TRADE",terms],["RED","ACCEPT_TRADE",terms]]} submit={submit}/>);
+    click("Counteroffer");
+    click("Decrease Give wood");
+    click("Ask Blue first");
+    expect(await screen.findByText(/Blue would pass/)).toBeVisible();
+    expect(JSON.parse(check.mock.calls[0][1].body)).toEqual({state_index:game.state_index,terms:[0,0,0,1,0,1,0,0,0,0]});
+    expect(submit).not.toHaveBeenCalled();
+    click("Back to offer");
+    click("Accept");
+    expect(submit).toHaveBeenCalledWith(["RED","ACCEPT_TRADE",terms]);
+  } finally { vi.unstubAllGlobals(); }
+});

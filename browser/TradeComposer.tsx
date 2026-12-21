@@ -8,19 +8,29 @@ export const bundleText = (counts: readonly (number | string)[]) =>
 
 type Offer = { hand: number[]; send: (terms: number[]) => Promise<void> };
 
-export function TradeEditor({hand, send, original, close, context}: Offer & {context?:ReactNode;original?:number[]; close:()=>void}) {
+type Quote = {name:string; ask:(terms:number[])=>Promise<boolean>};
+
+export function TradeEditor({hand, send, original, close, context, quote}: Offer & {quote?:Quote;context?:ReactNode;original?:number[]; close:()=>void}) {
   const [terms,setTerms] = useState<number[]>(() => original ?
     original.map((n,i) => i < 5 ? Math.min(n,hand[i]) : n) : Array(10).fill(0));
-  const [pending,setPending] = useState(false);
+  const [sending,setSending] = useState(false);
+  const [reply,setReply] = useState<"asking"|"yes"|"no"|"error">();
+  const pending = sending || reply==="asking";
   const [failed,setFailed] = useState(false);
   const give = terms.slice(0,5), get = terms.slice(5);
   const valid = give.some(Boolean) && get.some(Boolean) &&
     (!original || terms.some((n,i) => n !== original[i]));
+  async function askFirst() {
+    if (!quote || !valid || pending) return;
+    setReply("asking");
+    try { setReply(await quote.ask(terms) ? "yes" : "no"); }
+    catch { setReply("error"); }
+  }
   async function submit() {
     if (!valid || pending) return;
-    setPending(true);
+    setSending(true);
     try { await send(terms); close(); }
-    catch { setFailed(true); setPending(false); }
+    catch { setFailed(true); setSending(false); }
   }
   return <>
     <DialogTitle id="trade-title">{original ? "Counteroffer" : "Offer a trade"}</DialogTitle>
@@ -36,6 +46,7 @@ export function TradeEditor({hand, send, original, close, context}: Offer & {con
             const limit = terms[(offset ? 0 : 5)+i] ? 0 : offset ? 19 : hand[i];
             const label = (offset ? "Get " : "Give ")+r.toLowerCase();
             function change(value:number) {
+              setReply(undefined);
               setTerms(terms.map((n,j)=> j === index ? Math.max(0,Math.min(limit, Math.floor(value)||0)) : n));
             }
             return <td key={offset}><div className="stepper" data-selected={amount>0}>
@@ -55,10 +66,19 @@ export function TradeEditor({hand, send, original, close, context}: Offer & {con
           "Pick at least one card on each side."}
       </div>
     </DialogContent>
+    {quote && <div className="counter-check">
+        <Button disabled={!valid || pending || reply==="yes" || reply==="no"} onClick={askFirst}>
+          {reply==="asking" ? "Asking…" : "Ask "+quote.name+" first"}
+        </Button>
+        <span role="status">{reply==="yes" ? quote.name+" is interested. Another player could still win the trade." :
+          reply==="no" ? quote.name+" would pass. The original offer is still open." :
+          reply==="error" ? "Couldn’t check. Reopen the game to check the latest offer." :
+          "Asking keeps the original open. Sending replaces it."}</span>
+    </div>}
     <DialogActions>
       <Button disabled={pending} onClick={close}>{original ? "Back to offer" : "Cancel"}</Button>
       <Button disabled={!valid || pending} variant="contained" onClick={submit}>
-        {pending ? "Sending…" : original ? "Send counteroffer" : "Send offer"}
+        {sending ? "Sending…" : original ? "Send counteroffer" : "Send offer"}
       </Button>
     </DialogActions>
   </>;

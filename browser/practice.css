@@ -825,3 +825,6 @@
 .build-confirm {display:flex;gap:8px;padding:0 6px 6px}
 .build-confirm button {flex:1;min-height:44px;background:#e4ebdf}
 .build-confirm button:last-child {background:#145741;color:white}
+.offer-sheet:has(.counter-check) .offer-preview {min-height:0;margin:8px 0}
+.counter-check {display:flex;align-items:center;gap:10px;margin:0 12px;padding:8px 0;border-top:1px solid #d3d9cc;color:#40594f;font:14px/1.35 system-ui}
+.counter-check button.MuiButton-root {background:#e4ecdf;flex:none;padding-inline:10px}

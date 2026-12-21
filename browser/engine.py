@@ -9,6 +9,7 @@ from catanatron.apply_action import yield_resources
 from catanatron.state_functions import player_key
 from catanatron.models.map import PORT_DIRECTION_TO_NODEREFS, build_map
 from catanatron.models.player import HumanPlayer
+from catanatron.models.enums import ActionType
 from catanatron.serialization import (
     SCHEMA_VERSION, action_from_json, action_record_from_json, state_from_json,
     state_to_json, web_view,
@@ -179,6 +180,33 @@ def control(doc, body, switch):
     return 200, status(game, doc)
 
 
+def check_counter(doc, body):
+    """Ask the proposer about a price without consuming Red's formal reply."""
+    check(isinstance(body, dict) and set(body) == {"state_index", "terms"})
+    terms = body["terms"]
+    check(isinstance(terms, list) and len(terms) == 10 and
+          all(type(n) is int and 0 <= n <= 19 for n in terms))
+    # This restore is disposable. Never checkpoint the quote or advance live RNG.
+    game = restore(doc)
+    check(doc["controller"] == "human" and game.winning_color() is None and
+          type(body["state_index"]) is int and body["state_index"] == len(game.state.action_records)
+          and any(a.color == Color.RED and a.action_type == ActionType.REJECT_TRADE
+                  for a in game.playable_actions), 409)
+    try:
+        game.execute(action_from_json(["RED", "COUNTER_TRADE", terms]))
+    except ValueError:
+        raise Rejected(400) from None
+    # Keep existing replies. Don't predict or query the hands of remaining seats.
+    while True:
+        decline = next((a for a in game.playable_actions if a.action_type == ActionType.REJECT_TRADE), None)
+        if decline is None:
+            break
+        game.execute(decline)
+    choice = game.state.current_player().decide(game, game.playable_actions)
+    return 200, {"interested": choice.action_type == ActionType.CONFIRM_TRADE and
+                 choice.value[10] == Color.RED}
+
+
 def act(doc, body):
     check(doc["controller"] == "human", 409)
     game = restore(doc)
@@ -245,6 +273,8 @@ def route(method, path, body):
         return control(doc, body, True)
     if method == "POST" and resource == "controller/step":
         return control(doc, body, False)
+    if method == "POST" and resource == "counter-check":
+        return check_counter(doc, body)
     if method == "POST" and resource == "actions":
         return act(doc, body)
     notes = doc["notes"]

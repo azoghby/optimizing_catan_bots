@@ -1,3 +1,4 @@
+import {localFetch} from "../bridge";
 import {seatName} from "./Exchange";
 export {seatName};
 import { Exchange, TradeCards } from "./Pieces";
@@ -138,6 +139,15 @@ export default function Negotiation({ game, accepted = [], replies, color, propo
   const original = reject?.[2]?.slice(0,10).map(Number);
   const reverse = (terms: number[]) => [...terms.slice(5,10), ...terms.slice(0,5)];
 
+  async function ask(terms:number[]) {
+    if (!game) throw Error();
+    const result = await localFetch("/api/games/"+game.game.id+"/counter-check", {
+      method:"POST", body:JSON.stringify({state_index:game.state_index,terms:reverse(terms)}),
+    });
+    if (!result.ok) throw Error();
+    return (await result.json()).interested as boolean;
+  }
+
   async function act(action: GameAction) {
     if (pending) return;
     setPending(true);
@@ -157,6 +167,7 @@ export default function Negotiation({ game, accepted = [], replies, color, propo
         tabIndex={-1} ref={focusOffer}
         onKeyDown={e => { if (e.key === "Escape") setOpen(false); }}>
       {editing && original ? <TradeEditor context={offer && <Responses offer={offer}/>}  hand={hand} original={reverse(original)}
+        quote={game ? {name:seatName(proposer),ask} : undefined}
         close={()=>setEditing(false)} send={terms=>submit([color, "COUNTER_TRADE", reverse(terms)])}/> : <>
       <DialogTitle id="negotiation-title">{reject ? seatName(proposer)+" offers a trade" :
         accepting.length ? acceptedText(accepting,proposer) : "Choose a trading partner"}</DialogTitle>

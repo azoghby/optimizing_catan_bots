@@ -26,6 +26,45 @@ class BrowserEngineTests(unittest.TestCase):
         self.assertEqual(status, expected, payload.get("error") if isinstance(payload, dict) else payload)
         return json.loads(json.dumps(payload))
 
+    def test_counter_check_keeps_blue_offer_open(self):
+        from catanatron.state import ActionPrompt
+        from catanatron.models.enums import ActionType as T
+
+        doc = engine.load(self.gid)
+        game = engine.restore(doc)
+        state = game.state
+        blue, red = engine.Color.BLUE, engine.Color.RED
+        state.current_player_index = state.current_turn_index = state.colors.index(blue)
+        state.is_initial_build_phase = False
+        state.current_prompt = ActionPrompt.PLAY_TURN
+        state.player_state[engine.player_key(state, blue)+"_HAS_ROLLED"] = True
+        state.player_state[engine.player_key(state, blue)+"_WHEAT_IN_HAND"] = 1
+        state.player_state[engine.player_key(state, red)+"_WOOD_IN_HAND"] = 2
+        original = [0,0,0,1,0, 2,0,0,0,0]
+        game.execute(engine.action_from_json(["BLUE","OFFER_TRADE",original]))
+        while state.current_color() != red:
+            game.execute(next(a for a in game.playable_actions if a.action_type == T.REJECT_TRADE))
+        doc["head"] = engine.state_to_json(game)
+        engine.save(doc)
+        before = self.file.read_bytes()
+        request = dict(state_index=len(state.action_records), terms=[0,0,0,1,0, 1,0,0,0,0])
+        for interested in (True, False):
+            def choose(bot, current, choices):
+                self.assertEqual(bot.color, blue)
+                self.assertEqual(current.state.current_color(), blue)
+                target = T.CONFIRM_TRADE if interested else T.CANCEL_TRADE
+                return next(a for a in choices if a.action_type == target)
+            with patch.object(engine.Normal, "decide", choose):
+                self.assertEqual(self.call("POST", "counter-check", request), {"interested":interested})
+        self.call("POST", "counter-check", dict(request, terms=original), 400)
+        self.call("POST", "counter-check", dict(request, terms=[0,0,0,1,0, 3,0,0,0,0]), 400)
+        self.assertEqual(self.file.read_bytes(), before)
+        resumed = self.call("GET", "states/latest")
+        accept = next(a for a in resumed["current_playable_actions"] if a[1]=="ACCEPT_TRADE")
+        self.assertEqual(accept[2][:10], original)
+        self.call("POST", "actions", accept)
+        self.call("POST", "counter-check", request, 409)
+
     def test_second_card_survives_knight_play_and_resume(self):
         from catanatron.state import ActionPrompt
         from catanatron.state_functions import player_clean_turn
