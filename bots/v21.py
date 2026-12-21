@@ -15,7 +15,7 @@ from experiments.midgame_world import sampled_game
 
 from .army_draw import point_draw_chance
 from .endgame import capture_distance, rates, road_finish_chance
-from .land_strategy import CITY, DEVELOPMENT, SETTLEMENT
+from .land_strategy import CITY, DEVELOPMENT, SETTLEMENT, LandPlan
 from .opponent import History
 from .practice import TrialNormal, tactical_rollout
 from .trade_policy import TradeTable
@@ -183,6 +183,51 @@ class IntentTable(TradeTable):
         return risk + self.leader_pressure(partner) * (0.16 * support + 0.1 * demand)
 
 
+def site_denial(board, node, rival, style):
+    """Value the loss of the rival's best accessible production after our build."""
+    if style == "uncertain":
+        return 0.0
+    sites = board.buildable_node_ids(rival)
+    blocked = {node, *board.buildable_subgraph[node]}
+    if not blocked.intersection(sites):
+        return 0.0
+    favorite = {
+        "road": ("WOOD", "BRICK"),
+        "development": ("WHEAT", "ORE", "SHEEP"),
+    }.get(style, ())
+    owned = board.get_player_port_resources(rival) if style == "port" else set()
+
+    def value(n):
+        income = sum(
+            rate * (1.5 if resource in favorite else 1.0)
+            for resource, rate in board.map.node_production[n].items()
+        )
+        if style == "port" and any(
+            n in nodes and resource not in owned
+            for resource, nodes in board.map.port_nodes.items()
+        ):
+            income += 0.10
+        return income
+
+    removed = max(value(n) for n in sites if n in blocked)
+    fallback = max((value(n) for n in sites if n not in blocked), default=0.0)
+    return min(0.06, 0.15 * max(0.0, removed - fallback))
+
+
+class IntentPlan(LandPlan):
+    def adjust_purchases(self, cards):
+        """Retain the standard development purchase scores."""
+
+    def building_gain(self, kind, node):
+        gain = super().building_gain(kind, node)
+        if kind != T.BUILD_SETTLEMENT or self.initial or self.defensive_sites.get(node):
+            return gain
+        return gain + max(
+            (site_denial(self.board, node, c, p.style) for c, p in self.table.profiles),
+            default=0.0,
+        )
+
+
 def immediate(game, actions):
     """Only deterministic builds, never inspect a card draw or a dice result."""
     color = game.state.current_color()
@@ -249,12 +294,20 @@ class V21(TrialNormal):
 
     def select_move(self, color, hand, board, actions, offered, table):
         kinds = {a.action_type for a in actions}
-        if kinds & {T.REJECT_TRADE, T.CONFIRM_TRADE, T.MOVE_ROBBER} or (
-            T.END_TURN in kinds
-            and any(
-                s.points >= table.target_points - 4
-                for s in table.seats
-                if s.color != color
+        compare_sites = (
+            not table.initial
+            and sum(a.action_type == T.BUILD_SETTLEMENT for a in actions) > 1
+        )
+        if (
+            compare_sites
+            or kinds & {T.REJECT_TRADE, T.CONFIRM_TRADE, T.MOVE_ROBBER}
+            or (
+                T.END_TURN in kinds
+                and any(
+                    s.points >= table.target_points - 4
+                    for s in table.seats
+                    if s.color != color
+                )
             )
         ):
             seats = []
@@ -282,7 +335,13 @@ class V21(TrialNormal):
                 if self.pressure:
                     self.pressure[s.color] *= 1 + pressure
             table = IntentTable(
-                **vars(replace(table, seats=tuple(seats))),
+                **vars(
+                    replace(
+                        table,
+                        seats=tuple(seats),
+                        plan_type=IntentPlan if compare_sites else table.plan_type,
+                    )
+                ),
                 profiles=tuple(self.profiles.items()),
             )
             try:

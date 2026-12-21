@@ -1,9 +1,11 @@
+import itertools
 import unittest
 from dataclasses import replace
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from catanatron import Color, Game
-from catanatron.models.enums import Action
+from catanatron.models.enums import RESOURCES, Action
 from catanatron.models.enums import ActionType as T
 from catanatron.serialization import state_to_json
 from catanatron.state_functions import player_key
@@ -13,7 +15,10 @@ from bots.v20 import candidates, search
 from bots.v21 import (
     V21,
     Evidence,
+    IntentPlan,
+    IntentTable,
     Journal,
+    Profile,
     V21Expert,
     belief,
     finish_reserve,
@@ -21,6 +26,7 @@ from bots.v21 import (
     profile,
     rollout,
     sampler,
+    site_denial,
 )
 from browser.engine import Normal
 from evaluations.v21_learn import fit
@@ -28,6 +34,58 @@ from evaluations.v21_review import recorded_reply, screen
 
 
 class Beliefs(unittest.TestCase):
+    def test_strategy_only_rewards_denying_a_better_site(self):
+        # Our node 0 eliminates neighboring node 1. Node 2 stays open.
+        board = SimpleNamespace(
+            buildable_subgraph={0: [1]},
+            buildable_node_ids=lambda c: [1, 2],
+            get_player_port_resources=lambda c: set(),
+            map=SimpleNamespace(
+                node_production={1: {"WOOD": 0.2}, 2: {"ORE": 0.2}},
+                port_nodes={"SHEEP": [1, 3]},
+            ),
+        )
+        self.assertGreater(site_denial(board, 0, Color.BLUE, "road"), 0)
+        self.assertGreater(site_denial(board, 0, Color.BLUE, "port"), 0)
+        for style in ("uncertain", "development", "hybrid"):
+            self.assertEqual(site_denial(board, 0, Color.BLUE, style), 0)
+        board.map.node_production[2] = {"WOOD": 0.2}
+        self.assertEqual(site_denial(board, 0, Color.BLUE, "road"), 0)
+
+    def test_opponent_styles_break_a_close_settlement_choice(self):
+        board = Game([V21(c) for c in Color], seed=1).state.board
+        red, blue, white = Color.RED, Color.BLUE, Color.WHITE
+        for c, n in ((red, 1), (blue, 21), (white, 7)):
+            board.build_settlement(c, n, initial_build_phase=True)
+        for c, path in (
+            (red, [1, 0, 20]),
+            (red, [1, 2, 9]),
+            (blue, [21, 19, 20]),
+            (white, [7, 8, 9]),
+        ):
+            for edge in itertools.pairwise(path):
+                board.build_road(c, tuple(sorted(edge)))
+        actions = [
+            Action(red, T.BUILD_SETTLEMENT, n) for n in board.buildable_node_ids(red)
+        ]
+        self.assertEqual([a.value for a in actions], [9, 20])
+
+        def preferred(styles):
+            profiles = tuple(
+                (c, Profile(style, (), (), (), None, 0))
+                for c, style in zip((blue, white), styles)
+            )
+            table = IntentTable(
+                tuple(PublicSeat(c, 4, 4) for c in Color), red, profiles=profiles
+            )
+            plan = IntentPlan(
+                red, (1, 1, 1, 1, 0), board, table, dict.fromkeys(RESOURCES, 0.0)
+            )
+            return max(actions, key=plan.score).value
+
+        self.assertEqual(preferred(("road", "development")), 9)
+        self.assertEqual(preferred(("development", "road")), 20)
+
     def test_card_conservation_and_no_already_won_hands(self):
         pool = (1, 1, 1, 0, 0)
         p, both = belief(pool, 1, 4, (1.0,) * 5)
