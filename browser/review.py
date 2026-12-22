@@ -1,7 +1,9 @@
 """Replay Red's completed table without mutating the save or sampling future moves."""
+from copy import copy
+
 from catanatron import Color
 from catanatron.apply_action import yield_resources
-from catanatron.models.enums import ActionType as T
+from catanatron.models.enums import RESOURCES, ActionType as T
 from catanatron.serialization import action_record_from_json
 from catanatron.state_functions import player_num_resource_cards
 
@@ -37,9 +39,23 @@ def decision(game, action, move, turn):
                     build="city" if kind == T.BUILD_CITY else "settlement")
 
 
+def blocked_cards(board, bank, rolled):
+    """Red's incremental payout if only the robber were removed for this roll."""
+    tile = board.map.land_tiles.get(board.robber_coordinate)
+    if not tile or tile.number != rolled or not tile.resource:
+        return [0]*5
+    clear = copy(board)
+    clear.robber_coordinate = None
+    def payout(position):
+        return yield_resources(position, bank, rolled)[0].get(Color.RED, [0]*5)
+    return [max(0, a-b) for a, b in zip(payout(clear), payout(board))]
+
+
 def analyze(game, records):
     expected = [0]*5
     actual = [0]*5
+    stolen = [0]*5
+    blocked = [0]*5
     turns = 0
     decisions = []
     for move, entry in enumerate(records, 1):
@@ -47,6 +63,9 @@ def analyze(game, records):
         if record.action.action_type == T.ROLL:
             turns += 1
             rolled = sum(entry[1])
+            missed = blocked_cards(game.state.board, game.state.resource_freqdeck, rolled)
+            for i, n in enumerate(missed):
+                blocked[i] += n
             for number in range(2, 13):
                 if number == 7:
                     continue
@@ -56,11 +75,15 @@ def analyze(game, records):
                     if rolled == number:
                         actual[i] += n
         else:
+            if (record.action.action_type == T.MOVE_ROBBER
+                    and record.action.value[1] == Color.RED and record.result in RESOURCES):
+                stolen[RESOURCES.index(record.result)] += 1
             choice = decision(game, record.action, move, turns)
             if choice:
                 decisions.append(choice)
         game.execute(record.action, validate_action=False, action_record=record)
-    return dict(expected=[n/36 for n in expected], actual=actual, decisions=decisions)
+    return dict(expected=[n/36 for n in expected], actual=actual, decisions=decisions,
+                stolen=stolen, blocked=blocked)
 
 
 def alternative(game, chosen):

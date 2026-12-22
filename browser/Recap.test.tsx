@@ -29,11 +29,15 @@ import {ReviewBody} from "./Analysis";
 test("review links to the previous state and separates passing from production",()=>{
   const {container,getByText,unmount} = render(<ReviewBody id="example" data={{
     expected:[1,2,3,4,5],actual:[2,3,4,5,6],
+    stolen:[0,1,4,3,1],blocked:[0,0,0,10,0],
     decisions:[{kind:"pass",turn:6,build:"city",move:30,cards:8,limit:7},
       ...[2,4,25].map(move=>({kind:"site" as const,turn:0,build:"settlement" as const,move,
         chosen:{pips:5,tiles:[[6,"WOOD"]] as [number,"WOOD"][]},best:{pips:8,tiles:[[5,"ORE"],[9,"ORE"]] as [number,"ORE"][]}}))]
   }}/>);
   expect(container.querySelector("tbody tr:last-child td:last-child")?.textContent).toBe("+5.0");
+  const impact=container.querySelector('table[aria-label*="losses"]')!;
+  expect(Array.from(impact.querySelectorAll("tbody tr:last-child td"), el=>el.textContent)).toEqual(["9","10"]);
+  expect(impact.textContent).not.toContain("Wood");
   expect(container.querySelector('a[href="#/games/example/states/29"]')).toBeTruthy();
   expect(getByText("A city was available")).toBeTruthy();
   fireEvent.click(getByText("Review all 4 decisions"));

@@ -5,7 +5,7 @@ type Site = {tiles:[number,typeof resources[number]][]; pips:number};
 type Decision = {move:number; turn:number; build:"city"|"settlement"} & (
   {kind:"site"; can_compare?:boolean; chosen:Site; best:Site} | {kind:"pass"; cards:number; limit:number}
 );
-export type Review = {expected:number[]; actual:number[]; decisions:Decision[]};
+export type Review = {expected:number[]; actual:number[]; stolen?:number[]; blocked?:number[]; decisions:Decision[]};
 
 function SiteYield({site,label}: {site:Site;label:string}) {
   return <div className="site-yield">
@@ -108,6 +108,20 @@ export function ReviewBody({data,id}: {data:Review; id:string}) {
           <td>{mean.toFixed(1)}</td><td>{received}</td><td data-sign={Math.sign(delta)}>{delta>0?"+":""}{delta.toFixed(1)}</td></tr>;
       })}</tbody>
     </table>
+    {data.stolen && data.blocked && <section>
+      <h3>Robber impact</h3>
+      <p>Cards taken from your hand and production missed on rolls the bank could pay. Discards on a 7 are excluded.</p>
+      <table aria-label="Red’s losses to the robber">
+        <thead><tr><th>Resource</th><th>Stolen</th><th>Blocked</th></tr></thead>
+        <tbody>{resources.map((resource,i)=>{
+          const stolen=data.stolen?.[i] ?? 0, blocked=data.blocked?.[i] ?? 0;
+          if (!stolen && !blocked) return null;
+          return <tr key={resource}><th scope="row"><Piece name={resource}/>{resource[0]+resource.slice(1).toLowerCase()}</th>
+            <td>{stolen}</td><td>{blocked}</td></tr>;
+        })}
+        <tr><th scope="row">Total</th><td>{total(data.stolen)}</td><td>{total(data.blocked)}</td></tr></tbody>
+      </table>
+    </section>}
     <section>
       <h3>Decisions to revisit</h3>
       <p>Site comparisons count production only, before robber blocks and bank shortages. A lower yield can be worth a better resource mix.</p>
