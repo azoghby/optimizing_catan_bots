@@ -51,3 +51,28 @@ python browser/build.py --adaptive
 ```
 
 The initial timed batch started at seed 74000000 and used seven workers. To check a completed local save, run `python -m evaluations.v23_expert_replay --adaptive SAVE.json`.
+
+## 1,000-game validation at 46afe22
+
+Keep published Expert live. Revised V24 won 499 games and published Expert won 501. This independent run excludes the exploratory trials above. Each policy controlled two independent seats per game. Each of 500 fresh boards ran twice with seats swapped and matched dice streams. All 1,000 expected seed and seat combinations were present exactly once.
+
+V24 swept 88 boards, published Expert swept 89, and 323 split. The exact paired sign test gave p = 1.0. Resampling whole boards 5,000 times gave a 95% interval of 47.3% to 52.6% for V24's share of wins across its two seats. The earlier 28/48 result did not replicate.
+
+| Metric | Published Expert | Revised V24 |
+|---|---:|---:|
+| Confirmed trades | 11,101 | 10,637 |
+| Trades needed for a same-turn purchase | 4,666 | 4,672 |
+| Share of confirmations | 42.0% | 43.9% |
+| Such trades per 100 own rolls | 14.87 | 14.87 |
+| Median search (ms) | 1,253 | 1,076 |
+| 95th percentile search (ms) | 1,279 | 1,615 |
+| 95th percentile negotiation (ms) | 2.88 | 13.50 |
+
+The purchase measure removes net trade receipts while holding subsequent moves fixed. It cannot establish whether a different play would have been better. V24 traded less often while maintaining the same rate of trades funding purchases. Timing reflects local Python under load. Browser latency remains unmeasured here.
+
+To repeat with the environment above, run the following commands. Timed decisions can vary with processor load.
+
+```sh
+python -m evaluations.v23_trades --adaptive --start 74300000 --boards 500 --workers 8 >.local/v24/repeat.jsonl
+python -m evaluations.v23_trades --report .local/v24/repeat.jsonl
+```
