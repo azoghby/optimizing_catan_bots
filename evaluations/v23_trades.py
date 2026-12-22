@@ -4,9 +4,10 @@ import argparse
 import json
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from math import comb
+from math import ceil, comb
 from pathlib import Path
 from random import Random
+from time import perf_counter
 
 from catanatron import Color, Game
 from catanatron.game import TURNS_LIMIT, is_valid_action
@@ -22,18 +23,47 @@ PURCHASES = {T.BUILD_CITY, T.BUILD_SETTLEMENT, T.BUILD_ROAD, T.BUY_DEVELOPMENT_C
 
 
 def match(task):
-    seed, swap, invest = task
-    candidate = InvestmentNormal if invest else TradeNormal
+    seed, swap, invest, *settings = task
+    expert, worlds, compare_modes = settings or (False, 0, False)
+    baseline, candidate = pair_for({"mode": "EXPERT" if expert else "NORMAL"}, invest)
+    variant = "investment" if invest else "standard"
+    timings = [defaultdict(list), defaultdict(list)]
+    if expert:
+        variant += f"-expert-{worlds or 'timed'}"
+    if compare_modes:
+        baseline = InvestmentNormal if invest else TradeNormal
+        variant += "-vs-trade-normal"
     trial = {c for i, c in enumerate(Color) if (i + swap) % 2}
-    g = Game([(candidate if c in trial else Normal)(c) for c in Color], seed=seed)
+    g = Game([(candidate if c in trial else baseline)(c) for c in Color], seed=seed)
     dice = Random(seed ^ 0x230)
     s = g.state
+    if worlds:
+        for p in s.players:
+            if not isinstance(p, Expert):
+                continue
+            p.worlds = worlds
+            p.budget = float("inf")
     stats = [Counter(), Counter()]
     deals = []
     while not g.winning_color() and s.num_turns < TURNS_LIMIT:
         p = s.current_player()
         c = p.color
+        responding = s.is_resolving_trade
+        start = perf_counter()
         a = p.decide(g, g.playable_actions)
+        if expert:
+            elapsed = round((perf_counter() - start) * 1000, 3)
+            row = stats[c in trial]
+            if getattr(p, "last_search", None) is not None:
+                pairs, changed = p.last_search
+                row["searches"] += 1
+                row["pairs"] += pairs
+                row["switches"] += bool(changed)
+                row["under_two"] += pairs < 2
+                bucket = "search"
+            else:
+                bucket = "trade" if responding else "routine"
+            timings[c in trial][bucket].append(elapsed)
         record = (
             ActionRecord(a, (dice.randint(1, 6), dice.randint(1, 6)))
             if a.action_type == T.ROLL
@@ -71,7 +101,8 @@ def match(task):
         raise RuntimeError(f"Game incomplete on {seed}")
     return {
         "seed": seed,
-        "variant": "investment" if invest else "standard",
+        "variant": variant,
+        **({"ms": timings} if expert else {}),
         "swap": swap,
         "trial_win": winner in trial,
         "baseline": stats[0],
@@ -160,17 +191,44 @@ def continuation(task):
     }
 
 
+def latency(samples):
+    """Nearest-rank percentiles, in milliseconds."""
+    values = sorted(samples)
+    return {
+        "n": len(values),
+        "median": values[ceil(0.5 * len(values)) - 1],
+        "p95": values[ceil(0.95 * len(values)) - 1],
+        "max": values[-1],
+    }
+
+
+def board_interval(paired):
+    """Resample whole seat-swapped boards, preserving within-board dependence."""
+    rng = Random(230734)
+    rates = [sum(pair.values()) / 2 for _, pair in sorted(paired.items())]
+    n = len(rates)
+    if len(set(rates)) == 1:
+        return None
+    estimates = sorted(sum(rng.choices(rates, k=n)) / n for _ in range(5000))
+    return [estimates[124], estimates[4874]]
+
+
 def report(rows):
     """Aggregate rates by policy and compare sweeps across independent boards."""
     paired = defaultdict(dict)
     counts = {"baseline": Counter(), "trial": Counter()}
     variants = set()
+    timings = [defaultdict(list), defaultdict(list)]
     for row in rows:
         seed, swap = row["seed"], row["swap"]
         variants.add(row.get("variant", "standard"))
         if swap not in (0, 1) or swap in paired[seed]:
             raise ValueError("Repeated or invalid seat assignment")
         paired[seed][swap] = row["trial_win"]
+        if "ms" in row:
+            for totals, measurements in zip(timings, row["ms"], strict=True):
+                for bucket, values in measurements.items():
+                    totals[bucket].extend(values)
         for name, stats in counts.items():
             stats.update(row[name])
     if not paired or len(variants) != 1 or any(len(v) != 2 for v in paired.values()):
@@ -181,7 +239,16 @@ def report(rows):
     for row in counts.values():
         row["purchase_share"] = row["needed"] / max(1, row["CONFIRM_TRADE"])
         row["purchases_per_turn"] = row["needed"] / max(1, row["ROLL"])
+    extra = {}
+    if any(timings):
+        extra["trial_win_fraction_ci95"] = board_interval(paired)
+        extra["latency_ms"] = {
+            name: {k: latency(v) for k, v in times.items() if v}
+            for name, times in zip(counts, timings, strict=True)
+        }
     return {
+        **extra,
+        "variant": next(iter(variants)),
         "boards": len(paired),
         "trial_wins": 2 * wins[2] + wins[1],
         "trial_sweeps": wins[2],
@@ -201,7 +268,25 @@ def main():
     parser.add_argument("--fork", action="append", metavar="SAVE:MOVE")
     parser.add_argument("--invest", action="store_true")
     parser.add_argument("--report", nargs="+", metavar="JSONL")
+    parser.add_argument("--expert", action="store_true")
+    parser.add_argument(
+        "--compare-modes",
+        action="store_true",
+        help="Use the matching V23 Normal as the Expert opponent",
+    )
+    parser.add_argument(
+        "--worlds",
+        type=int,
+        default=0,
+        help="Fixed Expert samples per search, zero uses the published clock",
+    )
     args = parser.parse_args()
+    if (
+        args.worlds < 0
+        or ((args.worlds or args.compare_modes) and not args.expert)
+        or (args.expert and (args.replay or args.fork))
+    ):
+        parser.error("Use --expert for matched games only and --worlds with --expert")
     if args.report:
         rows = [
             json.loads(line)
@@ -233,7 +318,7 @@ def main():
         for row in pool.map(
             match,
             (
-                (i, j, args.invest)
+                (i, j, args.invest, args.expert, args.worlds, args.compare_modes)
                 for i in range(args.start, args.start + args.boards)
                 for j in range(2)
             ),
