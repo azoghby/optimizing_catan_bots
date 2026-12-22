@@ -39,3 +39,13 @@ Results append to `~/.config/catan-openhex/expert.jsonl` or `normal.jsonl`. Insp
 ## What the adapter sees
 
 The reference runner applies the server's per-seat filter before each decision. The hosted client consumes the same filtered state and events. Both reconstruct the board from placement history and use public resource totals and hand sizes to fill unknown card slots with deterministic placeholders. The practice bot's public action history supplies its opponent estimates. True hidden identities and future deck order are unavailable. During overlapping negotiations the bot answers one offer per request and keeps one counter per opponent for its own offer. It does not withdraw existing answers. The engine handles simultaneous trade completion, so the client refreshes state after a refused or uncertain submission.
+
+## First ranked game
+
+[CatanOfflineExpert](https://openhex.io/bots/d56fa91c3e5d4678) played Red in [game 3218543055a24830](https://openhex.io/games/3218543055a24830). It finished with five points. Blue won with 11 after claiming Longest Road. The client logged 225 successful actions and recovered from one rejection of an expired offer. No seat left. Expert made 22 counters and two were executed. Its six domestic deals included both counters. The winner also made six deals, so volume alone does not explain the result.
+
+Run a public replay report without credentials. The command accepts multiple game IDs. It reconstructs final points including hidden victory cards, attributes a deal to both participants and counts counter conversions for the author only.
+
+```sh
+.venv/bin/python -m evaluations.hexbridge.replay 3218543055a24830
+```
