@@ -1,6 +1,6 @@
 """Experimental domestic trade policies. No access to other players' hands."""
 
-from collections import Counter
+from collections import Counter, OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import lru_cache
@@ -40,7 +40,36 @@ class Outlook:
     scores: int
 
 
-def routes(board, seat, deck, limit):
+# Search branches share immutable geometry. Keep only public topology keys
+# and scalar answers, never a game, hand, or mutable Board.
+_distances = OrderedDict()
+
+
+def cached_distance(board, color, limit):
+    key = (
+        board.buildable_subgraph,
+        color,
+        limit,
+        board.road_color,
+        board.road_length,
+        frozenset(board.road_lengths.items()),
+        frozenset(board.roads.items()),
+        frozenset(board.buildings.items()),
+        frozenset(
+            frozenset(group) for group in board.connected_components.get(color, ())
+        ),
+    )
+    if key in _distances:
+        _distances.move_to_end(key)
+        return _distances[key]
+    value = capture_distance(board, color, limit)
+    if len(_distances) >= 256:
+        _distances.popitem(last=False)
+    _distances[key] = value
+    return value
+
+
+def routes(board, seat, deck, limit, cached=False):
     """One immutable route list per participant. Do not assume a road scores."""
     c = seat.color
     pieces = [kind for owner, kind in board.buildings.values() if owner == c]
@@ -70,7 +99,7 @@ def routes(board, seat, deck, limit):
         yield ROAD_SETTLEMENT, 1.08, 1, False
     if seat.has_road or seat.points < limit - 5:
         return
-    distance = capture_distance(board, c, 3)
+    distance = (cached_distance if cached else capture_distance)(board, c, 3)
     if distance:
         cost = (distance, distance, 0, 0, 0)
         yield cost, 2.0, 2, True
@@ -78,7 +107,9 @@ def routes(board, seat, deck, limit):
             yield tuple(a + b for a, b in zip(cost, CITY)), 3.0, 3, True
 
 
-def reviewer(board, table, hero, hand, deck, memory=None, invest=False):
+def reviewer(
+    board, table, hero, hand, deck, memory=None, invest=False, forecast_replies=False
+):
     """Return a decision-local price adjustment for all bids and counterbids.
 
     Positive values favor declining. A negative value is only a small credit
@@ -99,7 +130,7 @@ def reviewer(board, table, hero, hand, deck, memory=None, invest=False):
     @lru_cache(None)
     def menu(c):
         return rates(board, c), tuple(
-            routes(board, seats[c], deck, table.target_points)
+            routes(board, seats[c], deck, table.target_points, forecast_replies)
         )
 
     @lru_cache(None)
@@ -122,7 +153,9 @@ def reviewer(board, table, hero, hand, deck, memory=None, invest=False):
 
     @lru_cache(None)
     def next_turn():
-        return RoundForecast(board, hero, len(table.seats))
+        order = tuple(seats)
+        rolls = (order.index(hero) - order.index(table.turn_color)) % len(order)
+        return RoundForecast(board, hero, rolls or len(order))
 
     @lru_cache(None)
     def prospects(cards):
@@ -158,7 +191,7 @@ def reviewer(board, table, hero, hand, deck, memory=None, invest=False):
             cost += 0.13 + 0.12 * min(2, -net)
         if (
             invest
-            and active
+            and (active or forecast_replies)
             and old.ready <= 0.25
             and own <= 0
             and cost > 0
@@ -167,7 +200,11 @@ def reviewer(board, table, hero, hand, deck, memory=None, invest=False):
             # Discount only our own opportunity cost. A forecast must never
             # cancel the price of financing an opponent's finish.
             improvement = prospects(after) - prospects(hand)
-            if progress > 0 or improvement > 0:
+            if forecast_replies:
+                # Cap the credit against our own cost before adding discard,
+                # Monopoly and opponent risk.
+                cost -= min(cost, 0.25, max(0.0, improvement))
+            elif progress > 0 or improvement > 0:
                 cost = max(
                     0.0, cost - max(0.0, progress) * 0.40 - max(0.0, improvement)
                 )
@@ -220,6 +257,7 @@ class TradeReview:
     # trade decisions, not for unrelated robber or construction decisions.
     endgame_checks = True
     invest = False
+    forecast_replies = False
 
     def decide(self, game, playable_actions):
         self._deck_available = bool(game.state.development_listdeck)
@@ -245,6 +283,7 @@ class TradeReview:
                 self._deck_available,
                 memory,
                 self.invest,
+                self.forecast_replies,
             )
             table = ReviewedTable(**vars(table), review=review)
         else:

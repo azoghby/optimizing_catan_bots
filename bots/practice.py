@@ -51,19 +51,26 @@ class Expert(Normal):
     worlds = 10
     rounds = 2
 
+    def search_settings(self, game, choices):
+        return self.budget, self.rounds, tactical_rollout
+
+    def compare(self, game, choices, started):
+        budget, rounds, rollout = self.search_settings(game, choices)
+        return search(game, choices, self.worlds, rounds, started + budget,
+                      rollout=rollout)
+
     def decide(self, game, playable_actions):
         self.last_search = None
-        deadline = monotonic() + self.budget
+        started = monotonic()
         base = super().decide(game, playable_actions)
-        if monotonic() >= deadline:
+        if monotonic() >= started + self.budget:
             return base
         # Synthetic offers bypass Normal's price and acceptance checks.
         choices = [pair for pair in candidates(game, base)
                    if pair[0] == base or pair[0].action_type != T.OFFER_TRADE]
         if len(choices) < 2:
             return base
-        samples = search(game, choices, self.worlds, self.rounds, deadline,
-                         rollout=tactical_rollout)
+        samples = self.compare(game, choices, started)
         best = select(samples)
         self.last_search = (len(samples[0]), best)
         return choices[best][0]

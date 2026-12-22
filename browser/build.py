@@ -1,4 +1,5 @@
 """Build the static browser target after running setup.sh, without altering the local UI."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -19,7 +20,7 @@ def run(*args, cwd=CACHE):
     subprocess.run(args, cwd=cwd, check=True)
 
 
-def runtime():
+def runtime(adaptive=False):
     directory = CACHE / "package"
     if not (directory / "pyodide.js").exists():
         run("npm", "pack", "pyodide@" + VERSION, "--silent")
@@ -49,7 +50,19 @@ def runtime():
             if rel.parts[1] not in ("gym", "cli", "web"):
                 archive.write(path, rel.as_posix())
         archive.write(ROOT / ".upstream/LICENSE", "Catanatron-LICENSE")
-        archive.write(HERE / "engine.py", "engine.py")
+        if adaptive:
+            # Local trial only. Register after engine initialization so this
+            # cannot change the default build or the desktop mode registry.
+            for module in ("v23", "v24"):
+                archive.write(ROOT / "bots" / (module + ".py"), "bots/" + module + ".py")
+            archive.writestr("engine.py", (HERE / "engine.py").read_text() + """
+from bots.v24 import AdaptiveExpert
+class TrialExpert(AdaptiveExpert):
+    LABEL = "Expert"
+MODES["EXPERT"] = TrialExpert
+""")
+        else:
+            archive.write(HERE / "engine.py", "engine.py")
         archive.write(HERE / "review.py", "review.py")
         for module in ("__init__ army_draw bot endgame card_memory knight_inference card_timing development discard intelligence land_strategy "
                        "opening_plan player production_forecast race_search trade_policy turn_search threat_routes "
@@ -73,7 +86,10 @@ def change(file, old, new):
     path.write_text(text.replace(old, new))
 
 
-def main():
+def main(adaptive=False):
+    global UI, DIST
+    UI = CACHE / ("adaptive-ui" if adaptive else "ui")
+    DIST = UI / "dist"
     CACHE.mkdir(exist_ok=True, parents=True)
     if UI.exists():
         shutil.rmtree(UI)
@@ -288,7 +304,7 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
     # Old offline caches ignore query strings. Give both worker and engine
     # distinct paths so a fresh entry page cannot boot a previous policy.
     DIST.mkdir(exist_ok=True)
-    runtime()
+    runtime(adaptive)
     archive = DIST / "engine.zip"
     engine_name = "engine-" + hashlib.sha256(archive.read_bytes()).hexdigest()[:16] + ".zip"
     archive.rename(DIST / engine_name)
@@ -321,4 +337,7 @@ vi.mock('./src/bridge', () => ({localFetch: (...args: Parameters<typeof fetch>) 
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--adaptive", action="store_true",
+                        help="Build V24 in .local/web/adaptive-ui/dist, separate from the release")
+    main(parser.parse_args().adaptive)

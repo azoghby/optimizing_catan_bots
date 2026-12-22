@@ -24,9 +24,15 @@ PURCHASES = {T.BUILD_CITY, T.BUILD_SETTLEMENT, T.BUILD_ROAD, T.BUY_DEVELOPMENT_C
 
 def match(task):
     seed, swap, invest, *settings = task
-    expert, worlds, compare_modes = settings or (False, 0, False)
+    expert, worlds, compare_modes, *options = settings or (False, 0, False)
+    adaptive = bool(options and options[0])
     baseline, candidate = pair_for({"mode": "EXPERT" if expert else "NORMAL"}, invest)
     variant = "investment" if invest else "standard"
+    if adaptive:
+        from bots.v24 import AdaptiveExpert
+
+        candidate = AdaptiveExpert
+        variant = "adaptive"
     timings = [defaultdict(list), defaultdict(list)]
     if expert:
         variant += f"-expert-{worlds or 'timed'}"
@@ -280,7 +286,16 @@ def main():
         default=0,
         help="Fixed Expert samples per search, zero uses the published clock",
     )
+    parser.add_argument(
+        "--adaptive",
+        action="store_true",
+        help="Test V24 Expert against published Expert",
+    )
     args = parser.parse_args()
+    if args.adaptive:
+        if args.invest or args.compare_modes:
+            parser.error("Use --adaptive alone for V24")
+        args.expert = True
     if (
         args.worlds < 0
         or ((args.worlds or args.compare_modes) and not args.expert)
@@ -318,7 +333,15 @@ def main():
         for row in pool.map(
             match,
             (
-                (i, j, args.invest, args.expert, args.worlds, args.compare_modes)
+                (
+                    i,
+                    j,
+                    args.invest,
+                    args.expert,
+                    args.worlds,
+                    args.compare_modes,
+                    args.adaptive,
+                )
                 for i in range(args.start, args.start + args.boards)
                 for j in range(2)
             ),

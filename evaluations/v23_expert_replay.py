@@ -106,7 +106,7 @@ def outcome(records, index):
     return "no_deal"
 
 
-def audit(doc, worlds):
+def audit(doc, worlds, candidate=TradeExpert):
     game = restore(doc, "0")
     records = list(map(action_record_from_json, doc["head"]["action_records"]))
     counts = Counter()
@@ -123,7 +123,7 @@ def audit(doc, worlds):
                 alternate.state.development_listdeck != game.state.development_listdeck
             )
             moves = []
-            for policy in Expert, TradeExpert:
+            for policy in Expert, candidate:
                 result = decide(policy, game, worlds)
                 if result != decide(policy, alternate, worlds):
                     raise ValueError(
@@ -157,7 +157,15 @@ def main():
         default=2,
         help="Fixed paired worlds for active offers, no time cutoff",
     )
+    parser.add_argument(
+        "--adaptive", action="store_true", help="Compare V24 to published Expert"
+    )
     args = parser.parse_args()
+    candidate = TradeExpert
+    if args.adaptive:
+        from bots.v24 import AdaptiveExpert
+
+        candidate = AdaptiveExpert
     if args.worlds < 2:
         parser.error("Use at least two worlds")
     seen = set()
@@ -168,7 +176,9 @@ def main():
             parser.error("Duplicate game")
         seen.add(key)
         print(
-            json.dumps({"game": i, "worlds": args.worlds, **audit(doc, args.worlds)}),
+            json.dumps(
+                {"game": i, "worlds": args.worlds, **audit(doc, args.worlds, candidate)}
+            ),
             flush=True,
         )
 
