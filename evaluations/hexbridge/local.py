@@ -1,0 +1,85 @@
+"""Exercise the API adapter against the official four-player OpenHex engine."""
+
+import argparse
+import json
+from collections import Counter
+from random import Random
+from time import perf_counter
+
+from openhex import (
+    GameConfig,
+    GameState,
+    OpenHexEngine,
+    PlayerColor,
+    generate_standard_board,
+    to_json,
+)
+from openhex.json_codec import (
+    _action_from_json,
+    convert_event_field_names,
+    convert_state_field_names,
+    normalize_action_fields,
+    strip_static_board,
+)
+from services.hidden_info import filter_event_for_player, filter_state_for_player
+
+from .agent import Seat, eligible
+
+
+def run(seed, mode, seat):
+    engine = OpenHexEngine(Random(seed))
+    state = GameState.new_game(
+        GameConfig(), generate_standard_board(seed), list(PlayerColor)
+    )
+    board = convert_state_field_names(to_json(state))["board"]
+    hero = state.turn_order[seat].value
+    agents = {
+        c.value: Seat(board, mode if c.value == hero else "normal")
+        for c in state.turn_order
+    }
+    logs = {c: [] for c in agents}
+    kinds = Counter()
+    slowest = 0
+    for step in range(2500):
+        public = to_json(state)
+        names = sorted(agents, key=lambda c: c == public["currentPlayer"])
+        name = next(c for c in names if eligible(public, c))
+        view = convert_state_field_names(
+            strip_static_board(filter_state_for_player(public, name))
+        )
+        start = perf_counter()
+        move = agents[name].decide(view, name, logs[name])
+        slowest = max(slowest, perf_counter() - start)
+        action = _action_from_json(dict(normalize_action_fields(move), player=name))
+        result = engine.execute_action(state, action)
+        if not result.success:
+            raise ValueError((seed, step, name, move, result.error))
+        kinds[move["type"]] += 1
+        state = result.state
+        for e in result.events:
+            for c in agents:
+                logs[c].append(
+                    convert_event_field_names(filter_event_for_player(to_json(e), c))
+                )
+        if state.winner:
+            return {
+                "seed": seed,
+                "mode": mode,
+                "hero": hero,
+                "winner": state.winner.value,
+                "turns": state.turn_number,
+                "actions": step + 1,
+                "max_seconds": round(slowest, 3),
+                "counts": kinds,
+            }
+    raise RuntimeError((seed, "action limit", kinds))
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--seed", type=int, default=8001)
+    p.add_argument("--games", type=int, default=1)
+    p.add_argument("--mode", choices=["normal", "expert"], default="normal")
+    args = p.parse_args()
+    for i in range(args.games):
+        print(json.dumps(run(args.seed + i, args.mode, i % 4)), flush=True)

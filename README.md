@@ -35,6 +35,7 @@ Tested on Apple silicon. The Mac launcher is unsigned. Intel and Linux are unver
 
 | Start here | What you’ll find |
 | --- | --- |
+| [OpenHex benchmarks](docs/OPENHEX.md) | Test the bots locally or enter the four-player ladder |
 | [Bot strategy](bots/) | How the bots choose settlements, negotiate trades and plan turns |
 | [Browser game](browser/README.md) | Offline play, local saves and build instructions |
 | [Development and research](docs/DEVELOPMENT.md) | Run a local table, replay a decision or compare strategies |
