@@ -54,3 +54,20 @@ python -m evaluations.v24_forks --start 74400148 --boards 1 --workers 1 --offset
 ## Next experiment
 
 Test whether a counter is worth risking the deal when another player can supply the requested card. Estimate competing bids from visible replies and public resource history. Compare accept, counter and decline at the same position, including the possibility that the proposer gets a substitute partner. Prioritize positions where the deal enables a purchase or an award. Measure responder wins on fresh boards before changing the live policy.
+
+## V25 market trial
+
+Normal and Expert now decline an identical counter they already made on the same offer during unchanged bargaining. This uses the action log, survives reloads and resets on a completed exchange or other game action. Resending never earns a discount. Both arms below include this fix.
+
+MarketExpert is experimental. It conditions sampled proposer hands on the advertised bundle and adjusts the learned confirmation estimate for extra cards and competing buyers. An existing acceptance gets full weight. Potential competition from remaining seats gets half weight based on how often at least one can pay in those same samples. These are heuristic weights. The original price receives a discount on the opportunity cost only when competition exists, the proposer is below six estimated points, the responder loses neither cards nor immediate readiness, and no opponent risk penalty is removed.
+
+On 120 boards, V24 and V25 disagreed on 575 of 15,645 responses. Of those, 313 changed counter terms, 156 moved from counter to decline, 83 from decline to counter and 23 to acceptance. One disagreement sampled per eligible board yielded 118 positions and two paired futures each. The responder secured 24 deals under V24 and 52 under V25. Responder wins were 53 and 52 respectively. Only nine pairs changed the responder's win status. The board bootstrap interval for the win difference was −2.54 to +1.69 percentage points. Keep the market weights experimental. The sample measures selected replies under Normal continuations and does not estimate overall ladder strength.
+
+```sh
+python -m evaluations.v24_forks --market --start 74600000 --boards 120 --futures 2 > .local/v24/market.jsonl
+python -m evaluations.v24_fork_report .local/v24/market.jsonl
+```
+
+### External benchmark
+
+The [OpenHex guide](https://openhex.io/guide) documents a four-player ladder with hidden hands, random dice, normal robber and player trading. Its concurrent standing offers and revisable replies require an adapter for our sequential engine. Map board indices by topology, track offers by ID and preserve event visibility. Budget negotiations and the following move inside the shared 60-second deadline. Validate against public examples before entering ranked play. Track timeouts separately from strategic losses and report opponent mix alongside rating.

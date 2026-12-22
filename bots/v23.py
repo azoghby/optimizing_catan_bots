@@ -208,6 +208,11 @@ def reviewer(
                 cost = max(
                     0.0, cost - max(0.0, progress) * 0.40 - max(0.0, improvement)
                 )
+        # Only discount the opportunity cost of the original price. The
+        # opponent's purchase, award and finish penalties remain intact.
+        if (table.market and tuple(receive) + tuple(pay) == table.market.original
+                and own >= 0 and net >= 0 and other.threat < table.target_points - 4):
+            cost *= 1 - table.market.competition
         if not active and sum(hand) <= table.discard_limit < sum(after):
             cost += 0.12
         if own > 0 and new.scores > old.scores:

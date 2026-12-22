@@ -43,6 +43,9 @@ def summarize(rows):
 def report(rows):
     if not rows or len({r["seed"] for r in rows}) != len(rows):
         raise ValueError("Expected distinct board seeds")
+    comparisons = {tuple(r.get("policies", ("Expert", "AdaptiveExpert"))) for r in rows}
+    if len(comparisons) != 1:
+        raise ValueError("Do not mix different policies")
     counts = Counter()
     for r in rows:
         counts.update(r["counts"])
@@ -53,9 +56,15 @@ def report(rows):
               "6plus": [r for r in forks if r["rival"] >= 6]}
     for r in forks:
         groups.setdefault("/".join(r["kinds"]), []).append(r)
-    return dict(boards=len(rows), responses=sum(counts.values()),
+    summaries = {k: summarize(v) for k, v in groups.items()}
+    baseline, trial = comparisons.pop()
+    if baseline != "Expert":
+        for group in summaries.values():
+            if group:
+                group["baseline"] = group.pop("published")
+    return dict(policies=[baseline, trial], boards=len(rows), responses=sum(counts.values()),
                 changed=sum(v for k, v in counts.items() if k.endswith("*")),
-                counts=counts, groups={k: summarize(v) for k, v in groups.items()})
+                counts=counts, groups=summaries)
 
 
 if __name__ == "__main__":

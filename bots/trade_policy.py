@@ -66,6 +66,7 @@ class TradeTable:
     defend_road_trades: bool = False
     endgame: bool = False
     playable_hidden: int | None = None
+    market: object = None
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)
@@ -464,7 +465,12 @@ def counteroffer(original, hand, response_gain, board, color, table):
         rank = min(gain, 4.) * min(balance, 1.4)
         if table.learned_counter:
             from .counter_value import confirmation
-            rank *= confirmation(original, terms) / .26
+            chance = confirmation(original, terms)
+            if table.market:
+                chance *= table.market.fill_factor(terms)
+                if chance < .12:
+                    continue
+            rank *= chance / .26
         if rank > best_score:
             best, best_score = terms, rank
     return best

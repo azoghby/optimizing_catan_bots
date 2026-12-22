@@ -10,8 +10,33 @@ from .land_strategy import CITY, SETTLEMENT
 from .v20 import candidates, followup, search, select
 
 
+def repeated_counter(state, move):
+    """Replay the current bargaining sequence, including after a browser reload."""
+    proposer = state.colors[state.current_turn_index]
+    original = tuple(state.current_trade[:10])
+    same_price = False
+    for record in reversed(state.action_records):
+        a = record.action
+        if a.action_type == T.OFFER_TRADE:
+            if same_price and a.color == proposer and tuple(a.value[:10]) == original:
+                return True
+            same_price = False
+        elif a.action_type == T.COUNTER_TRADE and a.color == move.color:
+            same_price = tuple(a.value) == tuple(move.value)
+        elif a.action_type not in (T.ACCEPT_TRADE, T.REJECT_TRADE, T.COUNTER_TRADE, T.CANCEL_TRADE):
+            # A completed deal, build, roll or turn change invalidates old prices.
+            break
+    return False
+
+
 class Normal(PracticeFast):
     LABEL = "Normal"
+
+    def decide(self, game, playable_actions):
+        move = super().decide(game, playable_actions)
+        if move.action_type == T.COUNTER_TRADE and repeated_counter(game.state, move):
+            return next(a for a in playable_actions if a.action_type == T.REJECT_TRADE)
+        return move
 
 
 def trade_window(game, color):

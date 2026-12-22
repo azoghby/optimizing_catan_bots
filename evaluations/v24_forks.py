@@ -45,6 +45,10 @@ def finish(root, first, seed):
 
 def audit(task):
     seed, futures, *offset = task
+    policies = (Expert, AdaptiveExpert)
+    if len(offset) > 1 and offset[1]:
+        from bots.v25 import MarketExpert
+        policies = (AdaptiveExpert, MarketExpert)
     start = offset[0] if offset else 0
     game = Game([Normal(c) for c in Color], seed=seed)
     state = game.state
@@ -57,7 +61,7 @@ def audit(task):
         move = actor.decide(game, game.playable_actions)
         if state.is_resolving_trade and any(a.action_type == T.REJECT_TRADE for a in game.playable_actions):
             actions = [cls(actor.color).decide(game, game.playable_actions)
-                       for cls in (Expert, AdaptiveExpert)]
+                       for cls in policies]
             a, b = actions
             key = a.action_type.name + '/' + b.action_type.name
             counts[key + ('*' if a != b else '')] += 1
@@ -69,7 +73,7 @@ def audit(task):
         game.execute(move)
     if not game.winning_color():
         raise RuntimeError(seed)
-    row = dict(seed=seed, counts=counts)
+    row = dict(seed=seed, counts=counts, policies=[cls.__name__ for cls in policies])
     if sample:
         root, actions = sample
         s = root.state
@@ -92,9 +96,10 @@ if __name__ == '__main__':
     parser.add_argument('--workers', type=int, default=8)
     parser.add_argument('--futures', type=int, default=4)
     parser.add_argument('--offset', type=int, default=0)
+    parser.add_argument('--market', action='store_true', help='compare adaptive V24 with V25')
     args = parser.parse_args()
     if min(args.boards, args.workers, args.futures) < 1 or args.offset < 0 or args.offset + args.futures >= 2**24:
         parser.error("Expected positive counts and fewer than 2**24 futures")
     with ProcessPoolExecutor(args.workers) as pool:
-        for result in pool.map(audit, [(args.start+i, args.futures, args.offset) for i in range(args.boards)]):
+        for result in pool.map(audit, [(args.start+i, args.futures, args.offset, args.market) for i in range(args.boards)]):
             print(json.dumps(result), flush=True)
