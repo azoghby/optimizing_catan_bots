@@ -15,10 +15,19 @@ def rows(path):
             yield json.loads(line)
 
 
+def accepted_rows(path):
+    # R15 restarted from the start of the four-seat block that hit the old
+    # local action limit. Never double-count a partially completed block.
+    restarted = path.parent.name == "r15" and (ROOT/"r15tail"/path.name).exists()
+    for row in rows(path):
+        if not restarted or row["seed"] < 1810108:
+            yield row
+
+
 def paired(rounds, names):
     groups = {}
     for name in names:
-        group = [r for d in rounds for r in rows(ROOT/d/(name+".jsonl"))]
+        group = [r for d in rounds for r in accepted_rows(ROOT/d/(name+".jsonl"))]
         trials = summarize(group)
         if len(trials) != len(group) or not all(r["matched"] for r in group):
             raise ValueError("Duplicate trials or unmatched random streams")
@@ -60,8 +69,8 @@ if __name__ == "__main__":
         print(trial,n)
         total += n
     for d in sorted(ROOT.iterdir()):
-        if d.name in ("screen", "confirm", "r3tail") or (d.name.startswith("r") and d.name[1:].isdigit()):
-            n = sum(1 for p in d.glob("*.jsonl") for _ in rows(p))
+        if d.name in ("screen", "confirm", "r3tail", "r15tail", "cal") or (d.name.startswith("r") and d.name[1:].isdigit()):
+            n = sum(1 for p in d.glob("*.jsonl") for _ in accepted_rows(p))
             print(d.name,n)
             total += n
     print("Recorded local games including in-progress batches",total)

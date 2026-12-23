@@ -164,7 +164,15 @@ def play(api, mode, *, policy=None, revision=None):
                 raise
     while not active:
         time.sleep(4)
-        active = api("games?status=active")
+        # Losing a read while waiting does not remove our queue entry. Stay
+        # available for the match without resending the join request.
+        try:
+            active = api("games?status=active")
+        except HTTPError as exc:
+            if exc.code not in (408, 429, 500, 502, 503, 504):
+                raise
+        except (URLError, TimeoutError, ConnectionError):
+            continue
     print("Playing", active[0]["id"], file=sys.stderr, flush=True)
     result = match(api, active[0]["id"], mode, policy=policy)
     if policy is not None:
