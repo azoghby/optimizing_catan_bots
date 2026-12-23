@@ -124,6 +124,9 @@ def close(state, hero, actions, confirming):
 
 class Rival(Normal):
     """Use Normal's board decisions with a different public trade policy."""
+    def style(self, state):
+        return state.colors.index(self.color)
+
     def decide(self, game, playable_actions):
         state = game.state
         kinds = {m.action_type for m in playable_actions}
@@ -134,7 +137,7 @@ class Rival(Normal):
             accepted = close(state, self.color, playable_actions, False)
             if accepted:
                 return accepted
-            if state.colors.index(self.color) != 2:
+            if self.style(state) != 2:
                 return next(a for a in playable_actions if a.action_type == T.REJECT_TRADE)
             response = super().decide(game, playable_actions)
             if (response.action_type == T.COUNTER_TRADE
@@ -150,7 +153,7 @@ class Rival(Normal):
             sizes = {c: player_num_resource_cards(state, c) for c in state.colors}
             hand = tuple(get_player_freqdeck(state, self.color))
             worlds = memory.posterior(hand, sizes, True)[2]
-            offer = bid(game, self.color, worlds, state.colors[0] == self.color)
+            offer = bid(game, self.color, worlds, self.style(state) == 0)
             if offer and is_valid_action(playable_actions, state, offer):
                 return offer
         if move.action_type == T.OFFER_TRADE:
