@@ -26,3 +26,20 @@ python -m evaluations.goal_arena expert opening draft tactics --report
 ```
 
 Screen seeds start at 310000. The target rotates seats each board. Blocks of four alternate between three Normal rivals and a table with varying negotiation rules. Board-seeded random streams may diverge as action counts change. Timed decisions can also vary. Reserve seeds 410000 onward for independent validation and 510000 onward for subsequent revisions. Report paired win differences, bootstrap intervals and individual mismatches. Use the strongest credible candidate on the hosted ladder only after checking local legal moves, latency, targeted positions and held-out results. Keep exploratory candidates isolated.
+
+## 01:21 UTC · screening
+
+The [public benchmark](OPENHEX_COMPETITION.md) found early expansion worth testing. The [Longest Road audit](LONGEST_ROAD_PATCH.md) found a scoring discrepancy. Use the corrected simulation for both arms in later runs. This leaves the existing offline installation unchanged.
+
+On 128 initial OpenHex reference boards Expert won 29, opening 29, draft 27, tactics 32. These are exploratory timed runs on the original simulator. Expert won 67 of all 256 baseline games. The other three were only evaluated on the first 128. The maximum measured decision across the entire table was 1.719 seconds. Small results can depend on timed search.
+
+The no-search native study used seeds 320000–320511 and shared dice indexed by roll. Across 512 seeds the control won 129, access 135, trade 129, opening 128, draft 123 and tactics 123. None separated reliably. Access settled by roll 24 on 348 boards versus 331 for control. Tactics changed the winner indicator on only 14 boards, losing 10 and gaining four. Restrict the next test to winning Monopoly sequences and separate pass-only road defense. Do not infer that early expansion wins more from these counts.
+
+```sh
+python -m evaluations.goal_native .local/ladder/native.jsonl access trade opening draft tactics --boards 512 --workers 5
+sh evaluations/goal_engine.sh
+export PYTHONPATH="$PWD/.local/ladder/engine/catanatron:$PYTHONPATH"
+python -m evaluations.goal_arena expert access tactics mix --games 256 --workers 6 --seed 410000 --out .local/ladder/confirm --matched
+```
+
+The confirmation batch started on b936f41. Matched trials give each seed independent streams for dice, development cards and thefts, holding dice fixed across choices. The first full test suite on the patched runtime passed 447 tests including an exact check of all 4,454 public road positions.
