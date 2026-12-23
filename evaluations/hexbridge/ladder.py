@@ -59,7 +59,7 @@ def remaining(game):
     return (datetime.fromisoformat(deadline) - datetime.now(UTC)).total_seconds()
 
 
-def match(api, gid, mode):
+def match(api, gid, mode, *, policy=None):
     root = f"games/{gid}/"
     seat = None
     events = []
@@ -90,6 +90,8 @@ def match(api, gid, mode):
                     else api(root + "board")["board"]
                 )
                 seat = Seat(board, mode)
+                if policy is not None:
+                    seat.policy = policy
             if not eligible(d, hero):
                 time.sleep(1)
                 continue
@@ -151,7 +153,7 @@ def match(api, gid, mode):
             time.sleep(1)
 
 
-def play(api, mode):
+def play(api, mode, *, policy=None, revision=None):
     active = api("games?status=active")
     if not active and not api("queue/status")["queued"]["4p"]:
         try:
@@ -163,10 +165,27 @@ def play(api, mode):
         time.sleep(4)
         active = api("games?status=active")
     print("Playing", active[0]["id"], file=sys.stderr, flush=True)
-    result = match(api, active[0]["id"], mode)
+    result = match(api, active[0]["id"], mode, policy=policy)
+    if policy is not None:
+        result["policy"] = policy.__module__ + "." + policy.__qualname__
+        result["revision"] = revision
     print(json.dumps(result), flush=True)
     with (HOME / f"{mode}.jsonl").open("a") as log:
         print(json.dumps(result), file=log)
+    return result
+
+
+def client_lock(mode):
+    """Hold an exclusive advisory lock for the lifetime of a local ranked run."""
+    import fcntl
+
+    handle = (HOME / f"{mode}.lock").open("a")
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        handle.close()
+        raise RuntimeError("Another local ranked client holds this seat") from None
+    return handle
 
 
 def main():
@@ -192,8 +211,9 @@ def main():
     else:
         if args.games <= 0:
             parser.error("Expected a positive number of games")
-        for _ in range(args.games):
-            play(api, args.mode)
+        with client_lock(args.mode):
+            for _ in range(args.games):
+                play(api, args.mode)
 
 
 if __name__ == "__main__":
