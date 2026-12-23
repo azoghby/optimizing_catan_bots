@@ -21,3 +21,13 @@ R21 at ea04732 isolates six changes. See [openings](V2_OPENING.md), [threats](V2
 ```sh
 python -m evaluations.goal_arena auction v2opening v2threat v2dev v2plan v2bargain v2stratified --games 320 --workers 9 --seed 2410000 --out .local/ladder/r21 --matched
 ```
+
+## 20:41 UTC · R21 screen and R22 design
+
+All 2,240 requested games completed. A shell wrapper reported an error after the arena finished because zsh reserves the variable status. Checked every row count and the final arena report. Corrected the wrapper. On 320 boards Auction won 84. Opening won 79 (14 gains/19 losses), threat 87 (4/1), Monopoly 85 (3/2), plan 83 (31/32), bargaining 90 (32/26), stratified 87 (9/6). All paired intervals cross zero. Bargaining averaged 2.17 counters, off-turn deals rose from 3.68 to 4.26 and net cards rose only from 4.09 to 4.13. The [audit](V2_AUDIT.md) identified a winning cancellation and search choices overridden by downstream bid selection.
+
+R22 (9de18e6) combines threat, Monopoly and bargaining. Independent arms test [growth](V2_GROWTH.md), [Army development](V2_ENGINE.md) and charging for supplier benefit when selecting a counterparty. The transfer field introduced afterward draws exactly one Auction, one wheat-premium trader and one moderate countering dealer, shuffled independently of the hero seat. It is a new stress test.
+
+```sh
+python -m evaluations.goal_arena auction v2growth v2engine v2margin v2package --games 384 --workers 9 --seed 2510000 --out .local/ladder/r22 --matched
+```
