@@ -47,8 +47,9 @@ def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False,
         c.value: Seat(board, mode if c.value == hero else "normal")
         for c in state.turn_order
     }
-    for c, agent in agents.items():
-        policy = hero_policy if c == hero else rival_policy
+    for i, (c, agent) in enumerate(agents.items()):
+        rival = rival_policy[i] if isinstance(rival_policy, tuple) else rival_policy
+        policy = hero_policy if c == hero else rival
         if policy is not None:
             agent.policy = policy
     logs = {c: [] for c in agents}
