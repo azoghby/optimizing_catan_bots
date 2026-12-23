@@ -7,10 +7,56 @@ from unittest.mock import Mock, patch
 
 from evaluations.hexbridge.agent import eligible
 from evaluations.hexbridge.ladder import match, register
-from evaluations.hexbridge.position import terms
+from evaluations.hexbridge.position import Geometry, terms
+from evaluations.hexbridge.replay import summarize
 
 
 class Protocol(unittest.TestCase):
+    def test_replay_counts_only_settled_trades(self):
+        game = {
+            "gameId": "test", "status": "completed",
+            "players": [{"name": c, "color": c, "botId": c} for c in ("red", "blue")],
+            "events": [
+                {"type": "resourcesProduced", "production": {"blue": {"ore": 2}}},
+                {"type": "tradeProposed", "player": "blue", "tradeId": 1},
+                {"type": "tradeAccepted", "player": "red", "tradeId": 1},
+                {"type": "tradeProposed", "player": "red", "counterTo": 1, "tradeId": 2},
+                {"type": "tradeExecuted", "player": "red", "partner": "blue",
+                 "offering": {"wheat": 1}, "requesting": {"ore": 2}, "tradeId": 2},
+            ],
+        }
+        red, blue = summarize(game)["players"]
+        self.assertEqual(blue["production_total"], 2)
+        self.assertEqual(red["production_total"], 0)
+        self.assertEqual(red["trade_net"], {"wheat": -1, "ore": 2})
+        self.assertEqual(blue["trade_net"], {"wheat": 1, "ore": -2})
+        self.assertEqual((red["counter_deals"], blue["partner_deals"]), (1, 1))
+        self.assertEqual((red["deals"], blue["deals"], blue["direct_deals"]), (1, 1, 0))
+
+    def test_concurrent_responses_project_one_reply_and_all_transfers(self):
+        from types import SimpleNamespace
+        from evaluations.v18_trades import offer_features
+
+        s = SimpleNamespace(action_records=[])
+        offer = dict(type="tradeProposed", player="orange", tradeId=11,
+                     offering={"wheat": 1}, requesting={"sheep": 1, "ore": 1})
+        counter = dict(offer, player="white", tradeId=12, counterTo=11,
+                       offering={"sheep": 1}, requesting={"ore": 1})
+        Geometry.history(None, s, [
+            offer, counter,
+            dict(type="tradeRejected", player="white", tradeId=11),
+            dict(offer, tradeId=13),
+            dict(type="tradeCancelled", player="orange", tradeId=11),
+            dict(type="tradeAccepted", player="blue", tradeId=13),
+            dict(counter, type="tradeExecuted", partner="orange"),
+        ])
+        moves = [(r.action.color.name, r.action.action_type.name, r.action.value)
+                 for r in s.action_records]
+        self.assertEqual([m[1] for m in moves], [
+            "OFFER_TRADE", "COUNTER_TRADE", "OFFER_TRADE", "ACCEPT_TRADE", "CONFIRM_TRADE"
+        ])
+        self.assertEqual(len(offer_features(moves, "ORANGE", terms(offer), ["WHITE"])), 1)
+
     def test_offturn_filter(self):
         d = {
             "currentPlayer": "red",

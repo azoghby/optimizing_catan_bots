@@ -143,17 +143,24 @@ class Seat:
             if active
             else unanswered(d, hero)
         )
-        if not offers:
-            return {"type": "rejectTrade", "tradeId": d["trades"][0]["tradeId"]}
-        offer = offers[0]
-        tid = offer["tradeId"]
+        # Three rejections can close an original while its counters stay
+        # executable. Keep those choices in the normal confirmation policy.
+        offer = offers[0] if offers else None
+        tid = offer["tradeId"] if offer else None
         s.is_resolving_trade = True
-        s.current_trade = terms(offer) + (s.current_turn_index,)
         s.current_prompt = P.DECIDE_ACCEPTEES if active else P.DECIDE_TRADE
-        s.acceptees = tuple(c.name.lower() in offer["accepting"] for c in s.colors)
-        counters = {
-            color(t["proposer"]): t for t in d["trades"] if t["counterTo"] == tid
-        }
+        if offer:
+            s.current_trade = terms(offer) + (s.current_turn_index,)
+        accepting = offer["accepting"] if offer else ()
+        s.acceptees = tuple(c.name.lower() in accepting for c in s.colors)
+        counters = {}
+        for t in d["trades"]:
+            if offer and t["counterTo"] == tid:
+                counters[color(t["proposer"])] = t
+            elif not offer:
+                # One price per seat. If declined, its next price will be
+                # evaluated on the following state refresh.
+                counters.setdefault(color(t["proposer"]), t)
         s.counteroffers = tuple(
             terms(counters[c])[5:] + terms(counters[c])[:5] if c in counters else None
             for c in s.colors
@@ -168,6 +175,8 @@ class Seat:
                     "partner": partner.name.lower(),
                 }
             return {"type": "confirmTrade", "tradeId": counters[partner]["tradeId"]}
+        if not offer:
+            return {"type": "rejectTrade", "tradeId": d["trades"][0]["tradeId"]}
         if a.action_type == T.COUNTER_TRADE:
             v = a.value[5:] + a.value[:5]
             if not any(t["proposer"] == hero and terms(t) == v for t in d["trades"]):

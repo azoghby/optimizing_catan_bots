@@ -94,8 +94,8 @@ def match(api, gid, mode):
                 time.sleep(1)
                 continue
             # Allow concurrent replies, but reserve time for the next compulsory move.
-            if d["currentPlayer"] == hero and d["trades"]:
-                trade = d["trades"][0]
+            trade = next((t for t in d["trades"] if t["counterTo"] is None), None)
+            if d["currentPlayer"] == hero and trade is not None:
                 start = opened.setdefault(trade["tradeId"], time.monotonic())
                 if (
                     len(trade["accepting"] + trade["rejected"]) < 3

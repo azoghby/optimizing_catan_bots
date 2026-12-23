@@ -91,12 +91,28 @@ class Geometry:
 
     def history(self, s, events):
         offers = {}
+        # OpenHex allows simultaneous offers and a seat can counter and then
+        # reject. The decision model expects one response per seat for the
+        # current offer. Keep every executed transfer, including older offers.
+        active = None
+        answered = set()
+
+        def first_reply(trade_id, actor):
+            return (
+                trade_id == active
+                and actor not in answered
+                and actor != color(offers[trade_id]["player"])
+            )
+
         for e in events:
             if not e.get("player"):
                 continue
             c, k = color(e["player"]), e["type"]
 
             def record(kind, value=None, result=None, actor=c):
+                nonlocal active
+                if kind not in (T.OFFER_TRADE, T.COUNTER_TRADE, T.ACCEPT_TRADE, T.REJECT_TRADE):
+                    active = None
                 s.action_records.append(
                     ActionRecord(Action(actor, kind, value), result)
                 )
@@ -156,12 +172,17 @@ class Geometry:
                 offers[e["tradeId"]] = e
                 v = terms(e)
                 if e.get("counterTo") is not None:
-                    record(T.COUNTER_TRADE, v[5:] + v[:5])
+                    if first_reply(e["counterTo"], c):
+                        record(T.COUNTER_TRADE, v[5:] + v[:5])
+                        answered.add(c)
                 else:
+                    active = e["tradeId"]
+                    answered.clear()
                     record(T.OFFER_TRADE, v)
             elif k in ("tradeAccepted", "tradeRejected"):
                 offer = offers[e["tradeId"]]
-                if offer.get("counterTo") is None:
+                if first_reply(e["tradeId"], c):
+                    answered.add(c)
                     record(
                         T.ACCEPT_TRADE if k == "tradeAccepted" else T.REJECT_TRADE,
                         terms(offer),
@@ -173,9 +194,7 @@ class Geometry:
                     c, partner = partner, c
                     v = v[5:] + v[:5]
                 record(T.CONFIRM_TRADE, v + (partner,), actor=c)
-            elif (
-                k == "tradeCancelled" and offers[e["tradeId"]].get("counterTo") is None
-            ):
+            elif k == "tradeCancelled" and active == e["tradeId"]:
                 record(T.CANCEL_TRADE)
 
     def project(self, d, hero, events):
