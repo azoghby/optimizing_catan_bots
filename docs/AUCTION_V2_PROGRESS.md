@@ -42,3 +42,15 @@ R23 at b0c9e96 tests [win verification](V2_WIN.md), [project disruption](V2_BLOC
 python -m evaluations.goal_arena auction v2win v2block v2route v2mix --games 448 --workers 9 --seed 2610000 --out .local/ladder/r23 --matched
 python -m evaluations.v2report r23 2610000 448 vary auction v2win v2block v2route v2mix
 ```
+
+## 22:54 UTC · R23 and integration review
+
+Auction won 134/448. Protected win 135 (3 gains and 2 losses), block 134 (44/44), route 126 (3/11, exact p=.057), mix 149 (88/73, +3.35 pp, −2.23 to +8.93, p=.270). All fifteen net wins for mix came against Normal, with a tie against Mixed. Own-turn deals decreased 13.42 → 11.43, net cards increased 4.20 → 6.19, and median game p95 rose 30.53 → 35.49 ms. This is a selection result. Do not promote it from this sample.
+
+An independent execution audit of 384 generated late positions converted all 185 claimed wins. A separate fixture identified a false victory when two other seats tied at three Knights after the holder left. Require a strict lead when claiming the vacant award. Independently reviewed interactions showed the risk layer could suppress a Monopoly sale that is immediately recovered, or fall back to a price rejected by Margin. Core puts exact recovery outside threat filtering and reapplies the same valuation to alternatives. Win remains the first check.
+
+R24 at e59cf21 separately measures supplier-specific [refusal memory](V2_TRIM.md), revised Core, both together (Lean), and a larger price premium on scarce resources and port access. [Keizer et al.](https://www.semdial.org/anthology/Z15-Keizer_semdial_0015.pdf) trained against a learned market. Our transfer test instead varies response rules and includes another Auction to probe dependence on Normal. [POMCP with Human Preferences](https://sorinmd.github.io/files/papers/AIIDE-2018.pdf) motivates separating beliefs about holdings from willingness to deal. A public refusal without evidence of affordability is weak evidence.
+
+```sh
+python -m evaluations.goal_arena auction v2core v2lean v2trim v2scarcity --games 512 --workers 9 --seed 2710000 --out .local/ladder/r24 --matched
+```
