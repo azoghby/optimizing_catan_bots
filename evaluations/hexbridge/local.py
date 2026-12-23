@@ -26,7 +26,7 @@ from services.hidden_info import filter_event_for_player, filter_state_for_playe
 from .agent import Seat, eligible
 
 
-def run(seed, mode, seat):
+def run(seed, mode, seat, *, hero_policy=None, rival_policy=None):
     engine = OpenHexEngine(Random(seed))
     state = GameState.new_game(
         GameConfig(), generate_standard_board(seed), list(PlayerColor)
@@ -37,6 +37,10 @@ def run(seed, mode, seat):
         c.value: Seat(board, mode if c.value == hero else "normal")
         for c in state.turn_order
     }
+    for c, agent in agents.items():
+        policy = hero_policy if c == hero else rival_policy
+        if policy is not None:
+            agent.policy = policy
     logs = {c: [] for c in agents}
     kinds = Counter()
     slowest = 0
@@ -64,6 +68,7 @@ def run(seed, mode, seat):
         if state.winner:
             return {
                 "seed": seed,
+                "seat": seat,
                 "mode": mode,
                 "hero": hero,
                 "winner": state.winner.value,
