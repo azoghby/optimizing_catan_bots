@@ -27,7 +27,8 @@ def play(task):
         from evaluations.goal_opposition import Rival as rival
     else:
         rival = {"normal": Normal, "mixed": Mixed, "expert": Expert}[field]
-    return dict(run(seed, "expert", seat, hero_policy=hero, rival_policy=rival, matched=matched),
+    return dict(run(seed, "expert", seat, hero_policy=hero, rival_policy=rival, matched=matched,
+                    action_limit=6000 if field=="ladder" else 2500),
                 candidate=name, field=field)
 
 

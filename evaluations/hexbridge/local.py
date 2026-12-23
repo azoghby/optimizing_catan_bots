@@ -28,7 +28,7 @@ from .traffic import activity
 
 
 def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False,
-        initial=None, prefix=()):
+        initial=None, prefix=(), action_limit=2500):
     engine = OpenHexEngine(Random(seed))
     # In confirmation trials, changing how often a policy buys or steals
     # must not replace all subsequent dice. Only the server simulator sees RNGs.
@@ -56,7 +56,7 @@ def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False,
     slowest = 0
     hero_ms = []
     hero_moves = Counter()
-    for step in range(2500):
+    for step in range(action_limit):
         public = to_json(state)
         names = sorted(agents, key=lambda c: c == public["currentPlayer"])
         name = next(c for c in names if eligible(public, c))
