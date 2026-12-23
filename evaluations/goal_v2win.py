@@ -11,7 +11,7 @@ from catanatron.models.enums import Action, ActionType as T
 from bots.endgame import rates
 from bots.turn_search import BUILD_COSTS, fund
 from bots.v20_5 import PlanningBoard
-from bots.v22_tactics import takes_army
+from .goal_v2threat import army_possible as takes_army
 from bots.v23 import exchange
 from .goal_auction import Candidate as Auction
 from .goal_opposition import bundles, history

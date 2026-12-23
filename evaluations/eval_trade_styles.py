@@ -31,7 +31,7 @@ def styled_decision(style, player, game, actions):
                 counter[max(range(5), key=counter.__getitem__)] += target - sum(receive)
                 terms = tuple(counter) + tuple(pay)
                 if terms != tuple(state.current_trade[:10]):
-                    return Action(player.color, T.COUNTER_TRADE, terms)
+                    return Action(action.color, T.COUNTER_TRADE, terms)
     elif style == "premium":
         supply = {resource: 0 for resource in RESOURCES}
         for tile in state.board.map.land_tiles.values():

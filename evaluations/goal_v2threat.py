@@ -308,7 +308,12 @@ class Candidate(Auction):
         if confirming:
             safe = [a for a in playable_actions if a.action_type == T.CONFIRM_TRADE
                     and a != move and (wins_now(game, a) or added_risk(game, a, memory) < threshold)]
-            alternative = close(game.state, self.color, safe, True)
+            if getattr(self, "reprice", False):
+                from .goal_v2margin import best_exchange
+                safe.extend(a for a in playable_actions if a.action_type == T.CANCEL_TRADE)
+                alternative = best_exchange(game, self.color, safe, memory, True)
+            else:
+                alternative = close(game.state, self.color, safe, True)
             if alternative:
                 return alternative
         fallback = T.CANCEL_TRADE if confirming else T.REJECT_TRADE
