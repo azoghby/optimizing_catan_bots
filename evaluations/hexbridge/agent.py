@@ -52,6 +52,7 @@ class Seat:
         self.geometry = Geometry(board)
         self.policy = {"normal": Normal, "expert": Expert}[mode]
         self.target = None
+        self.search_stats = Counter()
 
     def decide(self, d, hero, events):
         if not eligible(d, hero):
@@ -84,7 +85,14 @@ class Seat:
                 for a in generate_playable_actions(s)
                 if a.action_type != T.PLAY_YEAR_OF_PLENTY or len(a.value) == 2
             ]
-            return bot.decide(game, game.playable_actions)
+            choice = bot.decide(game, game.playable_actions)
+            if getattr(bot, "last_search", None) is not None:
+                pairs, changed = bot.last_search
+                self.search_stats["forks"] += 1
+                self.search_stats["pairs"] += pairs
+                self.search_stats["under_two"] += pairs < 2
+                self.search_stats["switches"] += int(bool(changed))
+            return choice
 
         if kind == "discardResources":
             s.current_prompt = P.DISCARD
