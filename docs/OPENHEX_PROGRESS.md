@@ -61,3 +61,17 @@ python -m evaluations.goal_replay .local/openhex/{first,2d9e289ca7a14601,6dd4fcb
 ```
 
 The last command uses downloaded public replay JSON files. Only the initial map and placements made before Expert's first pick are fixed. The other seats then play Normal and all random events are resampled on common streams. These are synthetic alternatives to the draft, with different counterparties from the actual games. Keep them separate from fresh validation boards.
+
+## 02:34 UTC · second validation and replay findings
+
+The 1,280-game rerun completed without a refused move. On 256 boards, Expert won 66, defense 66, tempo 57, trade 60 and inference 68. The inference arm gained 25 and lost 23 compared to the baseline, paired difference +0.78 percentage points (95% bootstrap −4.30 to +6.25). No claim of overall superiority. Defense changed no winner flags. No policy has met a statistically convincing release threshold.
+
+In the 48 simulated futures per prior ranked opening, baseline / access / tempo / opening won 6/9/13/13, 6/6/7/6, 5/11/11/5 and 11/8/8/8 respectively. The control actually won more futures on the fourth board despite the historical low-income loss. The small conditional samples do not support replacing an entire opening policy based on one result.
+
+[Ranked game c1b2d9ccbd9c4f0a](https://openhex.io/games/c1b2d9ccbd9c4f0a) used inference at a080649. Blue won with ten. Red finished tied with Orange at seven behind White at eight. All seats finished. Two stale rejection attempts recovered on refresh. Red completed seven trades and produced 73 cards to Blue's 65, lost seven to theft and missed seven from blocks. Blue lost 14 to theft and still won. On roll 64 Red could have used its general port for two wheat and one ore to upgrade, but purchased two development cards. Before roll 68 it spent a Knight that could not take Army (three against five), forgoing a possible Monopoly on five ore. No forced win was established.
+
+```sh
+python -m evaluations.goal_arena expert output field search --games 320 --workers 5 --seed 610000 --out .local/ladder/r3 --matched
+```
+
+R3 tests a high-production opening, a package of public hand reconstruction, repeat trade evaluation and defense, and a search variant carrying the public hand posterior into root sampling and using the archived V22 win model at leaves. The reference history is always filtered to the acting seat.
