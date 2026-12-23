@@ -139,3 +139,24 @@ python -m evaluations.goal_arena expert port finishline portfolio --games 640 --
 python -m evaluations.goal_dependencies
 python -m evaluations.goal_arena expert liquidity finishline selective --games 384 --workers 8 --seed 1310000 --field expert --out .local/ladder/r10 --matched
 ```
+
+## 09:12 UTC · opponent strength and trade price
+
+OpenHex listed Expert at 42nd after the first twenty games. The 07:41 UTC snapshot was 1323.87 with standard error 133.63. The 09:11 UTC refresh with no additional entries showed 1320.50 with standard error 133.37. Ratings can move after the last game. Pause ranked sampling until a challenger demonstrates stronger play. There is no open game.
+
+R10 at e70c091 used three Expert opponents on 384 boards. Control won 94, liquidity and finishline each won 95, selective won 100 (+1.56 percentage points, −3.91 to +6.25). The selective policy combines the extra-draw filter with finishline. R11 at df3465b on 640 independent boards against the usual alternating field gave 166 wins each to Expert, swing, selective and guarded. The latter two each gained 78 and lost 78 relative to Expert. Swing alone changed no winner indicator. The game 18 replay showed the risk of the draw-plus-road finish was about 1.5% under the simple random-card prior and available hand samples. A winning draw was unlucky even though this specific danger was recognizable. A policy calibrated to that single counteroffer may not generalize.
+
+In the same 17 ranked games, Expert began on 20.24 pips against 19.98 for the other 51 seats. Realized cards per 36 rolls averaged 28.80 and 28.84. Expert began with 6.76 wood and brick pips against 8.22, reached an expansion by 24 in 7/17 against 30/51, and bought 3.12 development cards per match against 4.82. Completed deals averaged 3.59 on Expert's own turns and 8.53 on rival turns, compared with 5.94 and 4.29 for the field. The [pricing study](OPENHEX_PRICING.md) found 29 cards of net outflow. The sample contains repeated opponents and versions. These are observational clues.
+
+R12 at 7f9d1c9 used 768 new boards. Expert won 189, premium 179, payment 179 and market 190. Trying cheaper speculative exchanges and offering a final even price both trailed by 1.30 percentage points individually. The package of both changes and guarded showed +0.13 (−3.39 to +3.65). Do not change the release. Full regression on 60b172c passed 545 tests and 4,454 reference road positions. R13 preselects the simpler fastsearch policy for 2,048 new paired boards. The primary outcome is the paired win difference. Secondary measures are search completion, worst decision latency and field splits. Report this trial separately from exploratory selection.
+
+```sh
+python -m evaluations.goal_arena expert swing selective guarded --games 640 --workers 8 --seed 1410000 --out .local/ladder/r11 --matched
+python -m evaluations.goal_arena expert premium payment market --games 768 --workers 8 --seed 1510000 --out .local/ladder/r12 --matched
+python -m evaluations.goal_arena expert fastsearch --games 2048 --workers 8 --seed 1610000 --out .local/ladder/r13 --matched
+OPENHEX_ROAD_REPORT=.local/openhex/competition/report2.json python -m unittest discover -s tests -t .
+```
+
+## 10:05 UTC · independent confirmation
+
+At 60b172c fastsearch won 514/2,048 to Expert's 504. It gained 216 seeds, lost 206 and matched 1,626. Paired delta +0.49 percentage points with 95% bootstrap interval −1.51 to +2.54. Against Normal it won 263 versus 259, and against mixed counterparties 251 versus 245. Seat wins in order were 136/125/123/130 against 153/120/113/118, with 512 games per seat. Do not tune to the seat split. Fastsearch completed all four pairs on 5,847 searches while Expert had fewer than two pairs on 707 of 5,905. The maximum observed hero decision was 384.52 ms versus 1,568.99 ms. Across R4, R7 and R13 combined, fastsearch won 783 to Expert's 759 on 3,072 boards (+0.78, −0.81 to +2.31). Read the [session report](OPENHEX_RESULTS.md) for the restart plan. No open game or queue entry remained at the final check.
