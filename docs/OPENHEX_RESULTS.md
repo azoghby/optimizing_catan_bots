@@ -1,6 +1,6 @@
 # OpenHex four-player research results
 
-December 23, 2026 · 00:47–12:41 UTC · research/openhex-ladder
+December 23, 2026 · 00:47–12:46 UTC · research/openhex-ladder
 
 **Auction is the strongest local OpenHex challenger. First place remains open.** The [public profile](https://openhex.io/bots/d56fa91c3e5d4678) started unranked at 0 wins in 3 games, rating 1387.0 with standard error 205.0. It entered the [four-player ladder](https://openhex.io/leaderboard/4p) at rank 42 with 1 win in 20. After 21 new games it had 2 wins in 24. Four were played with Auction, which scored 10, 9, 8 and 8. All completed. The 12:41 UTC refresh placed Expert at **#41 with a rating of 1350.9 and standard error 111.4**. The leader, daddy-o-0.8, had 1761.2 with standard error 25.0. Ratings can change between matches.
 
@@ -15,7 +15,7 @@ December 23, 2026 · 00:47–12:41 UTC · research/openhex-ladder
 
 ## Local results
 
-39,296 simulated games through R18 comprise 6,144 native runs, 768 alternative futures from four replay openings and 32,384 reference-engine games. These counts include multiple policies per board. They exclude smoke tests and the abandoned partial rerun. The [log](OPENHEX_PROGRESS.md) lists the complete experiments, archived training data, research citations, seeds, timing and rejections. See also the [leader study](OPENHEX_COMPETITION.md).
+39,424 simulated games through R19 comprise 6,144 native runs, 768 alternative futures from four replay openings and 32,512 reference-engine games. These counts include multiple policies per board. They exclude smoke tests and the abandoned partial rerun. The [log](OPENHEX_PROGRESS.md) lists the complete experiments, archived training data, research citations, seeds, timing and rejections. See also the [leader study](OPENHEX_COMPETITION.md).
 
 | Selected trial | Boards | Control wins | Candidate wins | Difference in percentage points, 95% paired interval |
 | --- | ---: | ---: | ---: | ---: |
@@ -79,8 +79,8 @@ python -m evaluations.goal_premium
 python -m evaluations.goal_arena expert auction --matched --games 768 --workers 7 --seed 2010000 --out .local/ladder/replication
 ```
 
-573 tests passed on the patched runtime. Raw trial data remain local. The three audits download the fixed 17-game sample. The full run summary command in the log requires local trial files.
+575 tests passed on the patched runtime. Raw trial data remain local. The three audits download the fixed 17-game sample. The full run summary command in the log requires local trial files.
 
 ## Next experiment
 
-Start a fresh R19 at seed 2210000 with Auction as the challenger to beat. Model concurrent offers and the time cost of waiting for responses. Compare Auction with a version that stops once the probability of a productive exchange falls below the value of building now. Preserve favorable premiums when they unlock real points. Test the effect on turns taken, wins, bank substitutions and cards transferred to the next player. Evaluate the ability to recognize a pre-roll Army capture followed by a funded settlement, especially in game 24. Continue with a single ranked client after checking for active games and validating the candidate. Keep the fixed sample in goal_sample.py separate from subsequent ranked games.
+R19 screened lower-value bids after the eighth offer on a turn. On 64 boards it cut offers by 15.6% and retained 98.2% of own-turn deals, but also reduced net resources collected. The 20–18 win count is inconclusive. Start R20 at seed 2310000 against unchanged Auction to confirm on a larger sample. Model concurrent offers and the time cost of waiting for responses. Compare Auction with a version that stops once the probability of a productive exchange falls below the value of building now. Preserve favorable premiums when they unlock real points. Test the effect on turns taken, wins, bank substitutions and cards transferred to the next player. Evaluate the ability to recognize a pre-roll Army capture followed by a funded settlement, especially in game 24. Continue with a single ranked client after checking for active games and validating the candidate. Keep the fixed sample in goal_sample.py separate from subsequent ranked games.

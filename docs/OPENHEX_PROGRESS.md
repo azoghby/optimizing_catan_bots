@@ -208,3 +208,12 @@ python -m evaluations.goal_arena expert auction --games 48 --workers 8 --seed 21
 ## 12:41 UTC · checkpoint
 
 R18 at 1cd4385 gave Auction ten wins and Expert six in a small 48-board transfer check against three Expert opponents. The paired interval of −2.08 to +20.83 percentage points is wide. The verified local count including all completed trials and calibration is 39,296. The 12:41 UTC ladder snapshot shows rank 41 with 1350.88 ± 111.35 standard error, two wins in 24 games. The leader has 1761.17 ± 25.02. No remaining queue entry or active game was found. Use the [research report](OPENHEX_RESULTS.md) for the R19 restart. Keep Auction isolated from offline play. Its volume and lack of off-turn counteroffers make it a poor fit for a human-facing release without further work.
+
+## 12:45 UTC · late prices
+
+Across games 21–24, group each original by its ordinal on that player's turn and attribute executed counters to the parent. Only two of 88 proposals after the eighth closed, versus 41 of 413 earlier ones. The R19 pilot at f2ac780 preserves eight bids, late-game hands at eight points or higher and particularly valuable later bids. The direct-execution predictor screens the remainder. Across 64 matched boards, original offers fell from 133.20 to 112.45 per game and own-turn deals from 13.17 to 12.94. Net cards fell from +3.92 to +3.09. Adaptive won 20 versus Auction's 18, gaining nine and losing seven (+3.12 percentage points, paired 95% interval −9.38 to +15.62). The sample was extended from 32 after inspecting results. Keep Auction as the ranked policy. Start a new confirmation at seed 2310000 with no interim selection. No further ranked game entered.
+
+```sh
+python -m evaluations.goal_arena auction adaptive --games 64 --workers 8 --seed 2210000 --out .local/ladder/r19 --matched
+python -m evaluations.goal_calibrate .local/ladder/r19/*.jsonl
+```
