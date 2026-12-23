@@ -1,0 +1,83 @@
+diff --git a/catanatron/catanatron/models/board.py b/catanatron/catanatron/models/board.py
+--- a/catanatron/catanatron/models/board.py
++++ b/catanatron/catanatron/models/board.py
+@@ -140,9 +140,15 @@
+                             for component in self.connected_components[edge_color]
+                         ]
+                     )
+-                    self.road_color, self.road_length = max(
+-                        self.road_lengths.items(), key=lambda e: e[1]
+-                    )
++                    # A cut can leave the award vacant. A tied holder keeps
++                    # it, but nobody else can acquire it without a clear lead.
++                    best = max(self.road_lengths.values())
++                    leaders = [c for c, n in self.road_lengths.items() if n == best]
++                    self.road_length = best if best >= 5 else 0
++                    if best < 5:
++                        self.road_color = None
++                    elif previous_road_color not in leaders:
++                        self.road_color = leaders[0] if len(leaders) == 1 else None
+                 elif len(edges) == 1:
+                     # Endpoint blocked: remove node_id from opponent's component
+                     b_index = self._get_connected_component_index(node_id, edge_color)
+@@ -354,7 +360,14 @@
+
+ def longest_acyclic_path(board: Board, node_set: Set[int], color: Color):
+     paths = []
+-    for start_node in node_set:
++    # Blocked endpoints may have been removed from the buildable
++    # component. A trail may still start or end there, even at both ends.
++    starts = set(node_set)
++    starts.update(
++        b for (a, b), owner in board.roads.items()
++        if owner == color and a in node_set and b not in node_set
++    )
++    for start_node in starts:
+         # do DFS when reach leaf node, stop and add to paths
+         paths_from_this_node = []
+         agenda: List[Tuple[int, Any]] = [(start_node, [])]
+@@ -369,12 +382,13 @@
+                 if not board.is_friendly_road(edge, color):
+                     continue
+
+-                # Can't expand past an enemy node.
+-                if board.is_enemy_node(neighbor_node, color):
+-                    continue
+-
+                 if edge not in path_thus_far:
+-                    agenda.append((neighbor_node, path_thus_far + [edge]))
++                    if board.is_enemy_node(neighbor_node, color):
++                        paths_from_this_node.append(path_thus_far + [edge])
++                    elif neighbor_node in node_set:
++                        agenda.append((neighbor_node, path_thus_far + [edge]))
++                    else:
++                        continue
+                     able_to_navigate = True
+
+             if not able_to_navigate:  # then it is leaf node
+diff --git a/catanatron/catanatron/state_functions.py b/catanatron/catanatron/state_functions.py
+--- a/catanatron/catanatron/state_functions.py
++++ b/catanatron/catanatron/state_functions.py
+@@ -27,15 +27,15 @@
+         key = player_key(state, color)
+         state.player_state[f"{key}_LONGEST_ROAD_LENGTH"] = length
+
+-    # If road_color is not set or is the same as before, do nothing.
+-    if road_color is None or (previous_road_color == road_color):
++    if previous_road_color == road_color:
+         return
+
+-    # Set new longest road player and unset previous if any.
+-    winner_key = player_key(state, road_color)
+-    state.player_state[f"{winner_key}_HAS_ROAD"] = True
+-    state.player_state[f"{winner_key}_VICTORY_POINTS"] += 2
+-    state.player_state[f"{winner_key}_ACTUAL_VICTORY_POINTS"] += 2
++    # A vacant award still costs its previous holder two points.
++    if road_color is not None:
++        winner_key = player_key(state, road_color)
++        state.player_state[f"{winner_key}_HAS_ROAD"] = True
++        state.player_state[f"{winner_key}_VICTORY_POINTS"] += 2
++        state.player_state[f"{winner_key}_ACTUAL_VICTORY_POINTS"] += 2
+     if previous_road_color is not None:
+         loser_key = player_key(state, previous_road_color)
+         state.player_state[f"{loser_key}_HAS_ROAD"] = False
