@@ -63,10 +63,10 @@ def valuation(state, hero):
     return value
 
 
-def bid(game, hero, worlds, aggressive):
+def bid(game, hero, worlds, aggressive, *, rank=None, limit=None):
     state = game.state
     seen = history(state, hero)
-    if len(seen) >= (12 if aggressive else 3):
+    if len(seen) >= (limit if limit is not None else (12 if aggressive else 3)):
         return
     hand = tuple(get_player_freqdeck(state, hero))
     if not any(hand):
@@ -98,7 +98,9 @@ def bid(game, hero, worlds, aggressive):
                     score = gain + (.12 if sum(ask) == n else 0.)
                     choices.append((score, give + ask))
     if choices:
-        return Action(hero, T.OFFER_TRADE, max(choices)[1])
+        terms = rank(state, hero, choices) if rank else max(choices)[1]
+        if terms:
+            return Action(hero, T.OFFER_TRADE, terms)
 
 
 def close(state, hero, actions, confirming):
@@ -124,6 +126,9 @@ def close(state, hero, actions, confirming):
 
 class Rival(Normal):
     """Use Normal's board decisions with a different public trade policy."""
+    rank = None
+    limit = None
+
     def style(self, state):
         return state.colors.index(self.color)
 
@@ -153,7 +158,8 @@ class Rival(Normal):
             sizes = {c: player_num_resource_cards(state, c) for c in state.colors}
             hand = tuple(get_player_freqdeck(state, self.color))
             worlds = memory.posterior(hand, sizes, True)[2]
-            offer = bid(game, self.color, worlds, self.style(state) == 0)
+            offer = bid(game, self.color, worlds, self.style(state) == 0,
+                        rank=self.rank, limit=self.limit)
             if offer and is_valid_action(playable_actions, state, offer):
                 return offer
         if move.action_type == T.OFFER_TRADE:
