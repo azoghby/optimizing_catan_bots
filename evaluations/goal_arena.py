@@ -4,14 +4,13 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from importlib import import_module
 import json
+import subprocess
 from pathlib import Path
 from random import Random
 from statistics import mean
 
 from bots.practice import Expert, Normal
 from evaluations.eval_trade_styles import styled_decision
-from evaluations.hexbridge.local import run
-from evaluations.hexbridge.agent import Seat
 
 
 class Mixed(Normal):
@@ -21,10 +20,11 @@ class Mixed(Normal):
 
 
 def play(task):
-    name, seed, seat, field = task
+    from evaluations.hexbridge.local import run
+    name, seed, seat, field, matched = task
     hero = Expert if name == "expert" else getattr(import_module("evaluations.goal_" + name), "Candidate")
     rival = {"normal": Normal, "mixed": Mixed, "expert": Expert}[field]
-    return dict(run(seed, "expert", seat, hero_policy=hero, rival_policy=rival),
+    return dict(run(seed, "expert", seat, hero_policy=hero, rival_policy=rival, matched=matched),
                 candidate=name, field=field)
 
 
@@ -34,6 +34,8 @@ def summarize(rows):
 
 def compare(a,b):
     keys = sorted(a.keys() & b.keys())
+    if not keys:
+        raise ValueError("No common seeds, seats and fields")
     diff = [b[k]-a[k] for k in keys]
     rng = Random(441)
     boots = sorted(sum(rng.choices(diff,k=len(keys))) for _ in range(2000))
@@ -51,25 +53,39 @@ def main():
     parser.add_argument("--field", choices=["normal","mixed","expert","vary"], default="vary")
     parser.add_argument("--out", type=Path, default=Path(".local/ladder/screen"))
     parser.add_argument("--report", action="store_true")
+    parser.add_argument("--matched", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     files = {n:args.out / (n+".jsonl") for n in args.names}
     saved = {n: [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else [] for n,path in files.items()}
+    revision = subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+    for n,rows in saved.items():
+        if any(row.get("matched",False)!=args.matched for row in rows):
+            parser.error("Mismatched random streams. Use a fresh output directory.")
+        if len(summarize(rows))!=len(rows):
+            parser.error(f"Duplicate seat trial in {n}")
+        if not args.report and any(row.get("revision")!=revision for row in rows):
+            parser.error("Changed code revision. Use a fresh output directory.")
     done = {n:summarize(v) for n,v in saved.items()}
+    requested = set()
     jobs = []
     for i in range(args.games):
         field = ("normal","mixed")[i//4%2] if args.field=="vary" else args.field
         key = (args.seed+i,i%4,field)
+        requested.add(key)
         for n in args.names:
             if key not in done[n]:
-                jobs.append((n,*key))
+                jobs.append((n,*key,args.matched))
     if not args.report:
         with ProcessPoolExecutor(args.workers) as pool:
             for row in pool.map(play,jobs):
+                row["revision"] = revision
                 n = row["candidate"]
                 with files[n].open("a") as f:
                     print(json.dumps(row),file=f)
                 saved[n].append(row)
+    saved = {n:[r for r in rows if (r["seed"],r["seat"],r["field"]) in requested]
+             for n,rows in saved.items()}
     for n,rows in saved.items():
         if not rows:
             continue

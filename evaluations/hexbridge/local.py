@@ -26,8 +26,16 @@ from services.hidden_info import filter_event_for_player, filter_state_for_playe
 from .agent import Seat, eligible
 
 
-def run(seed, mode, seat, *, hero_policy=None, rival_policy=None):
+def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False):
     engine = OpenHexEngine(Random(seed))
+    # In confirmation trials, changing how often a policy buys or steals
+    # must not replace all subsequent dice. Only the server simulator sees RNGs.
+    streams = {
+        "rollDice": Random(f"dice-{seed}"),
+        "buyDevCard": Random(f"deck-{seed}"),
+        "stealFromPlayer": Random(f"theft-{seed}"),
+    }
+    fallback = Random(f"other-{seed}")
     state = GameState.new_game(
         GameConfig(), generate_standard_board(seed), list(PlayerColor)
     )
@@ -44,6 +52,8 @@ def run(seed, mode, seat, *, hero_policy=None, rival_policy=None):
     logs = {c: [] for c in agents}
     kinds = Counter()
     slowest = 0
+    hero_ms = []
+    hero_moves = Counter()
     for step in range(2500):
         public = to_json(state)
         names = sorted(agents, key=lambda c: c == public["currentPlayer"])
@@ -53,7 +63,13 @@ def run(seed, mode, seat, *, hero_policy=None, rival_policy=None):
         )
         start = perf_counter()
         move = agents[name].decide(view, name, logs[name])
-        slowest = max(slowest, perf_counter() - start)
+        elapsed = perf_counter() - start
+        slowest = max(slowest, elapsed)
+        if name == hero:
+            hero_ms.append(round(elapsed * 1000, 2))
+            hero_moves[move["type"]] += 1
+        if matched:
+            engine.rng = streams.get(move["type"],fallback)
         action = _action_from_json(dict(normalize_action_fields(move), player=name))
         result = engine.execute_action(state, action)
         if not result.success:
@@ -76,6 +92,10 @@ def run(seed, mode, seat, *, hero_policy=None, rival_policy=None):
                 "actions": step + 1,
                 "max_seconds": round(slowest, 3),
                 "counts": kinds,
+                "hero_moves": hero_moves,
+                "hero_max_ms": max(hero_ms),
+                "hero_p95_ms": sorted(hero_ms)[int(.95 * (len(hero_ms)-1))],
+                "matched": matched,
             }
     raise RuntimeError((seed, "action limit", kinds))
 
