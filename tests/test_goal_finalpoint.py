@@ -116,3 +116,24 @@ class FinalPoint(unittest.TestCase):
         for kind in [T.MARITIME_TRADE] * 2 + [T.BUILD_CITY]:
             self.play(kind)
         self.assertEqual(self.game.winning_color(), W)
+
+    def confirm_wood_for_wheat(self, wood):
+        self.game.execute(Action(W, T.OFFER_TRADE, (0, 0, 0, 1, 0, wood, 0, 0, 0, 0)))
+        while self.state.current_color() != W:
+            response = T.ACCEPT_TRADE if self.state.current_color() == B else T.REJECT_TRADE
+            self.game.execute(next(a for a in self.game.playable_actions if a.action_type == response))
+        self.play(T.CONFIRM_TRADE)
+        for _ in range(4):
+            self.play(T.BUILD_ROAD)
+
+    def test_confirmation_funds_roads_and_city(self):
+        set_hand(self.game, W, (3, 4, 0, 3, 3))
+        self.confirm_wood_for_wheat(1)
+        self.play(T.BUILD_CITY)
+        self.assertEqual(self.game.winning_color(), W)
+
+    def test_confirmation_increases_affordable_road_count(self):
+        set_hand(self.game, W, (2, 4, 0, 3, 3))
+        self.game.execute(Action(W, T.BUILD_CITY, 39))
+        self.confirm_wood_for_wheat(2)
+        self.assertEqual(self.game.winning_color(), W)

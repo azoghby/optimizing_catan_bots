@@ -107,7 +107,10 @@ def city_and_road(game, actions, move, memory):
     hand = tuple(get_player_freqdeck(state, color))
     used = sum(c == color for c in board.roads.values()) // 2
     lower = max(1, board.road_length + 1 - used)
-    upper = min(4, 15 - used, sum(hand) // 2)
+    confirmations = [(a, exchanged(hand, a.value)) for a in actions
+                     if a.action_type == T.CONFIRM_TRADE]
+    size = max((sum(h) for _, h in confirmations), default=sum(hand))
+    upper = min(4, 15 - used, size // 2)
     if upper < lower:
         return
     ratios = rates(board, color)
@@ -118,16 +121,16 @@ def city_and_road(game, actions, move, memory):
     city = (0, 2, 3) if gap == 3 else (0, 0, 0)
     # Don't search hundreds of road layouts for ordinary small hands.
     for limit in range(upper, lower - 1, -1):
-        if gap == 2:
-            cost = (limit, limit, *city)
+        cost = (limit, limit, *city)
+        if confirmations:
+            if any(payment(cost, held) for _, held in confirmations):
+                break
+        elif boxed_in:
             missing = sum(max(0, n - h) for n, h in zip(cost, hand))
             imports = sum(max(0, h - n) // r for h, n, r in zip(hand, cost, ratios))
-            if missing - imports <= 2:
+            if missing - imports <= 2 or (gap == 3 and payment((limit, limit, 0, 0, 0), hand)):
                 break
-        elif boxed_in or T.CONFIRM_TRADE in kinds:
-            if payment((limit, limit, 0, 0, 0), hand):
-                break
-        elif payment((limit, limit, *city), hand):
+        elif payment(cost, hand):
             break
     else:
         return
@@ -137,9 +140,8 @@ def city_and_road(game, actions, move, memory):
     _, path = result
     length = len(path)
     cost = (length, length, *city)
-    if T.CONFIRM_TRADE in kinds:
-        return next((a for a in actions if a.action_type == T.CONFIRM_TRADE
-                     and payment(cost, exchanged(hand, a.value))), None)
+    if confirmations:
+        return next((a for a, held in confirmations if payment(cost, held)), None)
     paid = payment(cost, hand)
     if not paid:
         # Avoid replacing other moves outside the specific dead end: two
@@ -159,6 +161,8 @@ def city_and_road(game, actions, move, memory):
             preserve = min(range(5), key=ratios.__getitem__)
         paid = fund((length, length, 0, 0, 0), hand, state.resource_freqdeck,
                     ratios, (0,) * 5, preserve=preserve)
+        if not paid:
+            return
     target = (Action(color, T.MARITIME_TRADE, paid[2]) if paid[2]
               else Action(color, T.BUILD_ROAD, path[0]))
     return target if target in actions else None
