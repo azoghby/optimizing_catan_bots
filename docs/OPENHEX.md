@@ -38,7 +38,7 @@ Results append to `~/.config/catan-openhex/expert.jsonl` or `normal.jsonl`. Insp
 
 ## What the adapter sees
 
-The reference runner applies the server's per-seat filter before each decision. The hosted client consumes the same filtered state and events. Both reconstruct the board from placement history and use public resource totals and hand sizes to fill unknown card slots with deterministic placeholders. The practice bot's public action history supplies its opponent estimates. True hidden identities and future deck order are unavailable. During overlapping negotiations the bot answers one offer per request and keeps one counter per opponent for its own offer. It does not withdraw existing answers. The engine handles simultaneous trade completion, so the client refreshes state after a refused or uncertain submission.
+The reference runner applies the server's per-seat filter before each decision. The hosted client consumes the same filtered state and events. Both reconstruct the board from placement history and use public resource totals and hand sizes to fill unknown card slots with deterministic placeholders. The practice bot's public action history supplies its opponent estimates. True hidden identities and future deck order are unavailable. During overlapping negotiations the bot answers one offer per request and keeps one counter per opponent for its own offer. A counter can survive after its original offer closes. The client evaluates those counters by their own IDs. The history used by the price model takes the first reply per seat to the current offer and preserves all executed transfers. It does not withdraw existing answers. The engine handles simultaneous trade completion, so the client refreshes state after a refused or uncertain submission.
 
 ## First ranked game
 
@@ -49,3 +49,26 @@ Run a public replay report without credentials. The command accepts multiple gam
 ```sh
 .venv/bin/python -m evaluations.hexbridge.replay 3218543055a24830
 ```
+
+The report separates deals initiated by a seat, its successful counters and deals where it was the partner. Only executed trades affect the card balance. Dice income excludes opening resources, steals and bank trades.
+
+Red rolled 21 wheat, 12 wood, nine ore, three sheep and zero brick. It built cities on rolls 12 and 20, then a road and a settlement on roll 28 and scored no further points. On roll 33 Red sold sheep to Blue for brick and wheat. Blue immediately bought a development card. Blue rolled just one sheep all game but gained four net from player trades. Red lost one net. That exchange is a useful test case for comparing what a deal lets each side build.
+
+## Resource-aware robber benchmark
+
+Normal and Expert use public hand estimates to compare what opponents can afford with and without the target hex on its next roll. Other hexes with the same number, bank stock and port exchanges can change that answer. The replay report counts cards stolen separately from production missed when the blocked number actually rolled. For each roll it removes the robber hypothetically, holds the board and bank at their pre-roll state and compares payouts. It does not simulate subsequent changes to the game. In the original match Red stole six cards, lost none to theft and missed two wood and two wheat.
+
+On roll 48 Red could have played Road Building and paid for one road to claim Longest Road. Red instead played a third Knight, tying the Army holder. On roll 52 the same three-road route was still available with a port trade. Both positions now trigger the bounded award search in the reconstructed game. Reaching five roads first would have retained the award on a tie. The opponent could have adapted.
+
+- [Game 2d9e289ca7a14601](https://openhex.io/games/2d9e289ca7a14601) used the revised robber. The client reconnected after overlapping trade replies caused an exception. Expert scored seven and completed 12 deals. White won with ten after collecting three ore via Monopoly and building a city.
+- [Game 6dd4fcb6c7034aea](https://openhex.io/games/6dd4fcb6c7034aea) also included the midgame Road Building check and detached counter fix. Expert scored four and completed three deals. Red won with ten, making only two player trades and using its wood port to buy four ore. Expert received just one ore from three rolls of six because the robber blocked two of them.
+
+No seat departed either game. Different opponents and policy revisions make these diagnostic games. Use the local matched runner for comparisons.
+
+```sh
+.venv/bin/python -m evaluations.hexbridge.paired --workers 5 --games 100 --seed 8800
+```
+
+Each row reports whether Expert won on the same board and seat with both changes disabled, both enabled, just resource-aware blocking and just the Road Building check. The three Normal opponents and the bridge are held fixed. Expert's internal rollout players still use the same Normal policy across conditions. Time limits can make runs vary under load.
+
+On seeds 8800–8899, a two-condition run gave Expert 24 wins with both tactics off and 23 with both on. Repeating those same boards in the four-condition runner gave 19 baseline wins, 18 with blocks only, 19 with roads only and 21 with both. In that repeat the combined bot won seven boards the baseline lost and lost five it won. The run-to-run variation exceeds the observed advantage. These are 100 distinct seeds, not 600 independent boards. Treat the tactics as experimental.
