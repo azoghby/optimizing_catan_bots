@@ -23,7 +23,10 @@ def play(task):
     from evaluations.hexbridge.local import run
     name, seed, seat, field, matched = task
     hero = Expert if name == "expert" else getattr(import_module("evaluations.goal_" + name), "Candidate")
-    rival = {"normal": Normal, "mixed": Mixed, "expert": Expert}[field]
+    if field == "ladder":
+        from evaluations.goal_opposition import Rival as rival
+    else:
+        rival = {"normal": Normal, "mixed": Mixed, "expert": Expert}[field]
     return dict(run(seed, "expert", seat, hero_policy=hero, rival_policy=rival, matched=matched),
                 candidate=name, field=field)
 
@@ -50,7 +53,7 @@ def main():
     parser.add_argument("--seed", type=int, default=310000)
     parser.add_argument("--games", type=int, default=256)
     parser.add_argument("--workers", type=int, default=5)
-    parser.add_argument("--field", choices=["normal","mixed","expert","vary"], default="vary")
+    parser.add_argument("--field", choices=["normal","mixed","expert","vary","ladder"], default="vary")
     parser.add_argument("--out", type=Path, default=Path(".local/ladder/screen"))
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--matched", action="store_true")
