@@ -1,23 +1,23 @@
 # OpenHex four-player research results
 
-December 23, 2026 · 00:47–10:05 UTC · research/openhex-ladder
+December 23, 2026 · 00:47–12:41 UTC · research/openhex-ladder
 
-**Expert reached rank 42. First place remains open.** The [public profile](https://openhex.io/bots/d56fa91c3e5d4678) started unranked at 0 wins in 3 games, rating 1387.0 with standard error 205.0. After 17 more games it had 1 win in 20. At the [09:56 UTC ladder refresh](https://openhex.io/leaderboard/4p) Expert had 1322.2 with standard error 133.4. Leader daddy-o-0.8 had 1758.6 with standard error 25.0. Different policies, repeated opponents and a small sample make the ranked record unsuitable for comparing revisions. All new matches completed. No departure or timeout event appeared in those replays.
+**Auction is the strongest local OpenHex challenger. First place remains open.** The [public profile](https://openhex.io/bots/d56fa91c3e5d4678) started unranked at 0 wins in 3 games, rating 1387.0 with standard error 205.0. It entered the [four-player ladder](https://openhex.io/leaderboard/4p) at rank 42 with 1 win in 20. After 21 new games it had 2 wins in 24. Four were played with Auction, which scored 10, 9, 8 and 8. All completed. The 12:41 UTC refresh placed Expert at **#41 with a rating of 1350.9 and standard error 111.4**. The leader, daddy-o-0.8, had 1761.2 with standard error 25.0. Ratings can change between matches.
 
-**Keep the current release.** Expert at b90b0bc is the reference policy. Fastsearch at 60b172c is the best-supported efficiency improvement. It makes the time spent on difficult moves more predictable. No challenger established an overall win-rate gain. The research code, patched simulator and experimental policies remain separate from the public browser game.
+**Keep Auction on the research branch.** The candidate at 1cd4385 combines fastsearch with a trading policy that explores up to twelve distinct offers per turn and compares both direct acceptances and counterprices. It doesn't make its own off-turn counters. Its last four matches involved only two closely related opponent groups. Further ranked validation is needed. Sending every bid to a human would make the offline game harder to follow. The public browser release is unchanged.
 
 ## What changed
 
 - The isolated Longest Road repair reproduced all 4,454 public road positions. The original disagreed on 151, including 41 holder errors. See the [audit and installation notes](LONGEST_ROAD_PATCH.md). The bridge also checks blocked road endpoints and preserves a legal tactical move when a simulation cannot construct a nonterminal hidden hand.
 - Fastsearch tracks resources from the acting player's filtered event history and compares actions using four paired one-round simulations. In the independent trial it completed all four comparisons at all 5,847 forks. Expert completed fewer than two at 707 of 5,905. Maximum measured decision time fell from 1,569 to 385 ms. Typical latency barely changed, with median within-game p95 of 17.6 and 18.1 ms respectively.
 - The robber experiment models the purchases a victim could make after each plausible theft, including port recovery and turn order. The closing policies search for winning trade confirmations, road captures, city payments and development card sequences. Tests cover two cases where Expert canceled a winning exchange. The [ending study](OPENHEX_ENDINGS.md) explains why one more city can strand a player on nine.
-- The [trade audit](OPENHEX_PRICING.md) identified 206 executed deals across 17 games. Expert recorded 157 acceptances of rival terms and 108 completed rival original offers. The remaining 98 completed deals were Expert's own original offers, its counters or rival counters. A trade acceptance alone does not transfer cards. Concurrent stale trade responses occurred and the client refreshed. The [port and Monopoly study](OPENHEX_CONVERSION.md) includes a reference-engine alternative that achieves the same hand without supplying a rival.
+- For the first 17 new games, the [trade audit](OPENHEX_PRICING.md) identified 206 executed deals across 17 games. Expert recorded 157 acceptances of rival terms and 108 completed rival original offers. The other 98 completed deals were Expert's own original offers, its counters or rival counters. A trade acceptance alone does not transfer cards. Concurrent stale trade responses occurred and the client refreshed. The [port and Monopoly study](OPENHEX_CONVERSION.md) includes a reference-engine alternative that achieves the same hand without supplying a rival.
 
 ## Local results
 
-33,952 simulated games comprise 6,144 native runs, 768 alternative futures from four replay openings and 27,040 reference-engine games. These counts include multiple policies per board. They exclude smoke tests and the abandoned partial rerun. The [log](OPENHEX_PROGRESS.md) lists the complete experiments, archived training data, research citations, seeds, timing and rejections. See also the [leader study](OPENHEX_COMPETITION.md).
+39,296 simulated games through R18 comprise 6,144 native runs, 768 alternative futures from four replay openings and 32,384 reference-engine games. These counts include multiple policies per board. They exclude smoke tests and the abandoned partial rerun. The [log](OPENHEX_PROGRESS.md) lists the complete experiments, archived training data, research citations, seeds, timing and rejections. See also the [leader study](OPENHEX_COMPETITION.md).
 
-| Selected trial | Boards | Expert wins | Candidate wins | Difference in percentage points, 95% paired interval |
+| Selected trial | Boards | Control wins | Candidate wins | Difference in percentage points, 95% paired interval |
 | --- | ---: | ---: | ---: | ---: |
 | Post-theft block, R8 | 640 | 164 | 168 | +0.62 [−2.34, +3.75] |
 | Combined finishline, R8 | 640 | 164 | 176 | +1.88 [−1.88, +5.62] |
@@ -26,8 +26,16 @@ December 23, 2026 · 00:47–10:05 UTC · research/openhex-ladder
 | Selective, varied opponents, R11 | 640 | 166 | 166 | 0.00 [−3.75, +3.75] |
 | Combined price changes and threat checks, R12 | 768 | 189 | 190 | +0.13 [−3.39, +3.65] |
 | Fastsearch, independent R13 | 2,048 | 504 | 514 | +0.49 [−1.51, +2.54] |
+| Auction vs fastsearch, simulated ladder R15 | 256 | 80 | 106 | +10.16 [+2.34, +17.58] |
+| Auction vs Expert, varied field R16 | 384 | 97 | 118 | +5.47 [−0.26, +11.46] |
+| Auction vs Expert, fresh confirmation R17 | 768 | 214 | 243 | +3.78 [−0.39, +7.68] |
+| Auction vs Expert, three Expert opponents R18 | 48 | 6 | 10 | +8.33 [−2.08, +20.83] |
 
-The independent test held board, seat, opponent field and random streams fixed within each pair. A different choice can change when a stream is consumed. Seats rotate, with four-game blocks alternating Normal and mixed trading styles except in R10. Timed search varies with machine load. Intervals resample paired board differences 2,000 times. Exploratory comparisons are subject to selection bias. Gains in the last trial were four games against Normal and six against mixed opponents.
+**Combined R16 and R17** yielded 361/1,152 wins (31.3%) for Auction against 311/1,152 (27.0%) for Expert. The paired improvement was +4.34 percentage points [0.87, 7.73]. This includes selection in R16. R17 alone still includes zero. Auction gained against both Normal and mixed trading styles. The [response model](OPENHEX_RESPONSE.md) predicted direct execution better than a constant baseline on held-out games, but reranking under a six-offer cap won just 76 of 384 against 86 for the cap alone. Keep the full policy for further ladder tests.
+
+The [sequencing audit](OPENHEX_SEQUENCING.md) found that one opponent made 70% of all rival original offers in games 4–20. Expert answered 99.3% of rival originals. The new simulated field reproduces much of this volume but closes too many deals, so it serves as a stress test. In the four new Auction games, 501 original prices led to 30 direct deals and 13 completed counterprices. Expert gained four cards net including its 12 deals on opponents' turns. Trading more has a cost in elapsed time.
+
+The independent test held board, seat, opponent field and random streams fixed within each pair. A different choice can change when a stream is consumed. Seats rotate, with four-game blocks alternating Normal and mixed trading styles except in R10 and R18 (three Expert opponents) and R14–15 (simulated ladder). Timed search varies with machine load. Intervals resample paired board differences 2,000 times. Exploratory comparisons are subject to selection bias. R18 was a small transfer check. A larger trial is needed before drawing conclusions against three Experts.
 
 ## Ranked ledger
 
@@ -52,6 +60,10 @@ A star marks the winning rival. Rating and standard error are immediate postgame
 | [18](https://openhex.io/games/b8c01bdde14444ae) | finishline 0e72a85 | red | 4 | 18 | 326 | 1343 ± 135 | The-Longest-Roadman-v0, Nimbus-v5, theoryv1\* |
 | [19](https://openhex.io/games/469116af2d8c4108) | finishline 7a5184d | white | 6 | 13 | 107 | 1338 ± 135 | theoryv1\*, Nimbus-v6b, The-Longest-Roadman-v0 |
 | [20](https://openhex.io/games/e295316234b045aa) | finishline 7a5184d | orange | 8 | 12 | 241 | 1334 ± 134 | CatanBot-V14\*, The-Longest-Roadman-v0, Nimbus-v5 |
+| [21](https://openhex.io/games/e94fbf6db5cc42be) | auction dcc2de8 | blue | 10 | 11 | 110 | 1323 ± 133 | Nimbus-v5, daddy-o-lite, Nimbus-v6b |
+| [22](https://openhex.io/games/748a56c8ec264b2e) | auction 1cd4385 | white | 9 | 17 | 81 | 1387 ± 113 | Nimbus-v5, daddy-o-lite\*, Nimbus-v6b |
+| [23](https://openhex.io/games/bb3132e5be404f5f) | auction 1cd4385 | red | 8 | 11 | 99 | 1365 ± 112 | daddy-o-1.0\*, Nimbus-v5, Nimbus-v6b |
+| [24](https://openhex.io/games/b2758fa9e9094621) | auction 1cd4385 | white | 8 | 16 | 73 | 1358 ± 112 | daddy-o-1.0\*, Nimbus-v6b, Nimbus-v5 |
 
 ## Reproduce and resume
 
@@ -64,9 +76,11 @@ export PYTHONPATH="$PWD/.local/ladder/engine/catanatron:$PWD:$PWD/.upstream/cata
 python -m evaluations.goal_fieldreport
 python -m evaluations.goal_dependencies
 python -m evaluations.goal_premium
-python -m evaluations.goal_arena expert fastsearch --matched --games 2048 --workers 8 --seed 1610000 --out .local/ladder/replication
+python -m evaluations.goal_arena expert auction --matched --games 768 --workers 7 --seed 2010000 --out .local/ladder/replication
 ```
 
-545 tests passed on the patched runtime. Raw trial data remain local. The three audits download the fixed 17-game sample. The full run summary command in the log requires local trial files.
+573 tests passed on the patched runtime. Raw trial data remain local. The three audits download the fixed 17-game sample. The full run summary command in the log requires local trial files.
 
-**Next experiment** — reproduce the ladder's trading behavior before tuning more policies. In the same 17 games Expert earned 28.80 cards per 36 rolls against 28.84 for the other seats, yet completed 3.59 deals on its own turn against their 5.94. It completed 8.53 on other turns against 4.29. Focus on how much each trade advances a purchase before the partner can spend. Fit a response model from separate public matches, split by opponent and whole game, and validate on held-out opponents. Check that the simulated field reproduces the timing of deals and development purchases. Start matched trials at seed 1710000 in a fresh r14 directory. Compare Expert, fastsearch and one new candidate. Before more ranked play, require independent evidence of improved decisions or wins, recheck the client queue and use a single client. Do not promote a policy on a single close replay.
+## Next experiment
+
+Start a fresh R19 at seed 2210000 with Auction as the challenger to beat. Model concurrent offers and the time cost of waiting for responses. Compare Auction with a version that stops once the probability of a productive exchange falls below the value of building now. Preserve favorable premiums when they unlock real points. Test the effect on turns taken, wins, bank substitutions and cards transferred to the next player. Evaluate the ability to recognize a pre-roll Army capture followed by a funded settlement, especially in game 24. Continue with a single ranked client after checking for active games and validating the candidate. Keep the fixed sample in goal_sample.py separate from subsequent ranked games.

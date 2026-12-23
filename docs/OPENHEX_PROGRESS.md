@@ -177,3 +177,34 @@ python -m evaluations.goal_arena fastsearch patience auction --games 148 --worke
 python -m evaluations.goal_arena expert fastsearch auction six priced --games 384 --workers 8 --seed 1910000 --out .local/ladder/r16 --matched
 python -m evaluations.goal_calibrate .local/ladder/cal/*.jsonl .local/ladder/r14/*.jsonl
 ```
+
+## 12:19 UTC · validation across opponents
+
+R16 against Normal and mixed fields gave 97 wins for Expert, 93 fastsearch, 118 auction, 86 six and 76 priced in 384 games per arm. Auction improved on fastsearch by 6.51 percentage points (1.04 to 12.24). Six limited the number of distinct proposals to six per turn. Priced also reranked offers using the fitted response model. Both trailed. Predicting which deals clear does not tell us which deals improve the probability of winning.
+
+R17 at dcc2de8 used 768 independent boards and the same rotating varied field. Auction won 243 and Expert 214. The paired estimate was +3.78 (−0.39 to +7.68), gaining 147 boards and losing 118. Across R16 and R17 together Auction won 361/1,152 versus 311/1,152, +4.34 (0.87 to 7.73). The pooled result includes the selection round. Against Normal it won 194 versus 167, against mixed 167 versus 144. Seat counts 86/86/92/97 versus 80/88/66/77. The maximum hero decision fell from 1,567 to 412 ms while the median game p95 rose from 17.15 to 23.00 ms. Auctions averaged 132.04 original offers in R17, netted 3.97 cards and executed 13.11 own-turn deals. This policy needs automatic negotiation on the bot ladder. Presenting all those messages to a human would be a poor experience.
+
+The [OpenHex guide](https://openhex.io/guide) specifies that trade actions share the next compulsory move's 60-second clock. The hosted bridge suppresses new Auction bids with fewer than 15 seconds remaining so it can still spend resources. A queue read timed out before game 21. After verifying the queue was still active and the earlier process had exited, the single client resumed without rejoining. The client now retries transient reads in place. Regression passed 573 tests on 1cd4385. The reference patch still matched all 4,454 positions.
+
+```sh
+python -m evaluations.goal_arena expert auction --games 768 --workers 7 --seed 2010000 --out .local/ladder/r17 --matched
+python -c 'from evaluations.goal_report import paired; paired(("r15","r15tail"),("fastsearch","patience","auction")); paired(("r16","r17"),("expert","auction"))'
+```
+
+[Game 21](https://openhex.io/games/e94fbf6db5cc42be) was Auction's first public win. Blue built a city on eight, picked up two victory points from four draws and took Road on 52. Of 149 original proposals, four closed directly and three deals used a rival counter. Four off-turn deals brought the total to 11 with four net cards gained. On 60 two bank exchanges funded the winning city after the last offer failed. The draws helped and the event order does not prove the offer policy caused this win.
+
+[Game 22](https://openhex.io/games/748a56c8ec264b2e) finished on nine. White produced no wood yet closed 13 own-turn deals from 68 original prices and four off-turn deals. A trade of two ore for sheep, followed by four brick for wheat, funded a settlement on 60, leaving no cards. Orange stole a wheat on 62. White had only one wheat through its last turn on 64. Orange then built two roads and a settlement on 66. Review the cost of converting all eight cards on 60 before blaming a missed finish.
+
+[Game 23](https://openhex.io/games/bb3132e5be404f5f) finished on eight. Red took Army and drew two victory points but produced no brick and only one wood among 47 cards. Ten own-turn trades from 157 proposals and one off-turn deal still left zero net brick and one net wood exported. The first additional settlement came on 73. White produced 70 cards. It traded with Blue on 86, then used two bank exchanges to finance a city, road and settlement. Red rejected the final offer.
+
+[Game 24](https://openhex.io/games/b2758fa9e9094621) ended on eight. White had a city and four settlements plus two hidden points. Orange had already taken Road and captured eight brick with Monopoly on 57. On 60 Expert took Orange's counter 185, sending two wood for brick to build a road. Reconstructing the public replay shows Orange already had two wood, three brick, five wheat, one sheep and one ore. The winner could pay for a settlement either way. On the next turn Orange took Army before rolling, stole a wood, rolled a five and settled. Check whether a rival can combine a development play with a funded point when evaluating the previous turn's defense.
+
+The four hosted Auction games finished with 35 combined points, one win, 501 original prices, 43 deals on Expert's turns and 12 on other turns. Of its 43 own-turn deals, 30 closed at the original price and 13 took another bot's counter. Net cards +4. Repeating a high number of bids made sense for an automated benchmark but may also slow games considerably. The next research stage should measure gain per second against more varied ranked opponents before spending heavily on further public games.
+
+```sh
+python -m evaluations.goal_arena expert auction --games 48 --workers 8 --seed 2110000 --field expert --out .local/ladder/r18 --matched
+```
+
+## 12:41 UTC · checkpoint
+
+R18 at 1cd4385 gave Auction ten wins and Expert six in a small 48-board transfer check against three Expert opponents. The paired interval of −2.08 to +20.83 percentage points is wide. The verified local count including all completed trials and calibration is 39,296. The 12:41 UTC ladder snapshot shows rank 41 with 1350.88 ± 111.35 standard error, two wins in 24 games. The leader has 1761.17 ± 25.02. No remaining queue entry or active game was found. Use the [research report](OPENHEX_RESULTS.md) for the R19 restart. Keep Auction isolated from offline play. Its volume and lack of off-turn counteroffers make it a poor fit for a human-facing release without further work.
