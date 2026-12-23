@@ -115,3 +115,27 @@ R8 launched at 501d747. The running processes retained that revision. Independen
 ```sh
 python -m evaluations.goal_arena expert finalpoint block finishline --games 640 --workers 7 --seed 1110000 --out .local/ladder/r8 --matched
 ```
+
+## 06:46 UTC · first twenty ranked games
+
+R8 on 640 boards had 164 control wins, 165 finalpoint, 168 block and 176 finishline. Finishline gained 86 and lost 74, a +1.88 percentage point estimate (−1.88 to +5.62). R9 at 0e72a85 on 640 new boards had 163 control, 160 port, 164 revised finishline and 164 portfolio. The combined policy and revised finishline each gained 79 and lost 78 (+0.16, −3.75 to +4.22). Keep the independent port approach experimental. The complete patched suite passed 509 tests before the dependency and liquidity trials.
+
+[Game 15](https://openhex.io/games/de95b456750f4062) ended on five with 23 wheat, six ore and one wood from rolls. Thirteen trades could not offset the slow city. Red added two settlements and took Road on 35, then used two bank conversions, a settlement and a point draw to finish on 43.
+
+[Game 16](https://openhex.io/games/d1798422754d4cd3) also ended on five. Expert received no ore from rolls and first expanded on 36. Orange expanded on seven, earned both awards and took three ore from Red with Monopoly before a bank exchange and the winning city on 63. Expert's third Knight was still new at 60.
+
+[Game 17](https://openhex.io/games/8d93e0a0ad9147ac) ended on six. Two early Knights and Road on 20 did not create new income until 32. White expanded on 14, took eight cards with Monopoly including three from Expert, and added both a city and a settlement on 50. Expert imported twelve wood net to compensate for zero rolled.
+
+[Game 18](https://openhex.io/games/b8c01bdde14444ae) shows why a premium is insufficient protection. Expert produced 34 wheat in 46 cards, settled on 50 and regained Road on 62. On 68 it countered White's offer 306 with 307, giving one ore for wood, brick and sheep. White used that ore to draw a victory point and then took Road for ten. Expert fell from six to four. The development draw was a risk at decision time, not known. Test whether the rival can afford both actions after a counter, even when it pays three cards for one.
+
+[Game 19](https://openhex.io/games/469116af2d8c4108) ended on six. A ten-card Monopoly on 18 took five from Expert and enabled Orange's first city. Orange took Army on 38 and Road on 54, one turn after Expert's first city. One counter had already expired on submission and the bridge refreshed.
+
+[Game 20](https://openhex.io/games/e295316234b045aa) ended 10–8–8–8. Expert had no rolled wheat and traded for twelve net, still building three cities by 46. Blue took seven cards with Monopoly on 65, bought a Knight and built a city. Blue claimed Army before rolling and settled for the win on 69. Threat tracking must consider the pre-roll card and the post-roll point together.
+
+With no departures in Expert's 17 new matches, focus on strength before another public batch. The trade audit removes one completed exchange at a time, holding subsequent actions and transfers fixed through each player's turn end. Out of 201 deals with observable outcomes for both sides, 56 directly funded only the partner's recorded purchase, 36 only ours, 35 both and 74 neither. Another five were censored for at least one seat. With all observable individual sides included, 44 partner development purchases and 18 of ours depended on those deals. One purchase may depend on several exchanges. No causal win estimate follows from this audit. The R10 trial at e70c091 tests a narrowly targeted acceptance filter against three Experts. A separate counteroffer experiment is needed for game 18.
+
+```sh
+python -m evaluations.goal_arena expert port finishline portfolio --games 640 --workers 7 --seed 1210000 --out .local/ladder/r9 --matched
+python -m evaluations.goal_dependencies
+python -m evaluations.goal_arena expert liquidity finishline selective --games 384 --workers 8 --seed 1310000 --field expert --out .local/ladder/r10 --matched
+```
