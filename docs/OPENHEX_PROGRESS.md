@@ -160,3 +160,20 @@ OPENHEX_ROAD_REPORT=.local/openhex/competition/report2.json python -m unittest d
 ## 10:05 UTC · independent confirmation
 
 At 60b172c fastsearch won 514/2,048 to Expert's 504. It gained 216 seeds, lost 206 and matched 1,626. Paired delta +0.49 percentage points with 95% bootstrap interval −1.51 to +2.54. Against Normal it won 263 versus 259, and against mixed counterparties 251 versus 245. Seat wins in order were 136/125/123/130 against 153/120/113/118, with 512 games per seat. Do not tune to the seat split. Fastsearch completed all four pairs on 5,847 searches while Expert had fewer than two pairs on 707 of 5,905. The maximum observed hero decision was 384.52 ms versus 1,568.99 ms. Across R4, R7 and R13 combined, fastsearch won 783 to Expert's 759 on 3,072 boards (+0.78, −0.81 to +2.31). Read the [session report](OPENHEX_RESULTS.md) for the restart plan. No open game or queue entry remained at the final check.
+
+## 10:55 UTC · matched opponent and trading experiments
+
+[Sequencing audit](OPENHEX_SEQUENCING.md) revises the aggregate interpretation. The other 39 opponent seats excluding theoryv1 averaged 3.72 completed own-turn exchanges, close to Expert's 3.59. A single opponent was responsible for 862 of 863 overlapping originals and all the off-turn net loss. Expert responded to 99.3% of rival originals. The [response model](OPENHEX_RESPONSE.md) trained on 44 separate games, excluding every ranked participant by bot ID. Direct execution log loss on 2,853 ranked original offers was 0.309 versus 0.343 for constant probability. Do not treat the resulting probabilities as calibrated odds of winning.
+
+Calibration at c863151 on 128 boards per policy used the preexisting varied field. Expert won 25 and fastsearch 38. Across the 384 opponent seats against Expert, original bids averaged 10.88, counters 9.13 and own-turn deals 5.66. R14 at f0fe93f uses one aggressive and three moderate seat styles with each hero seat replacing one of the four. Around Expert the remaining simulated seats averaged 50.35 originals, 4.41 counters and 9.26 own-turn deals. The corresponding live numbers are 52.71, 10.49 and 5.94. This stress test captures bid volume but overstates executions and serializes responses. On 256 boards Expert won 75, fastsearch 69 and savings 71. Trying a model-priced exchange before a bank conversion rarely changed outcomes.
+
+R15 compared fastsearch, patience and auction in the simulated ladder field. Seed 1810111 crossed the 2,500 local action ceiling. Retain only the first 108 full sets at e43e95f. Restart from seed 1810108 at de39248 with a 6,000 action limit for this field. The longest game ended in 2,804 actions. Across all 256 pairs fastsearch won 80, patience 82 and auction 106. Auction gained 63 boards and lost 37, +10.16 percentage points (paired 95% bootstrap +2.34 to +17.58). By seat it won 30, 21, 25, 30 against 21, 20, 14, 25. Auction made 124.46 original offers on average, had no counters, executed 12.73 own-turn deals, netted 2.73 cards and drew 4.84 development cards. Fastsearch netted −2.06 cards and drew 3.81. This is exploratory evidence against a permissive simulated field. R16 at 6fd382c returns to the normal and mixed field, with cap and learned pricing as separate ablations.
+
+```sh
+python -m evaluations.goal_arena expert fastsearch --games 128 --workers 6 --seed 1700000 --out .local/ladder/cal --matched
+python -m evaluations.goal_arena expert fastsearch savings --games 256 --workers 8 --seed 1710000 --field ladder --out .local/ladder/r14 --matched
+python -m evaluations.goal_arena fastsearch patience auction --games 256 --workers 8 --seed 1810000 --field ladder --out .local/ladder/r15 --matched
+python -m evaluations.goal_arena fastsearch patience auction --games 148 --workers 8 --seed 1810108 --field ladder --out .local/ladder/r15tail --matched
+python -m evaluations.goal_arena expert fastsearch auction six priced --games 384 --workers 8 --seed 1910000 --out .local/ladder/r16 --matched
+python -m evaluations.goal_calibrate .local/ladder/cal/*.jsonl .local/ladder/r14/*.jsonl
+```

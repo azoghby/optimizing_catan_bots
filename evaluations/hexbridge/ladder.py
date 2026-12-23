@@ -118,7 +118,8 @@ def match(api, gid, mode, *, policy=None):
             ] != d:
                 continue
             begin = time.monotonic()
-            action = seat.decide(d, hero, events)
+            allow_offers = hero != d["currentPlayer"] or remaining(game) >= 15
+            action = seat.decide(d, hero, events, allow_offers=allow_offers)
             if (
                 action["type"] == "proposeTrade"
                 and hero == d["currentPlayer"]

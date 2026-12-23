@@ -75,7 +75,7 @@ class Seat:
         self.target = None
         self.search_stats = Counter()
 
-    def decide(self, d, hero, events):
+    def decide(self, d, hero, events, *, allow_offers=True):
         if not eligible(d, hero):
             return None
         pending = d.get("pendingAction") or {}
@@ -89,6 +89,9 @@ class Seat:
         game = self.geometry.project(d, hero, events)
         s = game.state
         bot = self.policy(color(hero))
+        if not allow_offers and hasattr(bot, "limit"):
+            # A closing bank exchange or build takes priority over another bid.
+            bot.limit = 0
         if hasattr(bot, "observe_openhex"):
             bot.observe_openhex(game, events)
         if not s.is_initial_build_phase:
