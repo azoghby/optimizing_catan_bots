@@ -23,3 +23,13 @@ class ResearchTests(TestCase):
         y=features(game_map,10,1)
         self.assertEqual(x[:14],y[:14])
         self.assertNotEqual(x[14:],y[14:])
+
+    def test_road_extension_requires_unblocked_connection(self):
+        from types import SimpleNamespace
+        from evaluations.hexbridge.agent import connected
+        board = SimpleNamespace(roads={(1,2):Color.RED}, buildings={2:(Color.BLUE,"CITY")})
+        self.assertFalse(connected(board,Color.RED,(2,3)))
+        self.assertTrue(connected(board,Color.RED,(1,3)))
+        self.assertTrue(connected(board,Color.BLUE,(2,3)))
+        board.roads[3,4] = Color.RED
+        self.assertTrue(connected(board,Color.RED,(2,3)))

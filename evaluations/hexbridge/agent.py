@@ -16,6 +16,18 @@ def amounts(values):
     return {r.lower(): n for r, n in zip(RESOURCES, values) if n}
 
 
+def connected(board, owner, edge):
+    """A route may end at an enemy building but cannot extend through it."""
+    for node in edge:
+        if node in board.buildings:
+            if board.buildings[node][0] == owner:
+                return True
+            continue
+        if any(c == owner and node in road for road, c in board.roads.items()):
+            return True
+    return False
+
+
 def eligible(d, hero):
     pending = d.get("pendingAction") or {}
     if pending.get("type") == "discardResources":
@@ -55,6 +67,16 @@ class Seat:
         game = self.geometry.project(d, hero, events)
         s = game.state
         bot = self.policy(color(hero))
+        if hasattr(bot, "observe_openhex"):
+            bot.observe_openhex(game, events)
+        if not s.is_initial_build_phase:
+            # Board's component cache can retain a blocked junction after a cut.
+            # Filter at source so planners see the same roads as the server.
+            owner = color(hero)
+            board = s.board
+            board.buildable_edges_cache[owner] = [
+                e for e in board.buildable_edges(owner) if connected(board, owner, e)
+            ]
 
         def choose():
             game.playable_actions = [
