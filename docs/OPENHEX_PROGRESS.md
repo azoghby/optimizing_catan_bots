@@ -43,3 +43,21 @@ python -m evaluations.goal_arena expert access tactics mix --games 256 --workers
 ```
 
 The confirmation batch started on b936f41. Matched trials give each seed independent streams for dice, development cards and thefts, holding dice fixed across choices. The first full test suite on the patched runtime passed 447 tests including an exact check of all 4,454 public road positions.
+
+## 02:01 UTC · first confirmation and ranked diagnosis
+
+On seeds 410000–410255 the control won 77, access 68, tactics 78 and mix 70. Paired 95% intervals for all three differences included zero. The tactical version won six boards the control lost and lost five the control won. The full portfolio remains experimental. The separate native study on 768 boards confirmed that expansion speed is a poor sole objective. Tempo settled by roll 24 on 528 versus 470 control boards but won 201 versus 204. Race protection won 204, and combined with conservative Monopoly finishes won 205.
+
+A second batch stopped on seed 510004 when the simulator proposed a disconnected road. The bridge now checks that at least one endpoint has our building or an unblocked connection to our existing road. The seed completed on rerun. All rows of the interrupted batch are excluded. The rerun uses e98cd52 plus the inference module committed at b330fd5 (blob ccc64ef9b6f32c4c55c587f62b832af08eaa05c1).
+
+[Ranked game 8b326fc091684644](https://openhex.io/games/8b326fc091684644) used goal_tactics at e98cd52 with the patched engine. Expert scored 6 behind Blue 10 and Orange 8, ahead of White 5. All seats finished. Expert and Blue made six deals each. Red had 16 starting pips on only four numbers. Blue received 66 cards from the dice and Red received 31, losing three more to theft and missing two from blocks. Blue won with a settlement and victory point draw on roll 63. Red never drew Monopoly. This match did not test the changed card choice.
+
+On roll 19 Red sold Blue three ore over three trades. The second deal gave Red sheep for a settlement. Blue could have funded its city after those first two by converting three sheep at its general port, and Orange also accepted the final deal. Red spent the two brick received in that last trade to recover an ore from Orange on roll 21 and built a settlement and city on roll 22. Do not assume that refusing the third trade would have stopped Blue.
+
+```sh
+python -m evaluations.goal_native .local/ladder/tempo.jsonl tempo defense race --boards 768 --start 330000 --workers 2
+python -m evaluations.goal_arena expert defense tempo trade inference --games 256 --workers 6 --seed 510000 --out .local/ladder/r2 --matched
+python -m evaluations.goal_replay .local/openhex/{first,2d9e289ca7a14601,6dd4fcb6c7034aea,8b326fc091684644}.json --futures 48 --workers 2
+```
+
+The last command uses downloaded public replay JSON files. Only the initial map and placements made before Expert's first pick are fixed. The other seats then play Normal and all random events are resampled on common streams. These are synthetic alternatives to the draft, with different counterparties from the actual games. Keep them separate from fresh validation boards.

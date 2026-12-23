@@ -26,7 +26,8 @@ from services.hidden_info import filter_event_for_player, filter_state_for_playe
 from .agent import Seat, eligible
 
 
-def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False):
+def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False,
+        initial=None, prefix=()):
     engine = OpenHexEngine(Random(seed))
     # In confirmation trials, changing how often a policy buys or steals
     # must not replace all subsequent dice. Only the server simulator sees RNGs.
@@ -36,7 +37,7 @@ def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False)
         "stealFromPlayer": Random(f"theft-{seed}"),
     }
     fallback = Random(f"other-{seed}")
-    state = GameState.new_game(
+    state = initial if initial is not None else GameState.new_game(
         GameConfig(), generate_standard_board(seed), list(PlayerColor)
     )
     board = convert_state_field_names(to_json(state))["board"]
@@ -62,7 +63,12 @@ def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False)
             strip_static_board(filter_state_for_player(public, name))
         )
         start = perf_counter()
-        move = agents[name].decide(view, name, logs[name])
+        if step < len(prefix):
+            player, move = prefix[step]
+            if not state.is_setup_phase or player != name:
+                raise ValueError("Only chronological opening placements may be fixed")
+        else:
+            move = agents[name].decide(view, name, logs[name])
         elapsed = perf_counter() - start
         slowest = max(slowest, elapsed)
         if name == hero:
