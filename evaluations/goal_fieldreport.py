@@ -1,7 +1,5 @@
 """Compare all seats in the same ranked games, including non-winners."""
 from collections import defaultdict
-import json
-from pathlib import Path
 from statistics import mean
 
 from .goal_competition import profile
@@ -9,8 +7,8 @@ from .goal_competition import profile
 
 def main():
     seats = defaultdict(list)
-    for path in Path(".local/ladder/ranked").glob("*.json"):
-        game = json.loads((Path(".local/openhex") / path.name).read_text())
+    from .goal_sample import sample
+    for game in sample():
         for player in game["players"]:
             row = profile(game, player["botId"])
             group = "hero" if row["name"] == "CatanOfflineExpert" else "field"

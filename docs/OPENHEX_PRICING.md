@@ -22,9 +22,11 @@ The trial in [goal_premium.py](../evaluations/goal_premium.py) applies only to i
 
 ## Reproduce
 
-Use the [development environment](OPENHEX.md) with the 17 completed session summaries in `.local/ladder/ranked` and matching public replay files in `.local/openhex`. [The research log](OPENHEX_PROGRESS.md) links to the games. Replays use `https://openhex.io/api/games/{id}/replay`. The report reads the set of available game IDs, so limit it to games 4–20 for this sample.
+Use the [development environment](OPENHEX.md). The reports fetch the same 17 completed public games listed in [the sample](../evaluations/goal_sample.py) and cache them under `.local/openhex`. No ranked credentials are needed.
 
 ```sh
+python -m evaluations.goal_fieldreport
+python -m evaluations.goal_dependencies
 python -m evaluations.goal_premium
 python -m unittest tests.test_goal_premium tests.test_goal_liquidity tests.test_goal_swing
 ```

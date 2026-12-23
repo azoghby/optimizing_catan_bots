@@ -64,15 +64,13 @@ class Candidate(Expert):
 def pricing_report():
     """Offline diagnostic using completed replays, never invoked from play."""
     from collections import Counter
-    import json
-    from pathlib import Path
 
     from .goal_dependencies import audit
     from .hexbridge.replay import BUILD_COSTS
 
     counts = Counter()
-    for path in Path(".local/ladder/ranked").glob("*.json"):
-        replay = json.loads((Path(".local/openhex") / path.name).read_text())
+    from .goal_sample import sample
+    for replay in sample():
         offers = {e["tradeId"]: e for e in replay["events"] if e["type"] == "tradeProposed"}
         for record in audit(replay):
             event = offers[record["trade"]]

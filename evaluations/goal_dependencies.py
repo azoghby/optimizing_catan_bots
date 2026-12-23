@@ -6,8 +6,6 @@ Only the first resulting shortfall counts. This cannot measure alternative deals
 different dice, the value of retained cards or a different winning probability.
 """
 from collections import Counter, defaultdict
-from pathlib import Path
-import json
 
 from .hexbridge.replay import BUILD_COSTS
 
@@ -74,11 +72,11 @@ def audit(replay, name="CatanOfflineExpert"):
 
 def main():
     results = []
-    for path in sorted(Path(".local/ladder/ranked").glob("*.json")):
-        replay = json.loads((Path(".local/openhex") / path.name).read_text())
+    from .goal_sample import sample
+    for replay in sample():
         deals = audit(replay)
         results += deals
-        print(path.stem, len(deals), *(sum(r[k][0] in BUILD_COSTS for r in deals)
+        print(replay["gameId"], len(deals), *(sum(r[k][0] in BUILD_COSTS for r in deals)
                                        for k in ("hero", "partner")))
     for side in ("hero", "partner"):
         print(side, Counter(r[side][0] for r in results))
