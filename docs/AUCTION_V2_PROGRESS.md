@@ -31,3 +31,14 @@ R22 (9de18e6) combines threat, Monopoly and bargaining. Independent arms test [g
 ```sh
 python -m evaluations.goal_arena auction v2growth v2engine v2margin v2package --games 384 --workers 9 --seed 2510000 --out .local/ladder/r22 --matched
 ```
+
+## 21:42 UTC · R22 outcomes and R23
+
+On 384 boards Auction won 103, growth 99 (9 gains and 13 losses), Army engine 109 (67/61), margin 110 (58/51) and tactical package 108 (40/35). All two-sided exact p values exceed .5. Engine raised draws 5.28 → 6.47 but cut net cards +4.11 → +3.05. Margin raised net cards to +6.08 while executing 12.15 own deals versus 13.56. Neither statistic establishes improved winning strength.
+
+R23 at b0c9e96 tests [win verification](V2_WIN.md), [project disruption](V2_BLOCK.md), [routed search](V2_ROUTE.md), and a combination with the margin test, Monopoly, threat, counters and protected wins. Test the individual arms against Auction with the original cap. A turnover in search selection has value only when it changes what actually gets sent.
+
+```sh
+python -m evaluations.goal_arena auction v2win v2block v2route v2mix --games 448 --workers 9 --seed 2610000 --out .local/ladder/r23 --matched
+python -m evaluations.v2report r23 2610000 448 vary auction v2win v2block v2route v2mix
+```
