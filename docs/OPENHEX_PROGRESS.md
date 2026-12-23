@@ -217,3 +217,17 @@ Across games 21–24, group each original by its ordinal on that player's turn a
 python -m evaluations.goal_arena auction adaptive --games 64 --workers 8 --seed 2210000 --out .local/ladder/r19 --matched
 python -m evaluations.goal_calibrate .local/ladder/r19/*.jsonl
 ```
+
+## R20 confirmation protocol
+
+R20 has not been run. The R19 report-only replay reproduced the 18 and 20 wins and the 64 matched boards. Use 768 new paired boards, seeds 2310000 through 2310767, rotating through all four seats against the existing alternating Normal and mixed fields. Compare unchanged Auction against the frozen adaptive policy at f2ac780. Complete all pairs before reviewing outcomes. Exclude no seed on the basis of results. Record any engine failure and rerun the affected seat block after repair.
+
+The primary outcome is paired win-rate change. Report the interval even if the estimate is favorable. Separately report offer volume, completed own-turn trades, net cards, development buys, bank purchases and latency. Fewer offers alone cannot establish stronger play. The local engine processes offers sequentially, so confirm any claimed wall-clock savings separately.
+
+After the environment setup in [the results report](OPENHEX_RESULTS.md), run the following from the repository root.
+
+```sh
+python -m evaluations.goal_arena auction adaptive --games 768 --workers 8 --seed 2310000 --out .local/ladder/r20 --matched
+python -m evaluations.goal_calibrate .local/ladder/r20/auction.jsonl .local/ladder/r20/adaptive.jsonl
+python -c 'from evaluations.goal_report import paired; paired(("r20",), ("auction","adaptive"))'
+```
