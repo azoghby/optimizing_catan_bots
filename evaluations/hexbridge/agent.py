@@ -7,6 +7,10 @@ from catanatron.models.enums import RESOURCES
 from catanatron.models.enums import ActionPrompt as P
 from catanatron.models.enums import ActionType as T
 
+from catanatron.state_functions import (
+    get_dev_cards_in_hand, get_visible_victory_points,
+)
+
 from browser.engine import Expert, Normal
 
 from .position import Geometry, color, point, terms
@@ -14,6 +18,23 @@ from .position import Geometry, color, point, terms
 
 def amounts(values):
     return {r.lower(): n for r, n in zip(RESOURCES, values) if n}
+
+
+def search_compatible(state, observer, target):
+    """Can every rival be below target, as required by the rollout engine?
+
+    OpenHex awards a win only to the current player. A road cut can give
+    another seat ten before their turn. The tactical policy can still play.
+    """
+    remaining = 5 - get_dev_cards_in_hand(state, observer, "VICTORY_POINT")
+    capacity = len(state.development_listdeck)
+    for color in state.colors:
+        if color != observer:
+            room = target - 1 - get_visible_victory_points(state, color)
+            if room < 0:
+                return False
+            capacity += min(room, get_dev_cards_in_hand(state, color))
+    return capacity >= remaining
 
 
 def connected(board, owner, edge):
@@ -74,6 +95,9 @@ class Seat:
             # Board's component cache can retain a blocked junction after a cut.
             # Filter at source so planners see the same roads as the server.
             owner = color(hero)
+            if isinstance(bot, Expert) and not search_compatible(s, owner, game.vps_to_win):
+                bot.budget = 0
+                self.search_stats["offturn_finish"] += 1
             board = s.board
             board.buildable_edges_cache[owner] = [
                 e for e in board.buildable_edges(owner) if connected(board, owner, e)

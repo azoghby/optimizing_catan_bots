@@ -33,3 +33,13 @@ class ResearchTests(TestCase):
         self.assertTrue(connected(board,Color.BLUE,(2,3)))
         board.roads[3,4] = Color.RED
         self.assertTrue(connected(board,Color.RED,(2,3)))
+
+    def test_out_of_turn_target_does_not_require_nonterminal_sample(self):
+        from evaluations.hexbridge.agent import search_compatible
+        from .test_trades import opening, set_public_points
+        game=opening()
+        hero, rival=game.state.colors[:2]
+        self.assertTrue(search_compatible(game.state,hero,10))
+        set_public_points(game,rival,10)
+        self.assertFalse(search_compatible(game.state,hero,10))
+        self.assertTrue(search_compatible(game.state,rival,10))
