@@ -49,13 +49,22 @@ def positions(split):
                 break
 
 
-def probe(seed, game, choices, continuations):
+def probe(seed, game, choices, continuations, balanced=False):
     hero = game.state.current_color()
     bots = {"auction": Auction(hero), "deep": Candidate(hero), "shallow_value": Candidate(hero),
             "mixed_value": Candidate(hero), "deep_value": Candidate(hero)}
     bots["deep"].evaluator = evaluate
     bots["shallow_value"].rounds = 1
     bots["mixed_value"].evaluator = leaf
+    if balanced:
+        from .goal_fastsearch import quick_rollout
+        from .goal_v2stratified import Candidate as Stratified
+
+        bots = {"auction": bots["auction"], "deep_value": bots["deep_value"],
+                "six": Candidate(hero), "stratified": Stratified(hero),
+                "stratified_tactical": Stratified(hero)}
+        bots["six"].worlds = 6
+        bots["stratified"].rollout_policy = quick_rollout
     selected, elapsed, worlds = {}, {}, {}
     for name, bot in bots.items():
         start = monotonic()
@@ -72,20 +81,27 @@ def probe(seed, game, choices, continuations):
             results = dict(zip(unique, branch_wins(game, actions, rng.getrandbits(64)), strict=True))
             for name, idx in selected.items():
                 wins[name] += results[idx] - results[selected["auction"]]
-    return dict(seed=seed, selected=selected, ms=elapsed, worlds=worlds, delta=wins,
+    return dict(seed=seed, actions=[move.action_type.name for move, _ in choices],
+                selected=selected, ms=elapsed, worlds=worlds, delta=wins,
                 continuations=continuations if len(unique) > 1 else 0)
 
 
 def summary(rows, count):
+    if count:
+        worlds = sum(r["continuations"] for r in rows)
+        branches = sum(r["continuations"] * len(set(r["selected"].values())) for r in rows)
+        print("independent worlds", worlds, "full game continuations", branches)
     for name in rows[0]["selected"]:
         differs = [r for r in rows if r["selected"][name] != r["selected"]["auction"]]
         times = [r["ms"][name] for r in rows]
-        changes = np.asarray([r["delta"][name] / max(count, 1) for r in rows])
-        bootstrap = np.random.default_rng(7811).choice(changes, (5000, len(rows))).mean(axis=1)
         print(name, "n", len(rows), "different", len(differs), "min_worlds",
               min(r["worlds"][name] for r in rows), "ms median/p95/max",
-              np.quantile(times, [.5, .95, 1]).round(2), "delta pp [95%]",
-              round(float(changes.mean() * 100), 3), np.quantile(bootstrap * 100, [.025, .975]).round(3))
+              np.quantile(times, [.5, .95, 1]).round(2))
+        if count:
+            changes = np.asarray([r["delta"][name] / count for r in rows])
+            bootstrap = np.random.default_rng(7811).choice(changes, (5000, len(rows))).mean(axis=1)
+            print("delta pp [95%]", round(float(changes.mean() * 100), 3),
+                  np.quantile(bootstrap * 100, [.025, .975]).round(3))
 
 
 if __name__ == "__main__":
@@ -93,10 +109,13 @@ if __name__ == "__main__":
     parser.add_argument("--split", choices=["validation", "test"], default="validation")
     parser.add_argument("--continuations", type=int, default=0)
     parser.add_argument("--limit", type=int, default=250)
+    parser.add_argument("--balanced", action="store_true", help="Isolate sample count, strata and tactics")
     args = parser.parse_args()
+    if args.limit < 1 or args.continuations < 0:
+        parser.error("Provide a positive limit and a nonnegative continuation count")
     records = []
     for item in positions(args.split):
-        result = probe(*item, args.continuations)
+        result = probe(*item, args.continuations, args.balanced)
         records.append(result)
         print(json.dumps(result), flush=True)
         if len(records) >= args.limit:

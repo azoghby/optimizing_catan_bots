@@ -1,6 +1,7 @@
 """Auction value experiments run without local traces or an OpenHex connection."""
 
 import unittest
+from hashlib import blake2b
 from time import monotonic
 from unittest.mock import patch
 
@@ -101,3 +102,89 @@ class AuctionValue(unittest.TestCase):
         events[-2]["resource"] = "brick"
         events.append(dict(type="gameWon", player="blue"))
         self.assertEqual(first, next(public_snapshots(doc)))
+
+
+class BalancedRollouts(unittest.TestCase):
+    def test_balanced_groups_preserve_original_root_worlds(self):
+        from collections import Counter
+        from evaluations.goal_v2stratified import Candidate as Balanced, GROUP, strata
+
+        hero = opening().state.current_color()
+        bot = Balanced(hero)
+        roots = [int.from_bytes(blake2b(f"v20/122/{hero.name}/{i}".encode(), digest_size=8).digest(), "big")
+                 for i in range(6)]
+        self.assertEqual(Counter(GROUP.values()), {i: 6 for i in range(6)})
+        self.assertEqual({sum(p) for p, g in GROUP.items() if g == 5}, {7})
+        pairs = list(bot.streams(122))
+        self.assertEqual([r for r, _ in pairs], roots)
+        self.assertEqual(pairs, list(bot.streams(122)))
+        for j in (0, 1):
+            self.assertEqual(sorted(strata(seed)[j] for _, seed in pairs), list(range(6)))
+
+    def test_incomplete_stratified_batch_cannot_select_a_move(self):
+        from evaluations.goal_v2stratified import Candidate as Balanced
+
+        game = opening()
+        bot = Balanced(game.state.current_color())
+        bot.budget = float("inf")
+        set_hand(game, bot.color, (2, 2, 1, 0, 1))
+        moves = [(a, None) for a in game.playable_actions[:2]]
+        self.assertEqual(len(moves), 2)
+        with patch("evaluations.goal_v2stratified.simulate", side_effect=[1., 3., None]):
+            self.assertEqual(bot.compare(game, moves, monotonic()), [[] for _ in moves])
+
+    def test_all_six_groups_complete_through_two_rounds(self):
+        from evaluations.goal_v2stratified import Candidate as Balanced
+
+        g = opening()
+        hero = g.state.current_color()
+        set_hand(g, hero, (2, 2, 1, 0, 1))
+        set_public_points(g, hero, 6)
+        moves = [(next(a for a in g.playable_actions if a.action_type == kind), None)
+                 for kind in (T.END_TURN, T.BUILD_ROAD)]
+        bot = Balanced(hero)
+        bot.budget = float("inf")
+        before = state_to_json(g)
+        scores = bot.compare(g, moves, monotonic())
+        self.assertEqual([len(row) for row in scores], [6, 6])
+        self.assertEqual(state_to_json(g), before)
+
+    def test_take_the_army_win_before_rolling(self):
+        from catanatron.models.actions import generate_playable_actions
+        from evaluations.goal_v2stratified import tactical
+
+        game = opening()
+        s = game.state
+        c = s.current_color()
+        key = player_key(s, c) + "_"
+        set_public_points(game, c, 8)
+        s.player_state[key + "HAS_ROLLED"] = False
+        s.player_state[key + "PLAYED_KNIGHT"] = 2
+        s.player_state[key + "KNIGHT_OWNED_AT_START"] = True
+        s.player_state[key + "KNIGHT_IN_HAND"] = 1
+        game.playable_actions = generate_playable_actions(s)
+        self.assertIn(T.ROLL, [a.action_type for a in game.playable_actions])
+        move = tactical(game, None, [], None)
+        self.assertEqual(move.action_type, T.PLAY_KNIGHT_CARD)
+        game.execute(move)
+        self.assertEqual(game.winning_color(), c)
+
+    def test_pair_an_army_capture_with_an_affordable_city(self):
+        from evaluations.goal_v2stratified import tactical
+
+        game = opening()
+        s = game.state
+        hero = s.current_color()
+        key = player_key(s, hero) + "_"
+        set_public_points(game, hero, 7)
+        s.player_state[key + "PLAYED_KNIGHT"] = 2
+        s.player_state[key + "KNIGHT_OWNED_AT_START"] = True
+        s.player_state[key + "KNIGHT_IN_HAND"] = 1
+        set_hand(game, hero, (0, 0, 0, 2, 3))
+        moves = []
+        for _ in range(3):
+            move = tactical(game, None, [], None)
+            moves.append(move.action_type)
+            game.execute(move)
+        self.assertEqual(moves, [T.PLAY_KNIGHT_CARD, T.MOVE_ROBBER, T.BUILD_CITY])
+        self.assertEqual(game.winning_color(), hero)
