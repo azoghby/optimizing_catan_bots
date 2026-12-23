@@ -244,7 +244,7 @@ def expansion_finish(land, actions):
         frontier = following
 
 
-def road_finish(land, actions):
+def road_finish(land, actions, *, max_length=5, budget=1000):
     """Find an affordable trail taking Longest Road before committing any cards."""
     board, color = land.board, land.color
     if board.road_color == color:
@@ -253,7 +253,7 @@ def road_finish(land, actions):
     card = next((a for a in actions if a.action_type == T.PLAY_ROAD_BUILDING), None)
     free = 2 if card else land.table.free_roads
     lower = max(1, target - land.roads_used)
-    upper = min(5, 15 - land.roads_used, free + sum(land.hand) // 2)
+    upper = min(max_length, 15 - land.roads_used, free + sum(land.hand) // 2)
     if upper < lower:
         return
     ports = board.get_player_port_resources(color)
@@ -262,7 +262,6 @@ def road_finish(land, actions):
     legal = set(actions)
     # Keep a separate budget from the city/settlement beam. An award often
     # requires crossing a low-value intermediate edge to join two old roads.
-    budget = 1000
     for length in range(lower, upper + 1):
         paid = max(0, length - free)
         payment = fund((paid, paid, 0, 0, 0), land.hand, land.table.bank or (0,)*5,

@@ -1,13 +1,19 @@
 """Live practice modes. Keep historical league policies reproducible."""
 from time import monotonic
 
-from catanatron.models.enums import ActionType as T
-from catanatron.state_functions import get_actual_victory_points, get_player_freqdeck
+from catanatron.models.enums import RESOURCES, ActionType as T
+from catanatron.state_functions import (
+    get_actual_victory_points, get_largest_army, get_played_dev_cards, get_player_freqdeck,
+)
 
 from .last_point import PracticeFast
 from .endgame import EndgamePolicy
-from .land_strategy import CITY, SETTLEMENT
+from .intelligence import production_rates
+from .land_strategy import CITY, SETTLEMENT, LandPlan
+from .trade_policy import TradeTable
+from .turn_search import road_finish
 from .v20 import candidates, followup, search, select
+from .v20_5 import PlanningBoard
 
 
 def repeated_counter(state, move):
@@ -29,11 +35,57 @@ def repeated_counter(state, move):
     return False
 
 
+def road_card_award(game, actions):
+    """Catch a midgame Longest Road before passing or spending a Knight."""
+    state = game.state
+    hero = state.current_color()
+    board = state.board
+    if (board.road_color == hero or state.is_initial_build_phase
+            or not 5 <= get_actual_victory_points(state, hero) <= game.vps_to_win - 4):
+        return
+    free = state.free_roads_available
+    if not free and not any(a.action_type == T.END_TURN for a in actions):
+        return
+    if any(a.action_type == T.PLAY_ROAD_BUILDING for a in actions):
+        # Keep the existing choice when a Knight could take Largest Army.
+        owner, count = get_largest_army(state)
+        if (owner != hero and get_played_dev_cards(state, hero, "KNIGHT") >= max(2, count or 0)
+                and any(a.action_type == T.PLAY_KNIGHT_CARD for a in actions)):
+            return
+        free = 2
+    elif not free:
+        # Reconstruct a live line after the two free placements. OpenHex may
+        # create a fresh player for the port exchange and the paid road.
+        for record in reversed(state.action_records):
+            move = record.action
+            if move.color != hero:
+                return
+            if move.action_type == T.PLAY_ROAD_BUILDING:
+                break
+            if move.action_type not in (T.BUILD_ROAD, T.MARITIME_TRADE):
+                return
+        else:
+            return
+    hand = get_player_freqdeck(state, hero)
+    if sum(hand) > 5:
+        return  # Leave larger multi-build hands to the regular planner.
+    table = TradeTable((), hero, bank=tuple(state.resource_freqdeck),
+                       free_roads=state.free_roads_available)
+    production = dict(zip(RESOURCES, production_rates(board, state.colors)[hero]))
+    land = LandPlan(hero, hand, PlanningBoard.snapshot(board), table, production)
+    return road_finish(land, actions, max_length=free + 1, budget=250)
+
+
 class Normal(PracticeFast):
     LABEL = "Normal"
     plan_blocks = True
+    plan_road_card = True
 
     def decide(self, game, playable_actions):
+        if self.plan_road_card:
+            award = road_card_award(game, playable_actions)
+            if award:
+                return award
         move = super().decide(game, playable_actions)
         if move.action_type == T.COUNTER_TRADE and repeated_counter(game.state, move):
             return next(a for a in playable_actions if a.action_type == T.REJECT_TRADE)

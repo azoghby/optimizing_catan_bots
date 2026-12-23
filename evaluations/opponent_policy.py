@@ -31,8 +31,9 @@ class RiskTable(TradeTable):
 
 
 class Candidate(Normal):
-    # Keep both arms of the archived trade experiment on its original robber policy.
+    # Keep both arms of the archived trade experiment on its original tactical policy.
     plan_blocks = False
+    plan_road_card = False
     models = None
     trade = True
     robber = True
