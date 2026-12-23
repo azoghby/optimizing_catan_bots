@@ -24,6 +24,7 @@ from openhex.json_codec import (
 from services.hidden_info import filter_event_for_player, filter_state_for_player
 
 from .agent import Seat, eligible
+from .traffic import activity
 
 
 def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False,
@@ -98,6 +99,7 @@ def run(seed, mode, seat, *, hero_policy=None, rival_policy=None, matched=False,
                 "actions": step + 1,
                 "max_seconds": round(slowest, 3),
                 "counts": kinds,
+                "market": activity(logs[hero], agents),
                 "hero_moves": hero_moves,
                 "search": agents[hero].search_stats,
                 "hero_max_ms": max(hero_ms),
