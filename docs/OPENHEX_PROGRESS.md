@@ -75,3 +75,25 @@ python -m evaluations.goal_arena expert output field search --games 320 --worker
 ```
 
 R3 tests a high-production opening, a package of public hand reconstruction, repeat trade evaluation and defense, and a search variant carrying the public hand posterior into root sampling and using the archived V22 win model at leaves. The reference history is always filtered to the acting seat.
+
+## 04:00 UTC · broader search and ladder checks
+
+Seed 610232 exposed a case where an opponent had ten public points after a road cut outside their turn. OpenHex recognizes the win on the active turn. The rollout requires a nonterminal allocation, so it could never satisfy that position. The bridge now keeps the tactical decision where a below-target deal is impossible. Replaying the failing seed completed. R3 used the first 232 completed pairs and a separate 88-pair rerun starting from the failing seed with the guard (4cda935). No failed board was dropped. Expert won 90/320, output 71, field 85, search 79. All three remain experimental.
+
+R4 on 384 new boards (6b1a720) found 99 control wins, 106 fastsearch, 92 short and 100 secure. Fastsearch gained 39 boards and lost 32 (paired +1.82 percentage points, 95% bootstrap −2.34 to +5.99). It completed all 4,368 planned one-round comparisons across 1,092 decisions. The control had fewer than two completed samples at 220 of its 1,113 decisions. The slowest observed move of any seat took 0.50 s in fastsearch games and 1.44 s in control games. Fastsearch combines public hand tracking with a cheaper rollout. Short removes that hand tracking. Secure combines payment continuity and Knight timing with conservative closing tactics. R5 on 352 fresh boards (6c4ad56) gave control 85, floor 85 and controlled 84. A rule overriding only very weak opening pairs rarely changed outcomes.
+
+```sh
+python -m evaluations.goal_arena expert output field search --games 88 --workers 4 --seed 610232 --out .local/ladder/r3tail --matched
+python -m evaluations.goal_arena expert fastsearch short secure --games 384 --workers 3 --seed 710000 --out .local/ladder/r4 --matched
+python -m evaluations.goal_arena expert controlled floor --games 352 --workers 4 --seed 810000 --out .local/ladder/r5 --matched
+python -m evaluations.goal_arena expert space settle expand --games 480 --workers 5 --seed 910000 --out .local/ladder/r6 --matched
+python -m evaluations.goal_arena expert fastsearch finals --games 640 --workers 3 --seed 1010000 --out .local/ladder/r7 --matched
+```
+
+[Game 9660a6cbf218496a](https://openhex.io/games/9660a6cbf218496a) used defense at 88b6d73. Expert finished with five. It took Longest Road on roll 44 but Orange passed it on 53, later taking it back from Red with four roads on 69. White made 16 trades and 44 counters, exporting 11 ore and ten wood net. Its opening lacked sheep and brick and it expanded only on 52. Trade volume could not offset the delayed third income source.
+
+[Game 5453c2fea56e41d7](https://openhex.io/games/5453c2fea56e41d7) used control at 70595d7. Expert scored four. Six paid roads and 14 exchanges never yielded a third settlement. The return pick consumed an uncontested expansion, and Orange reached the contested ore port ahead of White. Orange finished by taking Road on roll 63. The space challenger takes the ore port at setup and retains another site. The settle challenger offers two wheat for wood and brick on 30 and 50. In the reconstructed positions, a simulated acceptance funds immediate settlement. No assumption about real acceptance is justified.
+
+[Game 5d11e0d29c1b4ecd](https://openhex.io/games/5d11e0d29c1b4ecd) used secure at 70595d7. First ranked win, 10–8–8–7. Expert had 78 cards from rolls, including 13 sixes on the board in 65 rolls. Four cities, two last-round wood-for-brick trades and three bank exchanges set up a four-road winning turn. No development purchase was needed, so this win gives little evidence about the revised card logic.
+
+[Game 6017857e1dda475e](https://openhex.io/games/6017857e1dda475e) used secure at 70595d7. Despite initially producing only wheat and sheep, Expert used 19 trades and a wheat port, and took eight cards with Monopoly. It built a city for nine on roll 73. Orange rolled twelve for two wood, exchanged three wood for brick, and built its ninth road for ten points on 74. The only offer Expert made on 73 asked for wood and was declined by all three. An extra wood alone does not prove a forced win.
