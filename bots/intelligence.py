@@ -210,6 +210,10 @@ def robber_scores(board, color, table, goal, hand, actions, pressure=None):
             prior = knight_chance(pool[0], sum(pool), seat.dev_count)
             revised = knight_chance(pool[0], sum(pool), seat.dev_count, seat.knight_odds)
             block_weights[seat.color] *= 1 + .5 * (prior - revised)
+    adjustments = {}
+    if table.plan_blocks:
+        from .robber_plan import block_adjustments
+        adjustments = block_adjustments(board, table, color)
     payout_values = {}
 
     def block(coord):
@@ -235,7 +239,10 @@ def robber_scores(board, color, table, goal, hand, actions, pressure=None):
             if tile.resource in ports[c]:
                 dependence += .25
             forecast = getattr(seats.get(c), "forecast", None)
-            if forecast and forecast.routes:
+            if (coord, c) in adjustments:
+                priority, denied = adjustments[coord,c]
+                dependence = priority * (.85 * dependence + 2.5 * denied / count)
+            elif forecast and forecast.routes:
                 # What is a payout of this particular tile worth to the
                 # player it feeds? Blocking their last ore can stall a city.
                 key = c, i, count

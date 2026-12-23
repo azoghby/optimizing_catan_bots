@@ -31,6 +31,7 @@ def repeated_counter(state, move):
 
 class Normal(PracticeFast):
     LABEL = "Normal"
+    plan_blocks = True
 
     def decide(self, game, playable_actions):
         move = super().decide(game, playable_actions)

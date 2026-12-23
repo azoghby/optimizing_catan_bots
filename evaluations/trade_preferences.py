@@ -15,6 +15,8 @@ from evaluations.eval_trade_styles import styled_decision
 
 
 class Baseline(Normal):
+    # Keep both arms of the archived trade experiment on its original robber policy.
+    plan_blocks = False
     model_preferences = False
 
 

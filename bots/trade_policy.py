@@ -67,6 +67,7 @@ class TradeTable:
     endgame: bool = False
     playable_hidden: int | None = None
     market: object = None
+    plan_blocks: bool = False
 
     def threat(self, color):
         return next((seat.threat for seat in self.seats if seat.color == color), 0.)

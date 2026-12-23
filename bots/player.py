@@ -266,7 +266,7 @@ class BotPlayer(Player):
                            confirmed,
                            len(offers_this_turn) >= 2, self.compare_port_city, self.card_port_builds, self.learned_counter,
                            defend_road_trades=self.defend_road_trades, endgame=self.endgame_checks,
-                           playable_hidden=playable_hidden)
+                           playable_hidden=playable_hidden, plan_blocks=getattr(self, "plan_blocks", False))
         return self.select_move(self.color, own_hand, state.board,
                                 playable_actions, bool(offers_this_turn), table)
 
