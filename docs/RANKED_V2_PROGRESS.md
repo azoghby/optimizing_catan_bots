@@ -73,3 +73,14 @@ A different road order in game eight won 32/96 matched continuations versus 10/9
 R34 at 75d2d34, 2,048 matched games per arm. Corrected Rproof won 701 vs 692, nine gains, zero losses, +0.439 percentage points, bootstrap 95% [+0.20,+0.73], exact two-sided p=.00390625. Normal 382 vs 377 and Mixed 319 vs 315. Median game p95 from 41.38 to 43.47 ms, maximum hero 777.32 ms. Independent five-field 480-board check 207 vs 204, three gains including Transfer and Ladder, no losses, p=.25. No failures in corrected reference sweeps. Rproof qualifies to be the incumbent for the next ranked batch after baseline completion and regression checks. It does not establish a large or live gain.
 
 R35 learning protocol is in R_LEARNING.md. R36 tests the separate city-funding improvement under Rproof against Rproof alone, first 1,024 fresh boards 3910000 alternating Normal and Mixed. Use entire paired sample. Require a significant positive change, examination of failures and independent confirmation before promotion.
+
+## 23:39 UTC
+
+21. [90e8c7114f234fe1](https://openhex.io/games/90e8c7114f234fe1) reached eight despite +22 trade cards. We expanded on seven, took Road on 51 and again on 67, losing it for good on 81. Eighteen blocked cards, 13 stolen, 12 discarded and a delayed second city on 91. Gross +2.1. The winner combined Road with a final city on 93.
+22. [557a78e951464037](https://openhex.io/games/557a78e951464037) won with no city. Expansion on five and 29, Army before roll 45 and Road on 45. Gross −3.4, no blocked cards, no discards and +24 trade cards. Eleven of 30 domestic trades directly funded our builds vs three for partners.
+23. [97eeb4e0ea1b41f2](https://openhex.io/games/97eeb4e0ea1b41f2) won without ore pips. Road on four, expansion on eight and 24, Army on 39, fifth settlement on 44, winning hidden point on 48. Gross −3, six blocked. Ten of 23 exchanges supported our builds vs two for partners, +17 cards with no discards.
+24. [ef9f1723c4f74b12](https://openhex.io/games/ef9f1723c4f74b12) won with 11 after Army. Monopoly and city on ten, another city on 22, settlements on 38 and 50. Gross +4.3, ten blocked and eight stolen. Thirty-four domestic deals and +25 cards offset 13 discards. Twelve direct dependencies vs three.
+
+Frozen baseline complete. 8/24 including the power loss, 7.92 final points on average, 1436.42 ±68.07 rating standard error and rank 44. The first 18 yielded 36/1,860 direct premium closures (1.94%) vs 86/488 (17.62%) in the final six. The last four faced the same three hexlab bots and yielded +88 cards combined. A small set of repeat opponents can dominate aggregate results. Do not claim a policy effect from such shifts.
+
+After an empty queue and active-game check and successful regression run, launched a fixed eight-game Auction V2.1 cohort at 23:38 UTC with the same account. No learner is used for ranked moves yet.
