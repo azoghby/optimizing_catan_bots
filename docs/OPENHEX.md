@@ -2,6 +2,8 @@
 
 The bridge runs the browser's Normal or Expert policy on [OpenHex](https://openhex.io/guide). It supports the four-player, ten-point rules with random dice, normal robber and cube coordinates. The offline game has no OpenHex dependency or network connection.
 
+See the [Auction V2 results](AUCTION_V2.md) for the independent four-player comparisons. The local arena name `auctionv2` selects the exact validated Sites player.
+
 ## Run a local check
 
 After the [development setup](DEVELOPMENT.md#run-from-a-development-checkout), run these commands from the project root. The reference engine is needed only for local simulation.

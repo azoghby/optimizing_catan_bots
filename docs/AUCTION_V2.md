@@ -71,3 +71,19 @@ python -m unittest tests.test_v2evidence
 ```
 
 The baseline is evaluations.goal_auction.Candidate from 1c273f8. Sites was frozen at e2cdf47. The R26 runner recorded a3c179a and R27 recorded 6a6c781. No policy or reference-engine changes intervened. Timing and deadline-based choices can vary on other machines. The evidence export uses the original local r26 and r27 directories. Raw histories, credentials and private saves stay local.
+
+## Readiness for competition
+
+Use the `auctionv2` alias for the exact Sites class. A short local smoke test exercises all four seats and both standard fields. It requires the local setup above and no account.
+
+```sh
+python -m evaluations.goal_arena auction auctionv2 --matched --games 8 --workers 2 --seed 8815000 --out .local/ladder/v2-smoke
+```
+
+**Strategy is ready for a limited future ranked benchmark.** No public performance has been measured for Sites. A leaderboard forecast would require real opponents. The local driver fixes seat colors and serializes responses, letting the bidder collect every reply. Opponents share much of the same board code. Model uncertainty extends beyond the paired confidence intervals.
+
+**Keep delivery changes opt-in.** The [integrated offline harness](V2_DELIVERY.md) and [stress audit](V2_STRESS.md) compared 74,823 prompts on 200 independent games with identical actions, pending theft targets and search counts. The cached version used about half the cumulative decision time. Timings vary under load and some earlier runs showed worse peak latency. A separate guard rejected incomplete city histories before they could produce duplicate upgrades. No intact snapshot was rejected. This was an artificial missing-event test, not evidence that a server dropped an event.
+
+The [market adapter](V2_MENU.md) compares all simultaneous prices and can clear outstanding prices with one regular move when time runs low. [Unique](V2_UNIQUE.md) avoids repeating an explicitly rejected counter on overlapping originals. [Departure checks](V2_DEPARTURES.md) account for players who leave while keeping their physical pieces in place. These adapters address real edge cases, but the two primary win estimates were measured without them.
+
+The [clock study](V2_CLOCKMATCH.md) uses [synthetic network delays](V2_JITTER.md) for both arms. In the first 64 pairs Sites won 19 vs 12 (p=.210). The separate 64-pair extension yielded 22 vs 14. On 48 other transfer boards it won 15 vs 8 (p=.092). Power is limited. One late Auction action and one late Sites action occurred across all 352 games. The simulator continued after those misses. Before scaling ranked volume, measure actual request, confirmation and retry timing. Preserve time to review competing offers while ensuring a late confirmation still leaves room for the next compulsory action.

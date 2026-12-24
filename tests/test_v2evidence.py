@@ -5,6 +5,11 @@ from evaluations.v2report import exact
 
 
 class PublishedPairs(TestCase):
+    def test_research_alias_is_the_tested_class(self):
+        from evaluations.goal_auctionv2 import Candidate
+        from evaluations.goal_v2sites import Candidate as Sites
+        self.assertIs(Candidate, Sites)
+
     def test_confirmation_grids(self):
         with DEFAULT.open() as f:
             data = list(csv.DictReader(f))
