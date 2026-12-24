@@ -101,3 +101,19 @@ R29 at 5355bb6 evaluates one more change on fresh boards, separately from the pr
 ```sh
 python -m evaluations.goal_arena v2sites v2horizon --games 768 --workers 8 --seed 3210000 --out .local/ladder/r29 --matched
 ```
+
+## 07:25 UTC · R29 and independent review
+
+Horizon won 255/768 to Sites' 263. It gained eight, lost 16 and matched 744. The estimate was −1.04 points (−2.21 to +0.13, p=.152). Keep Sites. R29 used 5355bb6. Afterward an independent unit probe found a negative risk allowance could veto even a reduction in exposure. The experimental policy now has a floor of zero at c9f9c12. No win-rate estimate is claimed for that fix.
+
+The ten numbered rounds sum to 21,760 full arena games. This excludes smoke tests, historical continuations, deliberate replays and separate stress experiments. Rechecked all four-seat grids and regenerated the two frozen [evidence tables](auction_v2_pairs.csv) with no changes. Independent stratification by seat and field left the primary interval unchanged and moved the transfer upper endpoint by one win. No rank or rating was inferred. The historical audits and research harness use local files outside version control. The report links descriptions and commands for each.
+
+The changes after 1c273f8 are confined to evaluations, tests and documentation. Branch research/auction-v2 also inherits pre-existing local commits that are absent from origin/main. Publishing this branch does not merge those older changes into main or change the website. The validated player is the Sites class, imported directly by the auctionv2 alias. The local smoke command completed eight further pairs. No additional ranked game was requested or entered.
+
+Final check at 07:25 UTC passed 835 Python tests and 4,454 road positions, along with the earlier 107 Vitest checks. The stricter report validation rejects mismatched seat identities. The 2,560 evidence rows match their original runs.
+
+```sh
+OPENHEX_ROAD_REPORT=.local/openhex/competition/report2.json python -m unittest discover -s tests -t .
+(cd .local/web/ui && npm test -- --run --maxWorkers=1 --minWorkers=1)
+git diff --check 1c273f8
+```
