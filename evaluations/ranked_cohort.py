@@ -1,0 +1,83 @@
+"""Post-match diagnostics from completed public OpenHex replays only."""
+from collections import Counter
+from pathlib import Path
+import json
+import re
+import sys
+
+from .goal_competition import EXPERT, profile, replay
+from .goal_dependencies import audit
+from .hexbridge.position import OFFSETS, TERRAIN, xyz
+from .hexbridge.replay import BUILD_COSTS
+
+
+def income(game, seat):
+    """Gross roll surprise conditional on sites owned before each roll.
+
+    Ignore robber and bank on BOTH sides. This isolates number exposure,
+    without treating blocks as dice luck or implying independent outcomes.
+    """
+    tiles = {}
+    for tile in game["board"]["tiles"]:
+        if TERRAIN[tile["terrain"]]:
+            center = xyz(tile.get("location") or tile["hex"])
+            for d in OFFSETS.values():
+                v = tuple(a+b for a, b in zip(center, d))
+                tiles.setdefault(v, []).append(tile["number"])
+    claims = Counter()
+    observed = expected = 0
+    for e in game["events"]:
+        kind = e["type"]
+        if kind == "diceRolled":
+            observed += claims[e["die1"] + e["die2"]]
+            expected += sum(n * (6 - abs(k-7)) for k, n in claims.items())
+        elif e.get("player") == seat:
+            if kind in ("setupSettlementPlaced", "settlementBuilt", "cityBuilt"):
+                claims.update(tiles[xyz(e["vertex"])])
+            elif kind == "playerLeft":
+                break
+    return observed, round(expected/36, 2)
+
+
+def study(game):
+    if game["status"] != "completed":
+        raise ValueError("Expected a completed replay")
+    hero = profile(game, EXPERT)
+    for e in game["events"]:
+        if e["type"] == "monopolyPlayed":
+            e.setdefault("collected", {})
+    deals = audit(game, hero["name"])
+    if len(deals) != hero["deals"]:
+        raise ValueError("Trade counts disagree")
+    hero["dependencies"] = deals
+    hero["gross"], hero["expected"] = income(game, hero["color"])
+    hero["winner"] = profile(game, game["winnerBotId"])
+    hero["opponents"] = [p["name"] for p in game["players"] if p["botId"] != EXPERT]
+    return hero
+
+
+def completed(log):
+    ids = dict.fromkeys(re.findall(r"^Playing ([a-f0-9]{16})$", log.read_text(), re.M))
+    for gid in ids:
+        path = log.parent.parent / "ranked" / (gid + ".json")
+        if path.exists():
+            result = json.loads(path.read_text())["result"]
+            if result["id"] == gid and result["status"] == "completed":
+                yield gid
+
+
+def main(log):
+    rows = []
+    for gid in completed(log):
+        h = study(replay(gid, log.parent / "replays"))
+        rows.append(h)
+        print(gid, "W" if h["won"] else "L", h["points"], h["winner"]["name"],
+              h["game_rolls"], h["pips"], round(h["gross"]-h["expected"], 1),
+              h["missed_total"], h["stolen_from"], h["deals"],
+              *(sum(d[k][0] in BUILD_COSTS for d in h["dependencies"])
+                for k in ("hero", "partner")), h["first"])
+    log.with_suffix(".json").write_text(json.dumps(rows, indent=2))
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))
