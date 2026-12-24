@@ -4,15 +4,22 @@ from unittest import TestCase
 from unittest.mock import patch
 import json
 
-from evaluations.r_cycle import cycle, snapshot
+from evaluations.r_cycle import cycle, snapshot, FIELDS, validate
 
 
 def pair(seed):
-    return dict(seed=seed, x_a=dict(pips=17), x_b=dict(pips=20), winner_a=0, winner_b=1,
+    return dict(seed=seed, seat=seed%4, field=FIELDS[seed//4%4], a=1, b=2, x_a=dict(pips=17), x_b=dict(pips=20), winner_a=0, winner_b=1,
                 max_ms_a=1, max_ms_b=2)
 
 
 class LearningCycle(TestCase):
+    def test_corrupt_outcome_or_overlap(self):
+        for change in (dict(winner_a=3), dict(field="wrong"), dict(seat=1), dict(a=2)):
+            with self.assertRaises(ValueError):
+                validate(dict(pair(0), **change), 0)
+        with TemporaryDirectory() as d, self.assertRaises(ValueError):
+            cycle(Path(d), 2910000, 16, 2, 1)
+
     def test_runtime_independent_digest(self):
         prior = dict(schema=1, weights=dict(pips=0.))
         start = snapshot([], prior)

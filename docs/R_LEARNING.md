@@ -49,3 +49,5 @@ python -m evaluations.r_cycle .local/ladder/learning/cycle1 --start 4210016 --si
 ```
 
 This 512-board experiment uses 1,024 full local games. Seed 4210000 is an excluded smoke test. Each refit uses the fixed 400-penalty update toward matched outcomes. Switch to the second choice only above a predicted 2.5 percentage point gain. Store the next model untested. Read the per-round measurements in metrics.json. A failed run can resume from a verified prefix at the same git revision. A final model needs separate future confirmation. Do not promote based on reusing the boards it just learned from.
+
+On the 200 archived runner-up pairs the 40-board validation fold favored the unmodified prior over all three refits. It switched twice in the 40-board final check, with zero gained or lost. Mean squared error was .2834 vs .3000 from predicting zero difference. There is no evidence to promote this update. Hashing only seeds, decision features and outcomes makes training digests independent of wall-clock timing.

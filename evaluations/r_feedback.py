@@ -65,11 +65,13 @@ def learn(rows, model):
     scores = {k: score(validation, keys, w) for k, w in candidates.items()}
     chosen = min(scores, key=lambda k: scores[k]["mse"])
     weights = candidates[chosen]
+    from .r_cycle_digest import digest
     return dict(schema=SCHEMA, train_count=len(train), validation=scores, selected=chosen,
+                no_switch=score(test, keys, np.zeros(len(keys))),
                 win_delta_weights=dict(zip(keys, weights.tolist())),
                 test=score(test, keys, weights), original=score(test, keys, candidates["prior"]),
                 prior_sha256=sha256(json.dumps(model, sort_keys=True).encode()).hexdigest(),
-                training_sha256=sha256(json.dumps(train, sort_keys=True).encode()).hexdigest())
+                training_sha256=digest(train))
 
 
 if __name__ == "__main__":

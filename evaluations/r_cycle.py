@@ -1,7 +1,6 @@
 """Run sequential learning rounds offline, with two matched outcomes for each decision."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
-from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
@@ -10,15 +9,10 @@ import numpy as np
 from catanatron.models.enums import ActionType as T
 
 from .goal_auctionv21 import Candidate as Champion
+from .r_cycle_digest import digest
 from .r_draft_pairs import alternative
 from .r_feedback import score, update
 from .r_learn import SCHEMA
-
-
-def digest(rows):
-    # No machine timing or game metadata enters the training digest.
-    labels = [[r[k] for k in ("seed", "x_a", "x_b", "winner_a", "winner_b")] for r in rows]
-    return sha256(json.dumps(labels, sort_keys=True).encode()).hexdigest()
 
 
 def snapshot(history, prior):
@@ -30,6 +24,19 @@ def snapshot(history, prior):
     return dict(weights=dict(zip(keys, w.tolist())), train_n=len(history), data=digest(history))
 
 
+FIELDS = ("normal", "mixed", "transfer", "resistant")
+# Full seed blocks reserved for the observational prior and its test, R25–33.
+RESERVED = tuple(range(2810000, 3610001, 100000))
+
+
+def validate(row, seed):
+    if (row["seed"] != seed or row["seat"] != seed % 4
+            or row["field"] != FIELDS[seed//4 % 4]
+            or row["winner_a"] not in (0, 1) or row["winner_b"] not in (0, 1)
+            or row["a"] == row["b"]):
+        raise ValueError("Mismatched board, field, placement or outcome")
+
+
 def intervention(seed):
     from .goal_arena import Mixed, Normal
     from .hexbridge.local import run
@@ -37,7 +44,7 @@ def intervention(seed):
     from .v2field import field_for
 
     seat = seed % 4
-    kind = ("normal", "mixed", "transfer", "resistant")[seed//4 % 4]
+    kind = FIELDS[seed//4 % 4]
     rivals = dict(normal=Normal, mixed=Mixed, transfer=field_for(seed, seat),
                   resistant=resistant(seed, seat))[kind]
     row = dict(seed=seed, seat=seat, field=kind)
@@ -84,6 +91,8 @@ def assess(batch, model):
 def cycle(folder, start, size, rounds, workers):
     if min(rounds, workers, size) < 1 or size % 16 or start % 16:
         raise ValueError("Require positive rounds and balanced blocks of 16")
+    if any(start < base + 2048 and start + size*rounds > base for base in RESERVED):
+        raise ValueError("Would reuse an opening prior board")
     folder.mkdir(parents=True, exist_ok=True)
     prior = json.loads(Path(__file__).with_name("r_opening_1.json").read_text())
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
@@ -110,8 +119,11 @@ def cycle(folder, start, size, rounds, workers):
             seeds = list(range(start + size*i, start + size*(i+1)))
             if [r["seed"] for r in batch] != seeds[:len(batch)]:
                 raise ValueError("Incomplete or duplicated prefix")
+            for r in batch:
+                validate(r, r["seed"])
             with path.open("a") as f:
                 for row in pool.map(intervention, seeds[len(batch):]):
+                    validate(row, seeds[len(batch)])
                     print(json.dumps(row), file=f, flush=True)
                     batch.append(row)
             metrics = dict(round=i, train=len(history), learned=assess(batch, model),
