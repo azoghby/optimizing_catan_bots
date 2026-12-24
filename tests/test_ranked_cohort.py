@@ -29,3 +29,11 @@ class Income(TestCase):
                          dict(type="tradeExecuted", tradeId=2)], "a")
         self.assertEqual(result, dict(premium=1, premium_accepted=1, premium_closed=0,
                                       premium_counter_closed=1))
+
+    def test_coastal_desert_site_is_legal(self):
+        site = dict(x=3, y=0, z=-2)
+        tile = dict(location=dict(x=2, y=0, z=-2), terrain="desert")
+        game = dict(board=dict(tiles=[tile]), events=[
+            dict(type="settlementBuilt", player="a", vertex=site),
+            dict(type="diceRolled", die1=1, die2=1)])
+        self.assertEqual(income(game, "a"), (0, 0))

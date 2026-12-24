@@ -19,11 +19,12 @@ def income(game, seat):
     """
     tiles = {}
     for tile in game["board"]["tiles"]:
-        if TERRAIN[tile["terrain"]]:
-            center = xyz(tile.get("location") or tile["hex"])
-            for d in OFFSETS.values():
-                v = tuple(a+b for a, b in zip(center, d))
-                tiles.setdefault(v, []).append(tile["number"])
+        center = xyz(tile.get("location") or tile["hex"])
+        for d in OFFSETS.values():
+            v = tuple(a+b for a, b in zip(center, d))
+            payouts = tiles.setdefault(v, [])
+            if TERRAIN[tile["terrain"]]:
+                payouts.append(tile["number"])
     claims = Counter()
     observed = expected = 0
     for e in game["events"]:

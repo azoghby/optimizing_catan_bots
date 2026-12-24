@@ -40,3 +40,11 @@ The Mac recorded Low Power Sleep at 10:39:48 UTC, battery 1%, duration 20,328 s.
 9. [7a90a76712434467](https://openhex.io/games/7a90a76712434467) counts as a ranked loss. Held Army on 39, upgraded on 48 and 60, discarded on 63, then our seat left on 64 during the power interruption. Departs invalidate strategic attribution of final score and award loss.
 
 R33 promotion vetoed regardless of later trial outcomes. The independent [conversion audit](R_CONVERT_AUDIT.md) found a sequence in which a four-road payment authorized by Road Building leaks into a mutually exclusive Monopoly plan. A later prompt cannot find the continuation. Test a separately versioned correction.
+
+## 17:25 UTC
+
+10. [0a096a2245b64bb9](https://openhex.io/games/0a096a2245b64bb9) won. A ten-card Monopoly on 13 supported expansion and a hidden point. We recovered Road on 61, upgraded on 73 and closed with a settlement on 81. A coastal desert-only site in this replay exposed an income diagnostic bug, now covered by a zero-income test. Gross +3.9 and 37 bank payments. Twelve deals, four with a direct build dependency for us vs one for partners.
+11. [d311262fb9cc49f1](https://openhex.io/games/d311262fb9cc49f1) won. No brick pips. Two early hidden points, an eight-card Monopoly and city on 32 and Army on 47 made a development path viable. Expansion waited until 72. Favorable +9.4 gross and nine discarded. Twelve development purchases, three together on 64.
+12. [89aa9421916846ce](https://openhex.io/games/89aa9421916846ce) reached seven. No brick or sheep pips. Ten of 17 trades supported a near-term purchase, yet no new settlement. We reclaimed Road on 52 only to lose it on 54. White expanded on 10, 22 and 30, producing 72 vs 56 despite our +6.1 gross.
+
+Game four counterfactual. Replaying 128 seat-consistent futures after production at roll 55 showed that city, Plenty and an extension could prevent the particular loss but lost too much optionality, 27 wins vs 46 (12 gained, 31 lost). Keep Shield experimental. In game eight a different road order could reach length 13 to retain against White's recorded tie. Verify against other futures.
