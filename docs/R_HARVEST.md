@@ -58,3 +58,38 @@ I ran 60 matched triples, 20 for each opponent field. The two city targets share
 The mixed-resource city gained three wins and lost eight relative to Sites, exact paired p = .227. The wheat city gained three and lost seven, p = .344. The two comparisons share a control and neither provides a reliable direction. Both had better raw counts against Transfer and worse counts against the other two fields. All results condition on a single selected position.
 
 The tradeoff was substantial. Over the 60 continuations, Sites bought 244 development cards and played 102 Knights. The mixed-resource branch bought 129 and played 39 Knights, while the wheat branch bought 129 and played 37. City counts were 53, 116 and 109, respectively. Median final turn numbers were 75, 74.5 and 73. The mean of per-game hero p95 times was 76.5, 71.1 and 69.3 ms, with maxima of 386, 346 and 298 ms. The counterfactual changed the whole development race. The recorded loss gives insufficient reason to overrule the development purchases.
+
+## Late intervention and earlier alternatives
+
+A separate 60 matched triples started at roll 70, on seeds 40744200 through 40744259. Sites won once, against Transfer. Neither immediate bank-funded city won. With just one changed win in either comparison there is no evidence favoring either policy. All three lines had little success against these local opponents. These game states include Orange's previous choices and do not estimate the probability of winning from a different opening.
+
+I next evaluated all 33 legal second settlements after preserving the first six settlement and road pairs. Sites placed the returning road and Normal selected Red's final settlement and road. Each candidate received the same 32,768 simulated 24-roll paths and its correct starting cards from the second placement. The funding calculation allows bank conversion, assumes no spending, robbery, discards or partner trades and gives no credit for new income from an early upgrade. It evaluates the opening's production potential. It does not predict how often the action would actually be taken.
+
+| Return | Pips | Starting cards | City by roll 12 | Road and settlement by 24 | City plus another building point by 24 |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Sites, 0 | 20 | Three wheat | 30.6% | 49.1% | 21.0% |
+| City funding, 5 | 19 | Two wheat, one ore | 67.4% | 45.1% | 48.7% |
+| Expansion funding, 13 | 19 | Wood, brick, ore | 0.6% | 84.0% | 0.4% |
+
+The alternative city site adds two ore pips at the cost of three wheat pips. It still lacks brick. The expansion site covers brick but gives up all wheat production. No legal return covered all five resources. The final column requires the same inventory to cover two cities or one city plus a road and settlement. Independent city and settlement affordability alone would double count the same resources.
+
+```sh
+python -m evaluations.r_harvest --games 60 --roll 70 > .local/ladder/relite-audit/harvest70.jsonl
+python -m evaluations.r_harvest --report .local/ladder/relite-audit/harvest70.jsonl
+python -m evaluations.r_harvest --drafts
+python -m evaluations.r_harvest --drafts --games 60 > .local/ladder/relite-audit/harvest-opening.jsonl
+python -m evaluations.r_harvest --report .local/ladder/relite-audit/harvest-opening.jsonl
+```
+
+### Paired opening outcomes
+
+I ran 60 matched triples on seeds 40747000 through 40747059. The selected second settlement was the only intervention after the first six settlement and road pairs. Sites chose the returning road. The assigned opponents chose their own subsequent placements and moves.
+
+| Local field | Sites wins | City funding wins | Expansion funding wins |
+| --- | ---: | ---: | ---: |
+| Normal | 10 | 12 | 10 |
+| Mixed | 6 | 5 | 6 |
+| Transfer | 11 | 11 | 10 |
+| All | 27 | 28 | 26 |
+
+City funding gained 16 wins and lost 15 compared with Sites. Expansion funding gained 13 and lost 14. Each two-sided exact paired p-value was 1. A large improvement in the chance of affording a particular build did not translate to a measurable win gain. This board gives no reason to override the original return or the later development decision. The three checkpoints condition on different histories, so win rates across checkpoints cannot measure how much one particular past decision cost.

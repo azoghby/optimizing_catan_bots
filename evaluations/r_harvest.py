@@ -225,6 +225,37 @@ def draft_start(doc):
     raise ValueError("Missing prior placements")
 
 
+def draft_runs(doc, games):
+    """Compare production, city and expansion returns on matching future streams."""
+    from .goal_arena import Mixed
+    from .hexbridge.local import run
+    from .hexbridge.position import xyz
+    from .r_elite import geometry_for
+    from .v2field import field_for
+
+    choices = list(drafts(doc))
+    picks = {"sites": next(r["node"] for r in choices if r["sites"]),
+             "city": max(choices, key=lambda r: r["24"]["city_and_build"])["node"],
+             "expansion": max(choices, key=lambda r: r["24"]["settlement"])["node"]}
+    if len(set(picks.values())) != 3:
+        raise ValueError("Expected three distinct objectives")
+    geo = geometry_for(doc["board"])
+    for i in range(games):
+        seed = 40747000+i
+        row = dict(seed=seed, seat=1, field=("normal", "mixed", "transfer")[i % 3],
+                   choices=picks, roll=0)
+        for label, node in picks.items():
+            state, seat, prefix = draft_start(doc)
+            rivals = (None, Mixed, field_for(seed, seat))[i % 3]
+            if geo.nodes[xyz(geo.vertices[node])] != node:
+                raise ValueError("Vertex mismatch")
+            prefix.append((doc["turnOrder"][seat], dict(type="placeInitialSettlement",
+                                                       vertex=geo.vertices[node])))
+            row[label] = run(seed, "expert", seat, initial=state, prefix=prefix,
+                             hero_policy=Sites, rival_policy=rivals, action_limit=6000, matched=True)
+        print(json.dumps(row), flush=True)
+
+
 def runs(doc, games, roll):
     from .goal_arena import Mixed
     from .v2field import field_for
@@ -246,7 +277,7 @@ def report(path):
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     if len({r["roll"] for r in rows}) != 1:
         raise ValueError("Separate starting positions")
-    for key in ("trial", "wheat"):
+    for key in (("trial", "wheat") if rows[0]["roll"] else ("city", "expansion")):
         for field in (None, "normal", "mixed", "transfer"):
             group = [dict(r, trial=r[key]) for r in rows if field is None or r["field"] == field]
             if group:
@@ -262,6 +293,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.report:
         report(args.report)
+    elif args.drafts and args.games:
+        draft_runs(json.loads(EXAMPLE.read_text()), args.games)
     elif args.drafts:
         for row in drafts(json.loads(EXAMPLE.read_text())):
             print(json.dumps(row))

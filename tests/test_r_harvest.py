@@ -5,7 +5,7 @@ import json
 from unittest import TestCase, skipUnless
 
 from evaluations.r_bridge import trace
-from evaluations.r_harvest import EXAMPLE, audit, income, relaxed, start, upgrade
+from evaluations.r_harvest import EXAMPLE, audit, draft_start, drafts, income, relaxed, start, upgrade
 from tests.test_rguard import race
 from tests.test_trades import set_hand, set_public_points
 
@@ -61,6 +61,19 @@ class RecordedTest(TestCase):
                 self.assertEqual((first[2], second[2]), (6, 7))
                 results.append(second[0]["vertex"])
             self.assertNotEqual(*results)
+
+    def test_six_earlier_drafts_and_no_dependence_on_observed_second_pick(self):
+        altered = deepcopy(self.doc)
+        altered["events"] = altered["events"][:15]
+        altered["events"][-1]["vertex"] = {"x": 1, "y": 0, "z": 0}
+        _, seat, moves = draft_start(altered)
+        self.assertEqual((seat, len(moves)), (1, 12))
+        choices = list(drafts(self.doc, samples=256))
+        self.assertEqual(choices, list(drafts(altered, samples=256)))
+        self.assertEqual(len(choices), 33)
+        self.assertEqual(next(r["node"] for r in choices if r["sites"]), 0)
+        self.assertEqual(max(choices, key=lambda r: r["24"]["city_and_build"])["node"], 5)
+        self.assertEqual(max(choices, key=lambda r: r["24"]["settlement"])["node"], 13)
 
     def test_late_income_is_separate_from_usable_production(self):
         rows = income(self.doc)

@@ -29,3 +29,20 @@ On 8,192 starts, the previous short finish detector alone found 2,714 routes. To
 ## Reproducing an actual loss on the constructed branch
 
 Run `python -m evaluations.r_convert_audit --counterexample` with the archived traces. The helper reconstructs the [legal altered rolls](R_CONVERT_AUDIT.md#counterexample) in the reference engine and filters every seat's history before its policy acts. It disables additional offers only for Orange's initial turn to model the constrained-clock setting. All future actions use the regular policy. With Transfer opponents and continuation seed 98395014, both Sites and Rproof win immediately in nine actions. R33 plays Monopoly, ends its turn and loses to Blue on turn 78. All 32 sampled unrestricted continuations still won on turn 60 with negotiations. The constrained example was selected after 14 other constrained seeds also won. Its purpose is to disprove an unconditional safety claim. It provides no estimate of the rate of losses in ordinary play.
+
+## Independent multi-field screen
+
+Before starting, the sample size was fixed at 480 new boards. The sample used seeds 90930000 through 90930479 and five opponent fields. For zero-based offset `i`, call `evaluations.goal_arena.play((name, 90930000+i, i%4, ("normal","mixed","transfer","ladder","resistant")[i//4%5], True))` for `rproof` and `v2sites`. Each field has 24 boards per seat. A wall-time checkpoint after 322 boards was followed by the exact remaining suffix. No other ongoing evaluation was needed to choose or score these boards.
+
+The pilot used the [shared-prefix procedure](R_FINISH.md#fresh-four-player-games). A shadow Sites decision checked the filtered prompt and theft target whenever Rproof found a finish, up to the first divergence. Each of the 40 changed boards was independently rerun from setup with Sites. The 22 additional unchanged boards with `i % 19 == 0` matched on rerun, excluding timing, search counters and candidate identity. Candidate games executed 590,701 reference actions without invalid moves. The median per-game hero p95 was 49.46 ms. The maximum was 654.30 ms including the shadow checks.
+
+| Field | Boards | Sites wins | Rproof wins | First move differed |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 96 | 31 | 32 | 5 |
+| Mixed | 96 | 30 | 30 | 8 |
+| Transfer | 96 | 45 | 46 | 14 |
+| Ladder | 96 | 58 | 59 | 7 |
+| Resistant | 96 | 40 | 40 | 6 |
+| Total | 480 | 204 | 207 | 40 |
+
+Rproof won all 40 boards with a changed decision. Three were new wins and there were no losses, a gain of 0.625 percentage points. The exact paired two-sided p-value is .25. This check supports the execution repair but is underpowered for a net win-rate claim. On 90930303, turn 48, Orange played Road Building instead of buying a card. On 90930311, turn 44, Orange bought brick with two sheep instead of offering wood for two brick. On 90930472, turn 85, Red confirmed price 272 instead of cancelling offer 271.

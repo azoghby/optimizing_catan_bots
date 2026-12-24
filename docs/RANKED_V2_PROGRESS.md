@@ -64,3 +64,12 @@ R33, 1,536 pairs, 506 vs 511. Five gains and zero losses give exact p=.0625 and 
 18. [155ed361445f43cd](https://openhex.io/games/155ed361445f43cd) won. Five-card Monopoly and first city on seven, two more upgrades by 55. Despite −9.6 gross and 13 blocked, we drew four hidden points on 75–83. The client recovered from five stale cancelTrade refusals, with 852 timed moves at most 530 ms, no departure. There were 424 automatic allRejected cancellations across all seats. The replay cannot identify individual transient strikes.
 
 A different road order in game eight won 32/96 matched continuations versus 10/96 with Sites, 26 gains and four losses. This is valuable for the observed position. No intervention occurred in the separate 200-game archive. Neither that result nor the strong effects of development card luck in games 15 and 18 justify general changes on their own.
+
+## 22:17 UTC
+
+19. [32f8577277b24aea](https://openhex.io/games/32f8577277b24aea) reached four. Eleven wood pips, no sheep. Two early development draws, a city on 24 and no expansion. Ten discards and seven partner purchase dependencies vs three for us despite +7 domestic cards. The winner acquired Army on 45 and Road on 54. Gross −1.5.
+20. [a0fa59d89ca344f6](https://openhex.io/games/a0fa59d89ca344f6) won. Fifteen deals supplied +7 cards. Five directly funded our builds with none for partners. Settlement on 22, cities on 26 and 30, another settlement on 34, city on 38, three hidden points on five draws. Gross +7.4. This win illustrates both effective trading and favorable draws.
+
+R34 at 75d2d34, 2,048 matched games per arm. Corrected Rproof won 701 vs 692, nine gains, zero losses, +0.439 percentage points, bootstrap 95% [+0.20,+0.73], exact two-sided p=.00390625. Normal 382 vs 377 and Mixed 319 vs 315. Median game p95 from 41.38 to 43.47 ms, maximum hero 777.32 ms. Independent five-field 480-board check 207 vs 204, three gains including Transfer and Ladder, no losses, p=.25. No failures in corrected reference sweeps. Rproof qualifies to be the incumbent for the next ranked batch after baseline completion and regression checks. It does not establish a large or live gain.
+
+R35 learning protocol is in R_LEARNING.md. R36 tests the separate city-funding improvement under Rproof against Rproof alone, first 1,024 fresh boards 3910000 alternating Normal and Mixed. Use entire paired sample. Require a significant positive change, examination of failures and independent confirmation before promotion.

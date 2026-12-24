@@ -29,3 +29,24 @@ On the recorded first sixteen games the screen flagged ten completed terms, incl
 ## Validation plan
 
 The [six unit tests](../tests/test_rfund.py) cover shared numbers, the robber, short banks, exact roll probabilities, ports, scarce input replacement, crossing sale directions, winning confirmations, late-game guards and menu order. The frozen source hash starts with `fca75072c20b`. The initial matched pilot targets 64 boards each against Normal, Mixed, Transfer and Resistant using archived control results. Verify the first control board in each field before accepting the comparison. All 256 seats use matched random streams and rotate through all four positions.
+
+## Was building the city on roll 58 better?
+
+A separate local reconstruction sampled 60 matched triples from the seat-filtered game sixteen position, twenty each with Normal, Mixed and Transfer opponents. The experiment compared the default continuation with a forced exchange of three sheep for ore and an upgrade at either eligible node, then returned control to frozen Auction V2. Dice, theft and development streams were matched. The starting hidden histories were sampled, so these are correlated continuations from one position.
+
+The default won 11 of 60, the mixed-production city at node 10 won six and the wheat city at node 0 won seven. Relative to default, the mixed city gained three and lost eight wins, while the wheat city gained three and lost seven. The paired two-sided p-values were 0.227 and 0.344. There is no clear evidence for forcing either city. Fund leaves the build decision unchanged.
+
+The next two ranked games, seventeen and eighteen, added no executed terms that crossed Fund’s screen. They provide no test of the effect of declining a sale.
+
+## Matched pilot results
+
+Fund won 106 of 256 games (41.4%) against 99 (38.7%) for frozen Auction V2. Eleven boards became wins and four became losses. The observed gain of 2.73 percentage points warrants independent testing. With only fifteen changed wins, the two-sided exact McNemar p-value was 0.118 and the 5,000-resample paired 95% bootstrap interval ran from 0.00 to +5.86 points. These results are insufficient for promotion.
+
+| 64 boards per field | Frozen wins | Fund wins | Gained | Lost |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 20 | 21 | 3 | 2 |
+| Mixed | 21 | 23 | 2 | 0 |
+| Transfer | 26 | 30 | 5 | 1 |
+| Resistant | 32 | 32 | 1 | 1 |
+
+The trial used seeds 2911400–2911527, 3010300–3010363 and 3510000–3510063. The first board from each field reproduced the archived winner, hero, turns, actions, market counts, hero moves and search counts. The mean game-level hero p95 was 49.42 ms, with the slowest observed decision at 521.89 ms. Archived controls had a mean p95 of 41.83 ms under different load. Own-turn deals declined from 10.86 to 10.72 per game and net cards from 5.14 to 4.94. Development purchases rose from 5.23 to 5.33. All three approximate paired intervals include zero.
