@@ -6,7 +6,10 @@ from unittest.mock import Mock
 
 from catanatron.models.enums import ActionType as T
 
+from evaluations.goal_auction import Candidate as Auction
+from evaluations.goal_v2sites import Candidate as Sites
 from evaluations.hexbridge.agent import Seat
+from evaluations.v2clock import Clock, PROFILES
 from evaluations.v2menu import Core, MenuSeat, menu
 from .test_v2win import road_position
 
@@ -144,5 +147,35 @@ class EngineTrade(TestCase):
         self.assertEqual(self.seat.decide(self.view(), "red", self.logs), dict(type="cancelTrade", tradeId=1))
         move = self.seat.decide(self.view(), "red", self.logs, allow_offers=False)
         self.assertEqual(move, dict(type="endTurn"))
+        self.act("red", **move)
+        self.assertEqual(self.s.trades, [])
+
+    def test_latency_handoff_keeps_profitable_counter_for_both_policies(self):
+        self.act("blue", type="acceptTrade", tradeId=1)
+        self.act("blue", type="proposeTrade", counterTo=1, offering={"ore": 1}, requesting={"wood": 1})
+        for policy in (Sites, Auction):
+            with self.subTest(policy=policy.__module__):
+                self.seat.policy = policy
+                clock = Clock(PROFILES["tail"], handoff=True)
+                clock.left = 22500
+                move = clock.decide(self.seat.decide, self.view(), "red", self.logs)
+                self.assertEqual(move, dict(type="confirmTrade", tradeId=2))
+                self.assertEqual(clock.totals["late_deals"], 1)
+        self.act("red", **move)
+        self.assertEqual(self.s.trades, [])
+
+    def test_latency_handoff_clears_detached_unaffordable_prices(self):
+        for resource in ("ore", "brick", "wheat"):
+            self.act("blue", type="proposeTrade", counterTo=1, offering={resource: 1}, requesting={"wood": 2})
+        self.act("red", type="cancelTrade", tradeId=1)
+        self.assertEqual(len(self.s.trades), 3)
+        for policy in (Sites, Auction):
+            with self.subTest(policy=policy.__module__):
+                self.seat.policy = policy
+                clock = Clock(PROFILES["tail"], handoff=True)
+                clock.left = 22500
+                move = clock.decide(self.seat.decide, self.view(), "red", self.logs)
+                self.assertEqual(move, dict(type="endTurn"))
+                self.assertEqual(clock.totals["clears"], 1)
         self.act("red", **move)
         self.assertEqual(self.s.trades, [])
