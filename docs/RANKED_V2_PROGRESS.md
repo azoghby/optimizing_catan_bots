@@ -30,3 +30,13 @@ Add a resistant stress field with two seats declining card deficits and one requ
 R31 (384 pairs each, 0ec555a) gave market 130 vs 118 wins (69 gains, 57 losses, p=.327), finish with reserve 119 (1/0), paired first pick 111 (13/20). No promotion. R32 (128 each, 46191f7) gave ports 68 against 67 (3/2), resistance 62 (12/17) and Guard 67 (0/0). Our 52% win rate against resistant surrogates poorly reflects the public games, so treat it only as a stress test.
 
 R33 precommit. The strongest mechanical claim is Finisher alone, since active turns can end with a forced win in place of a negotiation, while sale refusals carry opportunity costs. Test rconvert against Auction V2 over 1,536 fresh rotating seats at 3610000 in alternating blocks of Normal/Mixed. Inspect every lost outcome. Require zero lost outcomes and at least six gained (exact two-sided p ≤ .03125), then confirm independently against other policies before ladder use. Unproven defensive and bargaining changes remain separate.
+
+## 16:29 UTC, recovery
+
+The Mac recorded Low Power Sleep at 10:39:48 UTC, battery 1%, duration 20,328 s. Exclude those 5h38m48s from productive time. AC power restored, temporary idle-sleep assertion set, added a guard before new queue entries on battery below 25% with active and queued matches exempt. It cannot prevent unplugging during a game. No gameplay change. The client resumed without a second instance.
+
+7. [5044832907f342a4](https://openhex.io/games/5044832907f342a4) reached seven. Our 16 starting pips included nine ore. Despite +7 domestic trade cards and 18 deals, only three funded our near-term builds vs eight for partners. The winner's nine-card Monopoly funded a city on 34 before Army on 41. Our two-card Monopoly and first city waited until 65. Gross −2.4.
+8. [cf012113a911409c](https://openhex.io/games/cf012113a911409c) reached eight. We expanded on 15, 31 and 47. Road changed hands repeatedly, with our last claim on 79 lost again on 82. Three late cities did not offset losing the award. Winner took Army on 60 and closed with a city. Gross −7.1 plus 11 blocked, eight stolen and seven removed in a single Monopoly on 74.
+9. [7a90a76712434467](https://openhex.io/games/7a90a76712434467) counts as a ranked loss. Held Army on 39, upgraded on 48 and 60, discarded on 63, then our seat left on 64 during the power interruption. Departs invalidate strategic attribution of final score and award loss.
+
+R33 promotion vetoed regardless of later trial outcomes. The independent [conversion audit](R_CONVERT_AUDIT.md) found a sequence in which a four-road payment authorized by Road Building leaks into a mutually exclusive Monopoly plan. A later prompt cannot find the continuation. Test a separately versioned correction.

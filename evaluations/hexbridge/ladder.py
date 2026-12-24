@@ -11,6 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .agent import Seat, eligible
+from .power import low_battery
 
 HOME = Path.home() / ".config" / "catan-openhex"
 
@@ -157,6 +158,8 @@ def match(api, gid, mode, *, policy=None):
 def play(api, mode, *, policy=None, revision=None):
     active = api("games?status=active")
     if not active and not api("queue/status")["queued"]["4p"]:
+        if low_battery():
+            raise RuntimeError("Battery below 25%. Connect power before joining another ranked match.")
         try:
             api("queue/join", {"mode": "4p"})
         except HTTPError as exc:
