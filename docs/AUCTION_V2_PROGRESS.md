@@ -54,3 +54,13 @@ R24 at e59cf21 separately measures supplier-specific [refusal memory](V2_TRIM.md
 ```sh
 python -m evaluations.goal_arena auction v2core v2lean v2trim v2scarcity --games 512 --workers 9 --seed 2710000 --out .local/ladder/r24 --matched
 ```
+
+## December 24 · 00:08 UTC · R24 and R25
+
+The R24 screen gave 117/512 Auction, 174 Core (104 gains and 47 losses, +11.13 pp, 95% bootstrap +6.64 to +15.82, exact paired p=.000004), 164 Lean (94/47), 122 Trim (30/25), 156 scarcity (92/53). Core gained 40 wins against Normal and 17 against Mixed. Auction scored just 22.85% in this sample, low compared with earlier sets. Treat all of these as selection estimates. Core's +6.18 net trade cards versus Auction's +3.89 is consistent with buying less often at a disadvantage. It still posted 133.51 originals to Auction's 129.88. Lean averaged 126.03. The separate [opening audit](V2_LAND.md) reconstructed all 1,920 prior paired starting boards, motivating a second-site intervention.
+
+R25 at e2cdf47 compares Core on fresh boards with and without the new second placement (Sites) or scarcity pricing (Market). Land uses the same placement adjustment with Auction. The transfer crash on a wheat-premium counter was fixed by getting the color from the actual action. Nine smoke games completed across 14,246 actions after the fix. Two regression tests cover the unintended sale and repricing interactions.
+
+```sh
+python -m evaluations.goal_arena auction v2core v2market v2sites v2land --games 512 --workers 9 --seed 2810000 --out .local/ladder/r25 --matched
+```
