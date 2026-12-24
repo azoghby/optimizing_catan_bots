@@ -7,6 +7,7 @@ from unittest import TestCase
 from catanatron.models.enums import ActionType as T
 
 from evaluations.goal_relite import Candidate, Sites, expansion_credit
+from evaluations.goal_rport import Candidate as Port, options, roll_counts
 from evaluations.r_elite import affordable, compare, complete, early_play, features, funding
 from tests.test_opening_races import replay_setup
 
@@ -99,3 +100,45 @@ class AuditTest(TestCase):
             compare([dict(row, trial=None)])
         with self.assertRaises(ValueError):
             compare([row, row])
+
+class FlexibleReturnTest(TestCase):
+    def test_can_choose_either_build_without_funding_both_together(self):
+        import numpy as np
+
+        # Wheat can be part of either hypothetical recipe. Grouping
+        # unrelated dice paths would incorrectly call the second row flexible.
+        hands = np.array([[[1, 1, 1, 1, 0], [0, 0, 0, 2, 3]],
+                          [[2, 2, 1, 2, 3], [0, 0, 0, 2, 3]]])
+        self.assertEqual(options(hands, np.full(5, 4), 1), (.5, .5))
+        self.assertEqual(options(hands, np.full(5, 4), 2), (.5, 0.))
+
+    def test_general_port_can_supply_missing_brick(self):
+        import numpy as np
+
+        hands = np.array([[[2, 1, 1, 1, 3]], [[2, 1, 1, 1, 3]]])
+        self.assertEqual(options(hands, np.full(5, 4), 1), (0., 0.))
+        self.assertEqual(options(hands, np.full(5, 3), 1), (1., 0.))
+
+    def test_returns_are_deterministic_and_need_only_public_information(self):
+        g = replay_setup(5, [18, (17, 18), 8, (7, 8), 21, (19, 21), 10, (10, 11),
+                             23, (22, 23), 2, (2, 3), 5, (4, 5)])
+        s = g.state
+        hero = s.current_color()
+        state = SimpleNamespace(board=s.board, colors=s.colors, is_initial_build_phase=True)
+        view = SimpleNamespace(state=state, vps_to_win=10)
+        normal = Sites(hero).decide(g, g.playable_actions)
+        before = getstate()
+        trial = Port(hero).decide(view, g.playable_actions)
+        self.assertEqual(getstate(), before)
+        self.assertEqual((normal.value, trial.value), (20, 49))
+        self.assertIn(trial, g.playable_actions)
+        self.assertEqual(trial, Port(hero).decide(g, g.playable_actions))
+        self.assertFalse(roll_counts().flags.writeable)
+
+    def test_port_preserves_first_settlement_and_road(self):
+        game = replay_setup(2, [])
+        for _ in range(2):
+            hero = game.state.current_color()
+            move = Port(hero).decide(game, game.playable_actions)
+            self.assertEqual(move, Sites(hero).decide(game, game.playable_actions))
+            game.execute(move)
