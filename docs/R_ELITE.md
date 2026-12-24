@@ -123,3 +123,98 @@ I replayed the 200 archived [stress positions](V2_STRESS.md) from the original s
 | Could pay for two cities by roll 24 | 17.5% | 17.4% |
 
 The ability to choose either project rose in 21 of the 23 cases. Paying for both simultaneously is a separate check outside the scoring rule. The costs are real. Rport gave up production and immediate cards, both useful in the trading game. The matched full-game screen decides whether that tradeoff is worthwhile.
+
+The independent transfer screen changed 51 of 512 decisions. Rport won 21 of those games against 17 for Sites, gaining 12 and losing eight. The scheduled win difference was **+0.78 percentage points** with exact paired p = .503. Settlement totals were 116 each and cities rose from 72 to 90. Mean per-game 95th-percentile hero decision time rose from 36.6 to 37.5 ms. This result supports further study and falls short of promotion evidence.
+
+## Does scarce land force poor trades?
+
+I analyzed 60 completed public matches cached through December 24 at 07:28 UTC. Five had departures, leaving 55 games and 220 seats. I kept the first six ranked Auction V2 games separate. A site is reachable if a player can build there now or after one paid road. A site is protected if no rival could reach it or an adjacent settlement vertex within the same road budget. This definition uses the board after setup, before the first roll. An opponent taking two roads can still block it.
+
+| By roll 24 | No protected site | At least one protected site |
+| --- | ---: | ---: |
+| Seats | 37 | 183 |
+| Expanded | 12 (32%) | 113 (62%) |
+| Won the game | 13 (35%) | 42 (23%) |
+| Own-turn player deals paying extra cards for wood or brick | 5 | 27 |
+| Extra cards spent at the bank on wood or brick | 24 | 87 |
+
+A premium means paying more cards than received, with wood or brick included in the incoming bundle. The bank fee is the number of cards paid minus the number received. These measures describe cost. An expensive trade can still be worthwhile.
+
+I resampled whole games 10,000 times to retain dependence among the four seats. The difference in expansion rate for seats without a protected site was −29.3 points, 95% interval −46.9 to −11.3. Their difference in own-turn premium exchanges per seat was −0.012, interval −0.150 to +0.146. The difference in road-input bank fees was +0.17 cards, interval −0.24 to +0.62. The sample connects limited land with slower expansion. It gives little evidence that land pressure causes expensive deals or lower win rates. Resource mix, seat order, opponent policy and draft style all confound the comparison.
+
+Across 407 executed player trades, the active player could never have obtained the identical incoming cards at the bank for fewer cards from that same payment. One payment matched the bank cost. This narrow comparison uses the public stock, current ports and whole lots. It cannot rule out superior alternative offers or the cost of helping another player.
+
+### Check the funding window
+
+I tracked each player's own resource ledger before voluntary purchases, proposals, executed trades and passes. Card identities from robber transfers affect only the two participants' ledgers. A turn is ready if the player could at some point pay for the first expansion using their hand and available bank lots. A near miss requires one missing card and at least one spare after reserving the project and whole bank exports. A possible market price means at least one one-for-one swap closes the entire gap and the requested card exists outside the player's hand and the bank. Willingness to trade remains unknown. Columns overlap when the hand changes during a turn.
+
+| Through roll 24 | Turns before first expansion | Ready | Expanded | One card short with spare | Possible market price |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Public sample | 1,081 | 149 | 125 | 229 | 180 |
+| Other seats in six ranked games | 94 | 13 | 10 | 21 | 18 |
+| Auction V2 | 35 | 2 | 2 | 5 | 2 |
+
+Auction V2 had one or more reachable sites in all six games. It paid no wood or brick premium and spent no bank fees on either before roll 25. The low expansion count reflects limited funding opportunities under the decisions made so far. No funded expansion went unbuilt within this sample. This does not exempt earlier decisions that consumed or traded resources.
+
+* In [game two](https://openhex.io/games/1146ff3a3114422a), Auction V2 tried wheat for brick on roll 11. On rolls 15 and 19, each apparent opportunity to buy brick before drawing a development card had zero brick in opponents' hands. [Another game](https://openhex.io/games/951efdae4ab24319) had the same issue on roll 16. The public bank and own hand establish this without identifying an opponent's cards.
+* In [game one](https://openhex.io/games/48fa4adb44cb4c4c), the roll-17 Monopoly left six ore, five brick, three sheep and one wheat. There was a single wood outside the bank. One brick for that wood and four ore to the bank for another would have funded a road and house. Auction asked for wood **and** ore, then traded four brick for wheat and took a city. The alternative depended on a willing seller. A policy limited to better parity offers would address this one opportunity and leave the other funding problems open.
+
+### Learning where players expand
+
+Of 125 early expansions, 105 landed on a site available within one paid road at setup. Among the 92 with at least two choices, I fit a conditional logit model using the first 35 games by completion time and held out the remaining 20 by game. The six inputs were raw production, Sites' marginal land value, income from previously missing resources, protection, a new port and a useful new port. A general port qualified automatically. A specialized port required at least five pips in its matching resource after building. The three income features were divided by four. The fit used a unit ridge penalty. Training labels are the first actual settlement by roll 24. No later production, rival actions or win labels enter the features.
+
+| Correct destination | Training | Later public games | Six ranked games, all seats |
+| --- | ---: | ---: | ---: |
+| Raw pips | 34/55 | 23/37 | 7/9 |
+| Sites' marginal land value | 35/55 | 24/37 | 5/9 |
+| Fitted model | 40/55 | 22/37 | 7/9 |
+
+The apparent training improvement disappeared on later games. I excluded this model from the candidate. This test conditions on an early expansion within the observed choice set and cannot tell us whether to expand or whether imitating the destination would win.
+
+```sh
+python -m unittest tests.test_r_corridors tests.test_r_elite
+python -m evaluations.r_corridors > .local/ladder/relite-audit/corridors.jsonl
+python -m evaluations.r_corridors --report .local/ladder/relite-audit/corridors.jsonl
+python -m evaluations.r_corridors --fit .local/ladder/relite-audit/corridors.jsonl
+```
+
+## Fourth drafter and a forecast mismatch
+
+The fourth drafter gets two settlements consecutively. In [the third ranked game](https://openhex.io/games/843189652a1348ca), Blue took two sites sharing the same ore-4 hex, with no wood or brick production. That single hex supplied all six opening ore pips. The site pair still produced two early cities. There were four reachable expansion sites, three protected, and no early paid expansion.
+
+I enumerated 1,710 legal ordered pairs after the earlier three placements, letting Sites choose the two free roads. Order affects the opening cards. There are 24 pairs without shared productive tiles that matched or exceeded 17 pips, reached a site in one paid road and had at least a 40% chance of funding either project as alternatives by roll 24. This count uses 2,048 common fair-dice paths before the remaining rival placements. Road access can disappear when rivals finish the draft.
+
+I compared Sites with two selected alternatives. Both maximize measured flexibility among unshared pairs with at least the actual production and one-road access. The second also requires all five resources. Each branch fixes the first three rival settlements and roads and lets the rivals redraft afterward. The 32 matched seeds start at 40737000 with alternating Normal and mixed opponents. All arms play Sites after the two specified settlement choices.
+
+| Ordered pair | Wood, brick, sheep, wheat, ore pips | City by 12 | Flexibility by 24 | Wins vs Normal | Wins vs mixed |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Actual 18 then 15 | 0, 0, 4, 7, 6 | 62.8% | 3.4% | 2/16 | 3/16 |
+| 5 then 23 | 6, 2, 0, 5, 4 | 38.1% | 63.5% | 4/16 | 3/16 |
+| 4 then 23 | 2, 2, 4, 5, 4 | 35.2% | 59.8% | 7/16 | 7/16 |
+
+Nodes 4 and 23 correspond to `(0,1,1)` and `(2,-1,0)` in replay coordinates. This all-five branch gained 13 wins and lost four against the recorded opening. The raw paired p value of .049 rises to .098 under a two-comparison Bonferroni correction. This result is specific to one selected board. The all-five branch built 72 settlements and 21 cities against 44 and 49 respectively. The unconstrained flexible branch gained five wins and lost three.
+
+### Align the two placement decisions
+
+Auction V2 adds a correction for starting cards, shared robber exposure and simultaneous income when choosing its second site. Its first site still uses the old return estimate. [The aligned experiment](../evaluations/goal_rcorridor.py) includes that same correction in the first site's seven hypothetical drafts. It leaves opponent responses, actual second-site scoring and all subsequent play unchanged. This is a limited correction. The forecast still simplifies future roads and possible cutoffs. On the fourth-seat example it picks 5 then 6, a different branch from either forced alternative.
+
+I logged both forecasts at the recorded first choice, then read the actual Sites return from the 200 archived stress games. This is conditional prediction accuracy against the original choice. The candidate would change 45 of those initial decisions. A modal prediction uses the most frequent node across scenarios, breaking ties by first occurrence. Coverage counts any scenario matching the observed node.
+
+| Recorded seat | Modal hits before | Modal hits after | Covered before | Covered after |
+| --- | ---: | ---: | ---: | ---: |
+| First | 21/50 | 24/50 | 25/50 | 30/50 |
+| Second | 17/50 | 23/50 | 25/50 | 35/50 |
+| Third | 27/50 | 28/50 | 39/50 | 43/50 |
+| Fourth | 41/50 | 47/50 | 41/50 | 47/50 |
+| Total | 106/200 | 122/200 | 130/200 | 155/200 |
+
+Modal hits gained 19 and lost three, exact paired p = .00086. Coverage gained 28 and lost three. The 95th-percentile opening time rose from 103 to 110 ms with the terrain economy cache cleared before each arm. These outcomes test agreement with Sites' own return choices. Only a separate full-game test measures play strength.
+
+```sh
+game=.local/ladder/live2/replays/843189652a1348ca.json
+python -m evaluations.r_elite --snake "$game" > .local/ladder/relite-audit/snake.jsonl
+python -m evaluations.r_corridors --snake "$game" --games 32 > .local/ladder/relite-audit/snake_pairs.jsonl
+python -m evaluations.r_corridors --forecast .local/ladder/v2stress > .local/ladder/relite-audit/forecast.jsonl
+python -m evaluations.r_elite --aligned --seed 40738000 --games 1024 > .local/ladder/relite-audit/aligned.jsonl
+python -m evaluations.r_elite --report .local/ladder/relite-audit/aligned.jsonl
+```

@@ -262,6 +262,35 @@ def case_study(replay, samples=32768):
     return out
 
 
+def snake_pairs(replay, samples=2048):
+    """Enumerate the fourth player's ordered sites. Give Sites both free roads."""
+    if replay["status"] != "completed":
+        raise ValueError("Use a completed game")
+    hero = next(p["color"] for p in replay["players"] if p["name"] == "CatanOfflineExpert")
+    if replay["turnOrder"][-1] != hero:
+        raise ValueError("Requires the last drafter")
+    actor = color(hero)
+    geo = geometry_for(replay["board"])
+    draws = sample_draws(892710, samples)
+    game, _ = next((g, a) for g, a in project_setup(replay) if a.color == actor)
+    for first in game.playable_actions:
+        draft = game.copy()
+        draft.execute(first)
+        draft.execute(Sites(actor).decide(draft, draft.playable_actions))
+        for second in draft.playable_actions:
+            if second.color != actor or second.action_type != T.BUILD_SETTLEMENT:
+                raise ValueError("Unexpected intervening choice")
+            pair = draft.copy()
+            pair.execute(second)
+            pair.execute(Sites(actor).decide(pair, pair.playable_actions))
+            board = pair.state.board
+            tiles = board.map.adjacent_tiles
+            shared = set(tiles[first.value]).intersection(tiles[second.value])
+            yield dict(vertices=[geo.vertices[first.value], geo.vertices[second.value]],
+                       shared=sum(6-abs(7-t.number) for t in shared if t.resource),
+                       **funding(board, actor, draws))
+
+
 def before_last(replay):
     """Replay only the public placements before our final settlement."""
     from .goal_replay import setup
@@ -404,14 +433,18 @@ def historical_funding(folder):
                                   early=early, **economic)), flush=True)
 
 
-def screen(seed, games, field, port=False):
+def screen(seed, games, field, port=False, aligned=False):
     """Run full continuations only if the experimental settlement pick differed.
 
     Both variants differ from Sites at exactly one decision per game. If that
     action matches, subsequent policies coincide and win difference is zero.
     """
     from .goal_arena import Mixed
-    if port:
+    if port and aligned:
+        raise ValueError("Choose one experimental pick")
+    if aligned:
+        from .goal_rcorridor import Candidate
+    elif port:
         from .goal_rport import Candidate
     else:
         from .goal_relite import Candidate
@@ -441,8 +474,8 @@ def screen(seed, games, field, port=False):
             rival = {"normal": Rival, "mixed": Mixed}[kind]
         opts = dict(rival_policy=rival, matched=True, action_limit=6000)
         row = dict(seed=seed+i, seat=seat, field=kind)
-        if port:
-            row["policy"] = "rport"
+        if port or aligned:
+            row["policy"] = "rport" if port else "rcorridor"
         try:
             row["trial"] = run(seed+i, "expert", seat, hero_policy=Compared, **opts)
         except NoChange:
@@ -534,16 +567,22 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--seed", type=int)
     mode.add_argument("--case", type=Path)
+    mode.add_argument("--snake", type=Path)
     mode.add_argument("--port-audit", type=Path)
     mode.add_argument("--history", type=Path)
     mode.add_argument("--branches", type=Path)
     mode.add_argument("--report", type=Path)
     mode.add_argument("--summary", type=Path)
     parser.add_argument("--games", type=int, default=480)
-    parser.add_argument("--port", action="store_true", help="Screen the return pick instead")
+    experiment = parser.add_mutually_exclusive_group()
+    experiment.add_argument("--port", action="store_true", help="Screen the return pick instead")
+    experiment.add_argument("--aligned", action="store_true", help="Screen aligned return forecasts")
     parser.add_argument("--field", choices=["vary", "normal", "mixed", "transfer"], default="vary")
     args = parser.parse_args()
-    if args.history:
+    if args.snake:
+        for pair in snake_pairs(json.loads(args.snake.read_text())):
+            print(json.dumps(pair))
+    elif args.history:
         historical_funding(args.history)
     elif args.port_audit:
         port_audit(args.port_audit)
@@ -561,4 +600,4 @@ if __name__ == "__main__":
         for replay, seat in cached_games(Path(".local/openhex/competition")):
             print(json.dumps(analyze(replay, seat)), flush=True)
     else:
-        screen(args.seed, args.games, args.field, args.port)
+        screen(args.seed, args.games, args.field, args.port, args.aligned)
