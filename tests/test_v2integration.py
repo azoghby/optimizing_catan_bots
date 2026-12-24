@@ -5,13 +5,15 @@ from catanatron import state_functions as sf
 from catanatron.game import is_valid_action
 from catanatron.models.enums import Action, ActionPrompt, ActionType as T, RESOURCES
 
+from evaluations.goal_v2core import Candidate as Core
+from evaluations.goal_v2lean import Candidate as Lean
 from evaluations.goal_v2margin import best_exchange
 from evaluations.goal_v2mix import Candidate as Mix
 from evaluations.goal_v2package import Candidate as Package
 from evaluations.goal_v2threat import added_risk
 from .test_trades import opening, set_hand, set_public_points
 from .test_v2dev import BID, HAUL, R, answer as answer_sale, turn21
-from .test_v2threat import O, W, turn60
+from .test_v2threat import B, O, W, turn60
 from .test_v2win import SHEEP_WOOD, answer, road_position
 
 
@@ -100,3 +102,59 @@ class Integration(unittest.TestCase):
             self.assertEqual(move.action_type, kind)
             game.execute(move)
         self.assertEqual(game.winning_color(), hero)
+
+    def test_monopoly_recovers_payment_before_supplier_can_buy_a_draw(self):
+        for policy in (Core, Lean):
+            with self.subTest(policy=policy.__module__):
+                game = turn21()
+                set_public_points(game, B, 9)
+                set_hand(game, B, (0, 1, 1, 2, 0))
+                self.assertEqual(self.choose(game, observed(game, policy, R)), BID)
+                answer_sale(game, True)
+                bot = observed(game, policy, R, limit=0)
+                confirm = Action(R, T.CONFIRM_TRADE, BID.value + (B,))
+                # The static risk exceeds the usual .16 threshold. Blue would
+                # have enough for a draw only until Red's next action.
+                self.assertAlmostEqual(added_risk(game, confirm, bot._hand_memory), 5 / 24)
+                self.assertEqual(self.choose(game, bot), confirm)
+                game.execute(confirm)
+                self.assertEqual(game.state.current_color(), R)
+                self.assertEqual(self.choose(game, observed(game, policy, R, limit=0)), HAUL)
+                game.execute(HAUL)
+                self.assertEqual(tuple(sf.get_player_freqdeck(game.state, B)), (0, 1, 1, 1, 0))
+                self.assertEqual(tuple(sf.get_player_freqdeck(game.state, R)), (0, 0, 5, 3, 13))
+
+    def test_vetoed_supplier_does_not_make_an_unprofitable_counter_attractive(self):
+        for accepts in (False, True):
+            game, _ = turn60()
+            s = game.state
+            s.current_prompt = ActionPrompt.PLAY_TURN
+            s.player_state[sf.player_key(s, W) + "_HAS_ROLLED"] = True
+            s.player_state[sf.player_key(s, O) + "_KNIGHT_IN_HAND"] = 0
+            set_public_points(game, O, 9)
+            set_public_points(game, B, 9)
+            set_hand(game, W, (1, 0, 0, 0, 3))
+            set_hand(game, O, (0, 1, 1, 3, 0))
+            set_hand(game, B, (0, 1, 1, 0, 0))
+            set_hand(game, R, (0,) * 5)
+            offer = (1, 0, 0, 0, 0, 0, 0, 0, 2, 0)
+            counter = (1, 0, 0, 0, 0, 0, 0, 1, 0, 0)
+            game.execute(Action(W, T.OFFER_TRADE, offer))
+            while s.current_color() != W:
+                c = s.current_color()
+                if c == B:
+                    game.execute(Action(B, T.COUNTER_TRADE, counter))
+                else:
+                    kind = T.ACCEPT_TRADE if c == O and accepts else T.REJECT_TRADE
+                    game.execute(next(a for a in game.playable_actions if a.action_type == kind))
+            for policy in (Core, Lean):
+                with self.subTest(policy=policy.__module__, accepts=accepts):
+                    bot = observed(game, policy, W)
+                    self.assertIn(Action(W, T.CONFIRM_TRADE, counter + (B,)), game.playable_actions)
+                    priced = best_exchange(game, W, game.playable_actions, bot._hand_memory, True)
+                    if accepts:
+                        self.assertEqual(priced, Action(W, T.CONFIRM_TRADE, offer + (O,)))
+                        self.assertEqual(added_risk(game, priced, bot._hand_memory), 1.)
+                    else:
+                        self.assertEqual(priced.action_type, T.CANCEL_TRADE)
+                    self.assertEqual(self.choose(game, bot).action_type, T.CANCEL_TRADE)
