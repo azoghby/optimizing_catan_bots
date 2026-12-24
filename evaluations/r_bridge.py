@@ -118,14 +118,89 @@ def replay_changes(path):
         print(json.dumps(row), flush=True)
 
 
+def award_windows(doc):
+    """Classify public geometry at each claim, then observe the following orbit."""
+    from collections import Counter
+    from catanatron import Game
+    from bots.endgame import rates
+    from bots.land_strategy import ROAD
+    from bots.turn_search import fund
+    from bots.v20_5 import PlanningBoard
+    from .goal_rbridge import advancing, capture_in_two
+    from .r_corridors import RESOURCES, Normal, account, color, geometry_for, update_bank, xyz
+
+    if any(e["type"] == "playerLeft" for e in doc["events"]):
+        raise ValueError("Requires uninterrupted play")
+    geo = geometry_for(doc["board"])
+    names = {p["color"]: p for p in doc["players"]}
+    board = Game([Normal(color(c)) for c in names], seed=71, catan_map=geo.map).state.board
+    hands = {c: Counter() for c in names}
+    stock = Counter({r: 19 for r in RESOURCES})
+    roll = 0
+    window = None
+    out = []
+    for event in doc["events"]:
+        kind = event["type"]
+        actor = event.get("player")
+        hero = color(actor) if actor else None
+        account(hands, event)
+        update_bank(stock, event)
+        if kind == "diceRolled":
+            roll += 1
+            if window and window["owner"] == actor and window["ended"]:
+                window["next_turn"] = True
+                window = None
+        elif kind in ("setupRoadPlaced", "roadBuilt", "freeRoadPlaced"):
+            board.build_road(hero, geo.edge({"edge": event["vertices"]}))
+            if window and actor == window["owner"] and not window["ended"]:
+                window["extended"] |= board.road_lengths[hero] > window["length"]
+        elif kind in ("setupSettlementPlaced", "settlementBuilt"):
+            board.build_settlement(hero, geo.nodes[xyz(event["vertex"])],
+                                   kind == "setupSettlementPlaced")
+        elif kind == "cityBuilt":
+            board.build_city(hero, geo.nodes[xyz(event["vertex"])])
+        elif kind == "turnEnded" and window and actor == window["owner"]:
+            window["ended"] = True
+        elif kind == "longestRoadAwarded":
+            if window and actor != window["owner"]:
+                window["lost"] = True
+                window = None
+            if not actor:
+                continue
+            if board.road_lengths[hero] != event["length"]:
+                raise ValueError("Reconstructed path length disagrees with public record")
+            trial = PlanningBoard.snapshot(board)
+            pressure = any(c != hero and trial.road_lengths.get(c, 0) >= event["length"]-1
+                           and capture_in_two(trial, c) <= 2 for c in map(color, names))
+            hand = tuple(hands[actor][r] for r in RESOURCES)
+            bank = tuple(stock[r] for r in RESOURCES)
+            pieces = 15 - sum(c == hero for c in board.roads.values())//2
+            funds = fund(ROAD, hand, bank, rates(board, hero), (0,)*5)
+            exit_edge = pieces > 0 and next(advancing(trial, hero, 1, None), None) is not None
+            window = dict(game=doc["gameId"], owner=actor, name=names[actor]["name"], roll=roll,
+                          length=event["length"], pressure=pressure, extension=exit_edge,
+                          funded=bool(funds), lost=False, ended=False, extended=False, next_turn=False)
+            out.append(window)
+    return out
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--games", type=int)
     mode.add_argument("--changes", type=Path)
+    mode.add_argument("--awards", type=Path)
     mode.add_argument("--replay", type=Path)
+    parser.add_argument("--through", help="Include only replays completed by this UTC timestamp")
     args = parser.parse_args()
-    if args.changes:
+    if args.awards:
+        from .r_corridors import qualifying
+        for path in sorted(args.awards.glob("*.json")):
+            doc = json.loads(path.read_text())
+            if qualifying(doc) and (not args.through or doc["completedAt"] <= args.through):
+                for row in award_windows(doc):
+                    print(json.dumps(row))
+    elif args.changes:
         changes(args.changes)
     elif args.replay:
         replay_changes(args.replay)

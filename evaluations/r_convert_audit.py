@@ -18,7 +18,7 @@ from .r_position import Incompatible, _cards, _resources
 from .v2stress import BASE, ROOT, read_trace
 
 
-def restore(board, view, events, seed):
+def restore(board, view, events, seed, *, simulator_history=False):
     """Reconstruct a reference state from a filtered view, no opponent labels."""
     rng = Random(seed)
     hero = view["currentPlayer"]
@@ -31,11 +31,11 @@ def restore(board, view, events, seed):
         tile["location"] = tile.pop("hex")
     for link in raw["ports"] + raw.get("roads", []):
         link["vertices"] = link.pop("edge")
-    public = [dict(e) for e in events]
-    hands = _resources(public, rng)
+    history = [dict(e) for e in events]
+    hands = _resources(history, rng)
     for _ in range(512):
         try:
-            _cards(public, hero, rng)
+            _cards(history, hero, rng)
             break
         except Incompatible:
             continue
@@ -45,7 +45,7 @@ def restore(board, view, events, seed):
     remaining = Counter({face.value: n for face, n in STANDARD_DEV_DECK.items()})
     for p in state["players"]:
         owner = p["color"]
-        draws = Counter(e["card"] for e in public if e.get("player") == owner and e["type"] == "devCardBought")
+        draws = Counter(e["card"] for e in history if e.get("player") == owner and e["type"] == "devCardBought")
         remaining.subtract(draws)
         draws.subtract(p["playedDevCards"])
         if owner == hero:
@@ -61,7 +61,9 @@ def restore(board, view, events, seed):
     restored = from_json(state, GameState)
     if filtered(restored, hero) != view:
         raise ValueError("Restoring hidden information changed the public position")
-    return restored
+    # A full history may only be consumed by the simulator and must be
+    # filtered separately before handing any event to a seat.
+    return (restored, history) if simulator_history else restored
 
 
 def filtered(state, hero):
@@ -256,6 +258,61 @@ def adversarial(start=0, count=200, variants=32, *, policy=Candidate, finder=fin
     return stats
 
 
+def four_road_counterexample(seed=98395014, *, short=True):
+    """One selected diagnostic on a legal fork. Never count as a new trial."""
+    from unittest.mock import patch
+    from .goal_rproof import Candidate as Safe
+    from .goal_v2sites import Candidate as Sites
+    from .v2field import field_for
+
+    board, frames, _ = read_trace(ROOT / f"{BASE + 155}.jsonl.gz")
+    view = frames[317]["state"]
+    prefix = [e for frame in frames[:318] for e in frame["delta"]]
+    state, hidden = restore(board, view, prefix, BASE + 155, simulator_history=True)
+    hero = state.current_player.value
+
+    def step(kind, rng):
+        action = local._action_from_json(dict(type=kind, player=state.current_player.value))
+        response = OpenHexEngine(Random(rng)).execute_action(state, action)
+        if not response.success:
+            raise ValueError(response.error)
+        hidden.extend(local.convert_event_field_names(local.to_json(e)) for e in response.events)
+        return response.state
+
+    # Four passes between Orange's rolls at turns 56 and 60. The seeds
+    # generate rolls 3, 8, 6, 3, 9 through the unmodified reference engine.
+    for i, rng in enumerate((15, 0, 6, 15, 9)):
+        if i:
+            state = step("endTurn", 140)
+        state = step("rollDice", rng)
+    if state.current_player.value != hero or state.turn_number != 60:
+        raise ValueError("Unexpected branch seat or turn")
+
+    def run(policy):
+        prefixes = {
+            c.value: [local.filter_event_for_player(event, c.value) for event in hidden]
+            for c in state.turn_order
+        }
+        if prefixes[hero][:len(prefix)] != prefix:
+            raise ValueError("Reconstruction changed the acting seat's history")
+
+        class Resume(local.Seat):
+            def decide(self, current, name, events, **options):
+                if name in prefixes:
+                    events[:0] = prefixes.pop(name)
+                if short and name == hero and current["turnNumber"] == 60:
+                    options["allow_offers"] = False
+                return super().decide(current, name, events, **options)
+
+        seat = state.turn_order.index(state.current_player)
+        with patch.object(local, "Seat", Resume):
+            row = local.run(seed, "expert", seat, initial=deepcopy(state), matched=True,
+                            hero_policy=policy, rival_policy=field_for(seed, seat), action_limit=4000)
+        return {k: row[k] for k in ("seed", "hero", "winner", "turns", "actions")}
+
+    return {policy.LABEL: run(policy) for policy in (Sites, Candidate, Safe)}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", type=int, default=0)
@@ -263,7 +320,11 @@ if __name__ == "__main__":
     parser.add_argument("--variants", type=int, default=0,
                         help="Run injected-hand execution checks per late board instead of original prompts")
     parser.add_argument("--rproof", action="store_true", help="Audit the isolated split-budget successor")
+    parser.add_argument("--counterexample", action="store_true", help="Replay the selected four-road loss")
     args = parser.parse_args()
+    if args.counterexample:
+        print(four_road_counterexample())
+        raise SystemExit
     kwargs = {}
     if args.rproof:
         from . import goal_rproof

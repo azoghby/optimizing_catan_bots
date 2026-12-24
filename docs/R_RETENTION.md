@@ -80,3 +80,32 @@ The heuristic changed 25 pass decisions across 19 games. Replaying all 19 from t
 A four-roll fixed-board estimate gives context for game six trades 188 and 199. I enumerated the public dice distribution, kept the current robber and ports fixed, and checked city funding at the end of four rolls. I ignored thefts, discards, later trades, purchases and changes in external bank demand. Under those assumptions, selling ore in 188 reduced the estimated chance of a funded city from 79.6% to 47.1%. Selling the second ore in 199 at its actual later prompt reduced it from 62.3% to 40.7%. Only 16 of 3,488 historical stress transfers started one card or less from a city, gave away wheat or ore, reduced that forecast by over 20 percentage points, funded no new settlement or development purchase and occurred below seven actual points. Six funded a later build. This is weak support for a blanket refusal.
 
 Game seven also suggested a way to detect a seller preparing Monopoly. I counted executed original deals where an active player sold two identical cards for one, had an old development card and had not yet played one on that turn, with at least one Monopoly still unplayed. Of 87 such sales in the 103-game historical cohort, three sellers played Monopoly for the sold resource later that turn. The disjoint 60-game sample had one recovery in 35. The first nine ranked records had two in seven, including game seven trade 147. In every recovery, the estimated seller gain from the buyer’s visible information was nonpositive and at least nine cards of that type were outside the bank. These features were examined after observing the games. Six examples cannot calibrate a reliable refusal threshold.
+
+## Games ten through twelve
+
+* [Game ten](https://openhex.io/games/0a096a2245b64bb9), offer 46. On roll 13 we sold three wheat for a sheep, then played Monopoly and collected ten wheat. Two bank conversions supplied brick and ore. We built a road, settled and bought a development card, leaving an empty hand. The separate Monopoly pricing path is critical here. The standard closing test would have considered three wheat for a sheep too expensive.
+* [Game eleven](https://openhex.io/games/d311262fb9cc49f1), counter 46. On roll 15 we sold a sheep for two wheat. A seven on roll 16 forced us to discard three wheat and one wood. Without this trade our original seven cards already covered the development card bought that turn. We would have avoided all four discards, at the cost of forgoing one net card from the sale.
+* [Game twelve](https://openhex.io/games/89aa9421916846ce), counter 204. On roll 50 we sold ore to an eight-point opponent for wood and wheat. After another ore sale and two rolls, we used four of five wheat for brick and the last wheat in a development purchase on roll 52. Removing 204 while keeping those payments fixed breaks that purchase. The same turn also saw a productive resale. In trades 213 and 218, wood became ore and sheep, then the sheep became ore and wood. We regained the wood and added two ore. Aggregate resale counts alone would obscure this benefit.
+
+## Crossing seven cards in games thirteen through fifteen
+
+Two consecutive games exposed an ambiguity in how we score a city one ingredient away. We held exactly two ore, two wheat and three wood or brick in both cases. We traded a wheat for ore and one more wood or brick. The evaluator still saw a one-card gap and assigned the entire 0.095 hand-value increase to the extra card. In both positions the missing wheat was harder to replace than the missing ore.
+
+* [Game thirteen](https://openhex.io/games/3dcba6e072c14820), trade 73. We accepted an offer on roll 33, then discarded two ore and two wood on roll 35. With the original seven cards, the later ore-for-sheep trade and settlement are still affordable. Our four-roll city funding estimate fell from 81.0% to 53.3% at the trade.
+* [Game fourteen](https://openhex.io/games/5e764f9d6fe5419b), trade 35. We accepted a counteroffer on roll 13, then discarded three brick and a wood on roll 14. Keeping the original seven cards lets us build the same city on roll 17 after the two recorded ore payouts. Estimated four-roll city funding fell from 68.7% to 30.2%.
+* [Game fifteen](https://openhex.io/games/3f0a72b899bf4f0f), roll 47. We ended with three brick, four wheat and one wood, then discarded four on roll 48. The previous trade exchanged one card for one card. Removing that trade would not avoid this discard.
+
+The forecasts use the fixed-board assumptions above, including no future discards. They describe the scarcity signal present at each decision independently of the unlucky sevens that followed. Game seven trade 236 illustrates the reverse effect. Estimated city funding rose from 50.5% to 72.8% even though the trade also expanded a seven-card hand without advancing the ordinary readiness score.
+
+### How often would a simple refusal lose a useful trade?
+
+I counted executed offers and counters **proposed by another player** that raised a seven-card hand above seven and produced no positive readiness change after removing the 0.095 bonus per net card. A direct purchase and four avoidable discards are mutually exclusive first-dependency labels. Other outcomes include later transfers, bank exchanges, theft, a smaller discard difference, and unused cards.
+
+| Sample | Qualifying deals | Direct purchase first | Four avoidable discards first |
+| --- | ---: | ---: | ---: |
+| Frozen hero in 200 stress games | 32 | 10 | 5 |
+| All seats in 103 historical games | 24 | 5 | 5 |
+| All seats in 60 additional games | 11 | 5 | 3 |
+| Our first 15 ranked games | 4 | 1 | 2 |
+
+A narrower exploratory filter also required paying ore or wheat, fewer than seven actual points and a decrease of over 20 percentage points in projected city funding. In the two historical cohorts combined it selected seven deals, including three direct purchases and one four-card discard. These are small, selected samples. Neither rule warrants a blanket rejection. A future price model should compare the ingredients we are giving up with the other projects the offered cards can enable.

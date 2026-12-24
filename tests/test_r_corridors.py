@@ -11,7 +11,7 @@ from bots.opening_plan import OpeningDraft
 from bots.trade_policy import PublicSeat
 from evaluations.goal_rcorridor import AlignedDraft, Candidate, Sites
 from evaluations.r_corridors import (
-    RESOURCES, account, bank_cost, domestic, fit_routes, parity_routes, route_budget,
+    RESOURCES, account, bank_cost, complete_pair, domestic, fit_routes, parity_routes, route_budget,
     targets, update_bank,
 )
 from tests.test_opening_races import replay_setup
@@ -57,6 +57,16 @@ class AlignedTest(TestCase):
 
 
 class CorridorTest(TestCase):
+    def test_complete_pair_respects_price_exit_and_coverage(self):
+        def pair(node, pips=20, all_five=True, shared=0, roads=1, score=1):
+            return dict(nodes=[node, 4], production=dict(pips=pips, all_five=all_five),
+                        shared=shared, roads=roads, **{"24": {"flexible": score}})
+        rows = [pair(1, all_five=False), pair(2, pips=19), pair(3, shared=2), pair(5, roads=2)]
+        self.assertEqual(complete_pair(rows, [1, 4]), [1, 4])
+        rows.extend([pair(6, score=.4), pair(7, score=.5)])
+        self.assertEqual(complete_pair(rows, [1, 4]), [7, 4])
+        self.assertEqual(complete_pair(rows, [6, 4]), [6, 4])
+
     def test_enemy_junction_cuts_off_extension(self):
         board = SimpleNamespace(
             buildings={1: ("b", "SETTLEMENT")}, roads={(0, 1): "a"},

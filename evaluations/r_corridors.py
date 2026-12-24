@@ -26,11 +26,6 @@ RESOURCES = ("wood", "brick", "sheep", "wheat", "ore")
 
 def paired_openings(replay, games):
     """Counterfactual fourth-seat drafts, keeping all earlier placements unchanged."""
-    from .goal_arena import Mixed
-    from .goal_replay import setup
-    from .hexbridge.local import run
-    from bots.practice import Normal
-
     if replay["gameId"] != "843189652a1348ca":
         raise ValueError("Requires the archived fourth-seat case")
     rows = list(snake_pairs(replay))
@@ -44,6 +39,61 @@ def paired_openings(replay, games):
         "flexible": max(legal, key=flexibility)["nodes"],
         "complete": max((x for x in legal if x["production"]["all_five"]), key=flexibility)["nodes"],
     }
+
+    play_drafts(replay, games, picks, 40737000)
+
+
+def complete_pair(rows, baseline):
+    """Require full coverage, undiluted production and a free one-road exit."""
+    origin = next(row for row in rows if row["nodes"] == baseline)
+    if origin["production"]["all_five"]:
+        return baseline
+    eligible = [r for r in rows if not r["shared"] and r["roads"] == 1
+                and r["production"]["all_five"]
+                and r["production"]["pips"] >= origin["production"]["pips"]]
+    if not eligible:
+        return baseline
+    return max(eligible, key=lambda r: r["24"]["flexible"])["nodes"]
+
+
+def holdout(folder, games):
+    """Use the other fourth-seat drafts through game 15. No future picks inform the rule."""
+    from .r_elite import project_setup
+
+    index = 0
+    for path in sorted(folder.glob("*.json")):
+        replay = json.loads(path.read_text())
+        if (not qualifying(replay) or replay["gameId"] == "843189652a1348ca"
+                or replay["completedAt"] > "2026-12-24T18:18:45.707497+00:00"):
+            continue
+        actor = replay["turnOrder"][-1]
+        if not any(p["color"] == actor and p["name"] == "CatanOfflineExpert"
+                   for p in replay["players"]):
+            continue
+        initial, _ = next((g, a) for g, a in project_setup(replay) if a.color == color(actor))
+        draft = initial.copy()
+        baseline = []
+        for _ in range(3):
+            move = Sites(color(actor)).decide(draft, draft.playable_actions)
+            if move.action_type == T.BUILD_SETTLEMENT:
+                baseline.append(move.value)
+            draft.execute(move)
+        alt = complete_pair(list(snake_pairs(replay)), baseline)
+        seed = 40741000 + games * index
+        index += 1
+        if alt == baseline:
+            for i in range(games):
+                print(json.dumps(dict(game=replay["gameId"], seed=seed+i, seat=3,
+                                      choices=dict(sites=baseline, trial=alt))), flush=True)
+        else:
+            play_drafts(replay, games, dict(sites=baseline, trial=alt), seed)
+
+
+def play_drafts(replay, games, picks, start):
+    from .goal_arena import Mixed
+    from .goal_replay import setup
+    from .hexbridge.local import run
+    from bots.practice import Normal
 
     class Forced(Sites):
         def decide(self, game, playable_actions):
@@ -59,8 +109,8 @@ def paired_openings(replay, games):
             return super().decide(game, playable_actions)
 
     for i in range(games):
-        seed = 40737000 + i
-        row = dict(seed=seed, seat=3, field="mixed" if i % 2 else "normal", choices=picks)
+        seed = start + i
+        row = dict(game=replay["gameId"], seed=seed, seat=3, field="mixed" if i % 2 else "normal", choices=picks)
         for label, pair in picks.items():
             state, seat, prefix = setup(replay)
             if seat != 3 or len(prefix) != 6:
@@ -494,6 +544,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folder", type=Path, default=Path(".local/ladder/live2"))
     parser.add_argument("--snake", type=Path)
+    parser.add_argument("--holdout", type=Path)
     parser.add_argument("--fit", type=Path)
     parser.add_argument("--report", type=Path)
     parser.add_argument("--forecast", type=Path)
@@ -505,6 +556,8 @@ if __name__ == "__main__":
         predict_returns(args.forecast)
     elif args.fit:
         print(json.dumps(fit_routes(list(map(json.loads, args.fit.read_text().splitlines()))), indent=2))
+    elif args.holdout:
+        holdout(args.holdout, args.games)
     elif args.snake:
         paired_openings(json.loads(args.snake.read_text()), args.games)
     else:

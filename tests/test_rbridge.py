@@ -8,7 +8,7 @@ from catanatron.serialization import state_to_json
 from catanatron.state_functions import player_key
 
 from evaluations.goal_rbridge import Candidate, Sites, next_road
-from evaluations.r_bridge import EXAMPLE, trace
+from evaluations.r_bridge import EXAMPLE, award_windows, trace
 from tests.test_rguard import race
 from tests.test_trades import set_hand, set_public_points
 
@@ -59,3 +59,12 @@ class BridgeTest(TestCase):
         self.assertEqual(trial[-2][0], dict(type="tradeWithBank", offering={"brick": 3},
                                             requesting={"wood": 1}))
         self.assertEqual(trial[-1][1:], (13, 8))
+
+    @skipUnless(EXAMPLE.exists(), "Optional completed public replay missing")
+    def test_last_capture_had_funds_and_no_extension(self):
+        rows = award_windows(json.loads(EXAMPLE.read_text()))
+        claims = [r for r in rows if r["name"] == "CatanOfflineExpert"]
+        self.assertEqual([r["roll"] for r in claims], [39, 55, 79])
+        self.assertEqual([r["lost"] for r in claims], [False, False, True])
+        self.assertTrue(claims[-1]["funded"])
+        self.assertFalse(claims[-1]["extension"])

@@ -218,3 +218,20 @@ python -m evaluations.r_corridors --forecast .local/ladder/v2stress > .local/lad
 python -m evaluations.r_elite --aligned --seed 40738000 --games 1024 > .local/ladder/relite-audit/aligned.jsonl
 python -m evaluations.r_elite --report .local/ladder/relite-audit/aligned.jsonl
 ```
+
+### Aligned forecast screen result
+
+On 1,024 fresh matched seats, 221 first picks changed. Sites won 65 of those continuations and aligned won 68. The 48 gains and 45 losses amount to **+0.29 percentage points** over the scheduled boards, exact paired p = .836. Against Normal the intervention gained 28 wins and lost 22. Against mixed opponents it gained 20 and lost 23. On the fourth seat, where forecasting agreement improved the most, the 72 changed openings gained ten and lost 14.
+
+The forecast better predicts the behavior of Sites' own second pick. It did not establish a win-rate improvement. Keep the existing player. The run spanned the laptop's sleep interruption, so I exclude full-game timing from the comparison. The separate 200-position diagnostic was collected before sleep.
+
+### Independent check on fourth-seat coverage
+
+I reserved all four other uninterrupted fourth-seat openings through game 15. The rule keeps a Sites pair with all five resources. Otherwise, it requires a replacement with all five resources, at least the original pip total, no shared productive tile and a one-road exit after both free roads. Among eligible pairs it maximizes the estimated probability of being able to choose either a city or a settlement plus its access road by roll 24. Each pair shares the same 2,048 fair dice paths. Earlier rival placements are fixed. All later placements and moves use the local agents. This test evaluates the placement decision and does not include the cost of enumerating pairs in live play.
+
+I scheduled 24 paired seeds on each board, alternating Normal and mixed opponents. Only [951efdae4ab24319](https://openhex.io/games/951efdae4ab24319) changed, from nodes 4 and 9 to 13 and 22. That board finished **seven wins apiece**, with three gains and three losses, exact p = 1. The coverage branch completed 68 settlements against 50, made 17 cities against 27 and confirmed 263 trades against 346. It changed the way the seat played without gaining wins. The remaining 72 scheduled pairs required no games because the rule retained the same draft. Keep the intervention experimental.
+
+```sh
+python -m evaluations.r_corridors --holdout .local/ladder/live2/replays --games 24 > .local/ladder/relite-audit/holdout.jsonl
+python -m evaluations.r_elite --report .local/ladder/relite-audit/holdout.jsonl
+```

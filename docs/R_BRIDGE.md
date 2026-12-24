@@ -39,3 +39,47 @@ python -m evaluations.r_bridge --changes .local/ladder/v2stress > .local/ladder/
 python -m evaluations.r_bridge --replay .local/ladder/relite-audit/bridge-changes.jsonl > .local/ladder/relite-audit/bridge-stress.jsonl
 python -m evaluations.r_bridge --games 96 > .local/ladder/relite-audit/bridge-case.jsonl
 ```
+
+## How often does this matter?
+
+The first 15 ranked games included one departure. In the remaining 14, Auction V2 acquired Road ten times. Two claims were lost before its next roll. On both, the player had the resources for another road when it took the award but no legal single edge would have extended the length. In [game 12](https://openhex.io/games/89aa9421916846ce), White answered Blue's length seven with eight on roll 54. Starting before Blue's first paid road on roll 52, I found no three-road sequence that increased length on each placement and reached eight. Game eight offered a stronger case for changing the path.
+
+The 55 uninterrupted comparison games had 108 Road claims. At the instant of acquisition, 64 involved an opponent within one length unit who could retake in two legal placements. Of these, 44 held through the next roll by the claimant and nine were lost first. The game ended before resolution in the other 11. Among the 44 remaining claims, 37 held and two were lost, with five unresolved. The 14 uninterrupted ranked games had 38 claims across all seats, 27 held and seven lost with four unresolved. Claims repeat within games and many come late. This is descriptive evidence about the possible risk window.
+
+The archive scan found **zero changed decisions in 200 local games**. It checked the first possible deviation along each recorded Sites trajectory. No affected seed needed a full replay. A specific geometric fix can be rare enough to make general improvement hard to measure.
+
+```sh
+python -m evaluations.r_bridge --awards .local/ladder/live2/opponents
+python -m evaluations.r_bridge --awards .local/ladder/live2/replays --through 2026-12-24T18:18:45.707497+00:00
+```
+
+## When the last route to ten disappears
+
+[The ceiling audit](../evaluations/r_ceiling.py) checks completed turns once the development deck is empty. It skips players with more than two road pieces left or any settlement site within those remaining placements. With rival pieces fixed, it then grants all possible city upgrades, credits the seat's own hidden points and allows all its held knights to be played. It enumerates legal remaining road sequences at no resource cost, including roads that fail to extend the longest line immediately. A ceiling below ten means even unlimited resources would be insufficient unless a rival changes the board in the player's favor. The calculation uses no opponent card identities or future game events.
+
+Across the same 55 comparison games, 12 exhausted the deck. Of 118 completed turns after the last draw, only two met the strict geometry conditions. Both players could still reach ten under these optimistic assumptions. In the 14 uninterrupted ranked games, seven exhausted the deck. Nine of 59 eligible turn ends met the geometry conditions. The only four with a ceiling below ten all belonged to Blue in game eight, on rolls 87, 91, 95 and 99. **The crucial decision came earlier.** At roll 83 two sites remained reachable. Once Orange settled on 36, Blue's last road could no longer beat White's 13 and the ceiling fell to nine. The later road spend did nothing to restore a winning path. This diagnosis applies to one game and does not justify a broad late-game policy change.
+
+```sh
+python -m unittest tests.test_r_ceiling
+python -m evaluations.r_ceiling .local/ladder/live2/opponents
+python -m evaluations.r_ceiling .local/ladder/live2/replays
+```
+
+## Paired continuations from roll 79
+
+I fixed 96 paired continuations at the post-production checkpoint before inspecting the win counts. Each pair sampled one compatible hidden history. Both policies started from that history and used the same random streams. Each opponent field supplied 32 pairs.
+
+| Opponents | Sites wins | Bridge wins | Gained wins | Lost wins |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 3 | 12 | 10 | 1 |
+| Mixed | 2 | 7 | 6 | 1 |
+| Transfer | 5 | 13 | 10 | 2 |
+| All | 10 | 32 | 26 | 4 |
+
+The change improved conversion by **22.9 percentage points on this one position** (two-sided exact paired p = .0000595). Bridge spent more road pieces across the continuations, 384 versus 316. It built fewer settlements, 44 versus 87, and confirmed fewer trades, 46 versus 179. These totals depend partly on how quickly a continuation ended. The maximum recorded hero decision took 849 ms for Bridge and 683 ms for Sites. The mean of game-specific hero p95 times was 92 and 99 ms, respectively.
+
+Both the puzzling loss and its correction came from the same game. These independent future streams validate a tactical counterfactual under local opponents and feasible histories. They cannot establish how often the opportunity occurs or how the rule transfers. Given zero changed games in the separate stress archive, keep Bridge isolated until there is broader evidence.
+
+```sh
+python -m evaluations.r_elite --report .local/ladder/relite-audit/bridge-case.jsonl
+```
