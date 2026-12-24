@@ -19,3 +19,9 @@ mkdir -p .local/ladder/learning
 python -m evaluations.r_learn .local/ladder/r2{5,6,7,8,9}/v2sites.jsonl .local/ladder/r{30,31,32,33}/auctionv2.jsonl --output .local/ladder/learning/sites.jsonl --workers 2
 python -m evaluations.r_fit .local/ladder/learning/sites.jsonl .local/ladder/learning/opening_1.json --boundary 3610000 --public .local/openhex/competition .local/ladder/live2/opponents
 ```
+
+Generation 1 used 5,888 control drafts and 1,536 later games. Mean log loss was 1.3525 vs 1.3655 for pips with nuisance terms, a 0.0130 reduction [0.0038, 0.0223]. Winner top-choice accuracy fell slightly from 33.14% to 32.75%. In 155 external games, log loss was 1.3911 vs 1.3951, a reduction of 0.0040 [−0.0364, 0.0434]. Both external scores were worse than a uniform forecast of 1.3863. Test the ranker only offline. R35 uses 1,024 fresh boards beginning 3810000 across four fields. When the sole changed decision agrees, record paired difference zero without imputing a winner. R35 never uses training boards.
+
+```sh
+python -m evaluations.r_screen 3810000 1024 .local/ladder/learning/r35.jsonl --workers 2
+```
