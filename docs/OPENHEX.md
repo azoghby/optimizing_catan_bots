@@ -4,6 +4,8 @@ The bridge runs the browser's Normal or Expert policy on [OpenHex](https://openh
 
 See the [Auction V2 results](AUCTION_V2.md) for the independent four-player comparisons. The local arena name `auctionv2` selects the exact validated Sites player.
 
+The current ranked challenger is [Auction V2.1](RANKED_V2_PROGRESS.md), alias `auctionv21`. It adds a funded endgame search to Sites. The [learning experiments](R_LEARNING.md) remain separate. On the existing four-player account, `python -m evaluations.goal_ranked auctionv21` starts or resumes one public game. Run only one client and keep the machine on power. Importing a policy or running a local test does not join the queue.
+
 ## Run a local check
 
 After the [development setup](DEVELOPMENT.md#run-from-a-development-checkout), run these commands from the project root. The reference engine is needed only for local simulation.

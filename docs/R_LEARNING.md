@@ -35,3 +35,7 @@ python -m evaluations.r_feedback .local/ladder/relite-audit/draft-pairs.jsonl .l
 ```
 
 For the next iteration keep raw histories local and version the immutable weights, schema, training digest and validation results. Append only decisions from completed games. Use fresh future holdouts after any tuning. Inspect every lost outcome, replay missed conversions under filtered views and compare proposed fixes against the current strongest validated player. Drop predictors with no decision benefit even when calibration improves.
+
+R35 completed all 1,024 boards. The fitted ranker changed 146 picks. It gained 33 wins and lost 28, +0.49 percentage points with exact paired p=.609. Net gains by 256-board field were −1 Normal, +4 Mixed, +2 Transfer and 0 Resistant. The intervention stays experimental. The 878 identical first decisions count as ties, with no winner imputation. Closing more trades and predicting winners more accurately are intermediate diagnostics. Test both against game outcomes.
+
+The [trade learner](R_TRADELEARN.md) fits closure from public offer prefixes. The [value learner](R_VALUELEARN.md) studies probability calibration at midgame search leaves. These three research loops remain separate so the measured effect of a change can be attributed to one decision type.
