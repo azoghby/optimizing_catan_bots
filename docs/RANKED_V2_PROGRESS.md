@@ -48,3 +48,7 @@ R33 promotion vetoed regardless of later trial outcomes. The independent [conver
 12. [89aa9421916846ce](https://openhex.io/games/89aa9421916846ce) reached seven. No brick or sheep pips. Ten of 17 trades supported a near-term purchase, yet no new settlement. We reclaimed Road on 52 only to lose it on 54. White expanded on 10, 22 and 30, producing 72 vs 56 despite our +6.1 gross.
 
 Game four counterfactual. Replaying 128 seat-consistent futures after production at roll 55 showed that city, Plenty and an extension could prevent the particular loss but lost too much optionality, 27 wins vs 46 (12 gained, 31 lost). Keep Shield experimental. In game eight a different road order could reach length 13 to retain against White's recorded tie. Verify against other futures.
+
+## 18:19 UTC
+
+R33, 1,536 pairs, 506 vs 511. Five gains and zero losses give exact p=.0625 and an inconclusive decision independently of the proof failure. The battery event contaminated latency for this run. Do not use it to estimate clock safety. The corrected Rproof passed the failed fixtures and replayed the five gains. Those examples are development data. R34 will test Rproof vs frozen Auction V2 on 2,048 unseen boards beginning 3710000, rotating seats against Normal and Mixed with matched streams. Keep the same six-gain, zero-loss requirement, audit any losses, require separate transfer validation and veto any confirmed failure of a winning sequence. No adaptive extra samples.
