@@ -39,3 +39,13 @@ For the next iteration keep raw histories local and version the immutable weight
 R35 completed all 1,024 boards. The fitted ranker changed 146 picks. It gained 33 wins and lost 28, +0.49 percentage points with exact paired p=.609. Net gains by 256-board field were −1 Normal, +4 Mixed, +2 Transfer and 0 Resistant. The intervention stays experimental. The 878 identical first decisions count as ties, with no winner imputation. Closing more trades and predicting winners more accurately are intermediate diagnostics. Test both against game outcomes.
 
 The [trade learner](R_TRADELEARN.md) fits closure from public offer prefixes. The [value learner](R_VALUELEARN.md) studies probability calibration at midgame search leaves. These three research loops remain separate so the measured effect of a change can be attributed to one decision type.
+
+## Repeated local learning cycle
+
+Run each round on a new balanced block of four opponent fields and four seats. Score the original top choice and a legally redrafted second choice from a common opening. Both continuations use the same Auction V2.1 policy after placement, matching dice, deck and theft streams. Each policy sees only the seat-filtered game. No offer is posted online. Before a round starts, freeze the weight vector and the digest of earlier feature/label pairs. Compare its decisions with the unchanged prior on both realized outcomes. Keep the labels for the entire next refit, including agreements and cases where the model would never have explored the other choice.
+
+```sh
+python -m evaluations.r_cycle .local/ladder/learning/cycle1 --start 4210016 --size 128 --rounds 4 --workers 3
+```
+
+This 512-board experiment uses 1,024 full local games. Seed 4210000 is an excluded smoke test. Each refit uses the fixed 400-penalty update toward matched outcomes. Switch to the second choice only above a predicted 2.5 percentage point gain. Store the next model untested. Read the per-round measurements in metrics.json. A failed run can resume from a verified prefix at the same git revision. A final model needs separate future confirmation. Do not promote based on reusing the boards it just learned from.
