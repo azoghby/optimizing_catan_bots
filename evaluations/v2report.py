@@ -23,15 +23,20 @@ def load(folder, name, start, count, field):
         if (r['seed'], r['seat'], r['field'], r['matched'], r['candidate']) != (
                 start+i, i%4, expected, True, name):
             raise ValueError(f'Unexpected assignment at index {i}')
-        if r['hero'] not in r['market'] or r['winner'] not in r['market']:
+        order = ('red', 'blue', 'white', 'orange')  # local.run passes list(PlayerColor)
+        if set(r['market']) != set(order) or r['hero'] != order[i % 4]:
+            raise ValueError(f'Wrong player or market at index {i}')
+        if r['winner'] not in r['market']:
             raise ValueError('Missing outcome')
     return data
 
 
 def report(folder, start, count, field, names):
     baseline = {}
-    for name in names:
-        data = load(folder, name, start, count, field)
+    groups = {name: load(folder, name, start, count, field) for name in names}
+    if len({data[0]['revision'] for data in groups.values()}) != 1:
+        raise ValueError('Unmatched revisions')
+    for name, data in groups.items():
         wins = {r['seed']: int(r['hero'] == r['winner']) for r in data}
         market = [r['market'][r['hero']] for r in data]
         stats = {key: round(mean(m.get(key, 0) for m in market), 3)
@@ -44,10 +49,7 @@ def report(folder, start, count, field, names):
             print(key, dict(Counter(r[key] for r in data if wins[r['seed']])))
         if not baseline:
             baseline = wins
-            revision = data[0]['revision']
         else:
-            if revision != data[0]['revision']:
-                raise ValueError('Unmatched revisions')
             compare(baseline, wins)
             changes = Counter(v - baseline[k] for k, v in wins.items())
             print('two-sided paired p', round(exact(changes[1], changes[-1]), 6))

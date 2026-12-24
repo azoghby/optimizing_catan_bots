@@ -12,7 +12,8 @@ class ReportTests(TestCase):
 
     @patch('evaluations.v2report.rows')
     def test_grid(self, read):
-        row = dict(revision='test', hero='a', winner='b', market={'a':{},'b':{}},
+        row = dict(revision='test', hero='red', winner='blue',
+                   market=dict.fromkeys(('red','blue','white','orange'), {}),
                    seed=2, seat=0, field='normal', matched=True, candidate='a')
         read.return_value = [row]
         self.assertEqual(load('x','a',2,1,'vary'), [row])
@@ -21,3 +22,8 @@ class ReportTests(TestCase):
         read.return_value = [row, row]
         with self.assertRaises(ValueError):
             load('x','a',2,2,'vary')
+
+        for bad in (dict(row, hero='orange'), dict(row, market={'red': {}, 'blue': {}})):
+            read.return_value = [bad]
+            with self.assertRaises(ValueError):
+                load('x','a',2,1,'vary')
