@@ -14,8 +14,8 @@ from .goal_opposition import valuation
 def progress(cards, forecast, routes, bank):
     """Expected one-project scoring potential over four rolls.
 
-    An affordable road to a new site lets a rival claim that route now. Only
-    price the option if the rival still has a plausible path to filling it.
+    An affordable road to a new site lets a rival claim that route now. The
+    option premium applies even if a settlement needs more than four rolls.
     """
     best = 0.
     for cost, points, roads in routes:
@@ -54,7 +54,7 @@ def exposed(game, move, memory):
         total += weight * max(0, extra)
         mass += weight
     # Allow trades that buy us enough progress to compensate for the threat.
-    return bool(mass and total / mass * (.55 + .5 * (pressure - 6)) > .05 + .28 * gain)
+    return bool(mass and total / mass * (.55 + .5 * (pressure - 6)) > max(0., .05 + .28 * gain))
 
 
 class Candidate(Sites):
