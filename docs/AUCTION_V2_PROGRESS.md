@@ -91,3 +91,13 @@ R28 keeps Sites as control and tests the [Reserve](V2_RESERVE.md) challenger in 
 ```sh
 python -m evaluations.goal_arena v2sites v2reserve --games 1024 --workers 8 --seed 3110000 --out .local/ladder/r28 --matched
 ```
+
+## 06:38 UTC · surplus risk and longer-horizon defense
+
+R28 at 47ec595 on 1,024 matched boards gave 353 Sites wins and 366 Reserve wins (114 gains, 101 losses, +1.27 pp, −1.56 to +3.91, exact p=.413). Reserve increased draws from 5.07 to 5.67 per game and reduced net cards from 6.19 to 5.59. No promotion. The archived browser target passed 107 tests across 20 files with a single Vitest worker.
+
+R29 at 5355bb6 evaluates one more change on fresh boards, separately from the primary validation. When a rival at six or more estimated points seeks a trade, compare how likely they are to afford a scoring project after four rolls before and after the deal. Price a road that opens a settlement corridor, using public holdings evidence and observed ports. Compare with our gain before declining. This forecast holds the board static and assumes port imports are available. It does not simulate each subsequent trade, change of award, seven or development draw. The example from R26 inspired the idea and is excluded from the fresh estimate.
+
+```sh
+python -m evaluations.goal_arena v2sites v2horizon --games 768 --workers 8 --seed 3210000 --out .local/ladder/r29 --matched
+```
