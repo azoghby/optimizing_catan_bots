@@ -20,4 +20,6 @@ Skipping an unsuccessful exchange may still remove a useful hand observation or 
 
 ## Validation status
 
-Five unit tests cover the rank bonus, price units, lower score bound, finite menu and endgame guard. The initial matched smoke sample reproduced the control in the Normal, Mixed and transfer fields. Nine completed pairs had two wins per arm and no changed winners. This is too small for a strength conclusion. The larger screen was interrupted when the host clock jumped past the research slot. Keep this candidate experimental.
+Five unit tests cover the rank bonus, price units, lower score bound, finite menu and endgame guard. The initial matched smoke sample reproduced the control in the Normal, Mixed and transfer fields. The laptop slept during the second board, 2910801. The queue resumed from nine completed pairs after power was restored. The frozen source hash starts with `7f116fe6b487`.
+
+In the next three ranked games after discovery, seven of 515 original quotes fell below the upper bound. No flagged price received a positive reply or completed via counter. Among the remaining 508, 21 received an acceptance, 19 closed directly and four led to successful counters. The sample includes only decisions before the departure in game nine.

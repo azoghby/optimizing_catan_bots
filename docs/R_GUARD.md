@@ -48,3 +48,18 @@ Sites and Guard each won **109 of 256**. Guard lost one Normal board and gained 
 In [game 7f327bb4b00c4b2d](https://openhex.io/games/7f327bb4b00c4b2d), Blue held Road at five on roll 55. Nimbus held Army, showed five points and had three face-down development cards and length four. The visual score alone hid its risk. Sites and Guard both bought a development card after production at record 1047. Blue then played a Knight, stole ore from White and built a city. Nimbus won after roll 58 with two free roads and a settlement.
 
 The separate [Shield experiment](../evaluations/goal_rshield.py) recognizes a second award at lower public scores when hidden points can matter. An immediate city was already funded with three ore, three wheat and three sheep. Fresh Seat instances built that city, took wood and brick with Year of Plenty and extended Road from five to six. The [reference-engine fixture](../tests/test_rshield.py) checked the three actions. The rival now needed at least three more roads. On the original path Nimbus reached its final development play holding one wood, two brick, wheat, ore and sheep. With those cards a third paid road and the settlement would have needed another wood. This is a fixed-hand counterfactual. Changed negotiations, thefts or purchases might have supplied it. See [local forks](R_POSITION.md) for the decision boundary.
+
+### Replaying the defensive decision
+
+From that same event offset, 128 matched continuations used seat-filtered prefixes and compatible hidden hands. The two policies used identical sampled starts and paired future random streams. Both won 15, Sites alone won 31, Shield alone won 12 and neither won 70. Sites thus won **46 of 128** against **27 of 128** for Shield. All four opponent groups favored Sites.
+
+| Opponents | Paired continuations | Sites wins | Shield wins |
+| --- | ---: | ---: | ---: |
+| Normal | 32 | 16 | 6 |
+| Mixed | 32 | 10 | 6 |
+| Transfer | 32 | 10 | 8 |
+| Rival | 32 | 10 | 7 |
+
+This is evidence against forcing the defensive extension in the very position that motivated it. The sampled development cards usually differ from the cards eventually revealed in the ranked game. The continuation also changes purchases, Knight use and trades. This cannot identify which part of the defensive line was costly or what Nimbus itself would have chosen. Keep Shield experimental.
+
+To reproduce, follow [the branch example](R_POSITION.md#example) with seeds 90585000 through 90585127. For seed offset `i`, choose `(Normal, Mixed, field_for(seed, 2), Rival)[i % 4]`. Import `Mixed` from `evaluations.goal_arena`, `field_for` from `evaluations.v2field`, and `Rival` from `evaluations.goal_opposition`. Use the default sampled branch, with Sites and Shield as the two policies.

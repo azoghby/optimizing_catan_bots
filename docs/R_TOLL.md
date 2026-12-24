@@ -16,4 +16,6 @@ I replayed 855 counter proposals from 200 frozen games using seat-filtered prefi
 
 The fifty flagged transactions gained 43 net cards, so declining them could sacrifice real value. A recorded direct purchase is only one route to improved winning chances. These labels motivated a separate matched trial.
 
-Four unit tests check the cheapest conversion, resource preservation, bank shortage, small-hand consistency, the fourth-wood example and the counter-only action boundary. The paired win-rate trial had not started when the host clock jumped beyond this research slot. Keep this candidate experimental.
+Four unit tests check the cheapest conversion, resource preservation, bank shortage, small-hand consistency, the fourth-wood example and the counter-only action boundary. The frozen source hash starts with `cced28830b17`.
+
+In the first three games after discovery, the alternative screen flagged 2 of 19 outgoing counters. In [game nine](https://openhex.io/games/7a90a76712434467), counter 179 never closed. Counter 53 sold one wheat for two sheep, bringing us to four sheep. Its estimated gain fell from 0.381 to 0.031. Removing the sale would preserve the settlement on 24 under the later observed payments and leave seven cards at roll 26, avoiding four discards. These decisions preceded the power interruption. No game result is attributed to them.

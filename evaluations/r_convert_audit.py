@@ -84,23 +84,26 @@ class Probe(Candidate):
         s = game.state
         gap = 10 - sf.get_actual_victory_points(s, self.color)
         if self.color == s.colors[s.current_turn_index] and 1 <= gap <= 4:
-            if finish(s, self.color, actions, gap):
+            if self.detector(s, self.color, actions, gap):
                 raise Prompt("new")
             if secure(self, game, actions):
                 raise Prompt("old")
         raise Prompt(None)
 
 
-def status(board, view, events, short=False):
+def status(board, view, events, short=False, *, finder=finish):
+    class Inspect(Probe):
+        detector = staticmethod(finder)
+
     inspector = local.Seat(board, "expert")
-    inspector.policy = Probe
+    inspector.policy = Inspect
     try:
         inspector.decide(view, view["currentPlayer"], events, allow_offers=not short)
     except Prompt as exc:
         return exc.move
 
 
-def route(board, state, prefix, policy=Candidate, *, short=False):
+def route(board, state, prefix, policy=Candidate, *, short=False, finder=finish):
     """Recreate the acting API seat after every action and run the reference rules."""
     engine = OpenHexEngine(Random(758))
     hero = state.current_player.value
@@ -108,7 +111,7 @@ def route(board, state, prefix, policy=Candidate, *, short=False):
     path = []
     for _ in range(24):
         view = filtered(state, hero)
-        proof = status(board, view, events, short)
+        proof = status(board, view, events, short, finder=finder)
         actor = local.Seat(board, "expert")
         actor.policy = policy
         move = actor.decide(view, hero, events, allow_offers=not short)
@@ -140,7 +143,7 @@ def eligible(view, hero):
     return 6 <= points < 10
 
 
-def audit(start=0, count=200):
+def audit(start=0, count=200, *, policy=Candidate, finder=finish):
     stats = Counter()
     begin = perf_counter()
     for i in range(start, start + count):
@@ -152,7 +155,7 @@ def audit(start=0, count=200):
             if not eligible(view, frame["hero"]):
                 continue
             stats["eligible"] += 1
-            if status(board, view, events) != "new":
+            if status(board, view, events, finder=finder) != "new":
                 continue
             stats["roots"] += 1
             try:
@@ -162,7 +165,7 @@ def audit(start=0, count=200):
                 print("unresolved", i, j, exc)
                 continue
             for short in ((False, True) if view["trades"] else (False,)):
-                result, path = route(board, deepcopy(state), events, short=short)
+                result, path = route(board, deepcopy(state), events, policy, short=short, finder=finder)
                 stats["short" if short else "normal"] += 1
                 stats[result] += 1
                 stats["longest"] = max(stats["longest"], len(path))
@@ -179,7 +182,7 @@ def audit(start=0, count=200):
     return stats
 
 
-def adversarial(start=0, count=200, variants=32):
+def adversarial(start=0, count=200, variants=32, *, policy=Candidate, finder=finish):
     """Stress legal execution after injecting cards into actual late boards.
 
     Do not interpret these deliberately artificial holdings as self-play or
@@ -235,10 +238,10 @@ def adversarial(start=0, count=200, variants=32):
                     state.bank[resource] = total - seat.hand[resource]
                 stats["positions"] += 1
                 current = filtered(state, owner.value)
-                if status(board, current, prefix) != "new":
+                if status(board, current, prefix, finder=finder) != "new":
                     continue
                 stats["roots"] += 1
-                result, path = route(board, state, prefix)
+                result, path = route(board, state, prefix, policy, finder=finder)
                 stats[result] += 1
                 stats["longest"] = max(stats["longest"], len(path))
                 if any(proof is None for proof, move in path):
@@ -259,5 +262,11 @@ if __name__ == "__main__":
     parser.add_argument("--count", type=int, default=200)
     parser.add_argument("--variants", type=int, default=0,
                         help="Run injected-hand execution checks per late board instead of original prompts")
+    parser.add_argument("--rproof", action="store_true", help="Audit the isolated split-budget successor")
     args = parser.parse_args()
-    print(adversarial(args.start, args.count, args.variants) if args.variants else audit(args.start, args.count))
+    kwargs = {}
+    if args.rproof:
+        from . import goal_rproof
+        kwargs = dict(policy=goal_rproof.Candidate, finder=goal_rproof.finish)
+    print(adversarial(args.start, args.count, args.variants, **kwargs) if args.variants
+          else audit(args.start, args.count, **kwargs))
