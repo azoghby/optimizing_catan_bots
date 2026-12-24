@@ -25,3 +25,13 @@ Generation 1 used 5,888 control drafts and 1,536 later games. Mean log loss was 
 ```sh
 python -m evaluations.r_screen 3810000 1024 .local/ladder/learning/r35.jsonl --workers 2
 ```
+
+## Feedback from matched alternatives
+
+Generation 2 tests whether the observational weights improve when a second legal choice receives an outcome from the same board. Use [the matched dataset](R_DRAFT_PAIRS.md) to replay the runner-up on 200 boards. Fit only the 120 training differences. Retain ties as zero. Compare fixed ridge penalties 400, 100 and 25 against the unchanged prior on the next 40 by mean squared error. Use the last 40 once for the selected model and frozen prior. The original log-odds signal is locally linearized near a 25% win chance and the fixed switching threshold is 2.5 percentage points. This is a diagnostic on a restricted pair of actions. Nothing in the trainer can change a live policy.
+
+```sh
+python -m evaluations.r_feedback .local/ladder/relite-audit/draft-pairs.jsonl .local/ladder/learning/opening_2.json
+```
+
+For the next iteration keep raw histories local and version the immutable weights, schema, training digest and validation results. Append only decisions from completed games. Use fresh future holdouts after any tuning. Inspect every lost outcome, replay missed conversions under filtered views and compare proposed fixes against the current strongest validated player. Drop predictors with no decision benefit even when calibration improves.
