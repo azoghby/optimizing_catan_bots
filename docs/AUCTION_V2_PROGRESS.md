@@ -81,3 +81,13 @@ python -m evaluations.goal_arena auction v2sites --games 512 --workers 9 --field
 On all 2,048 fresh pairs at a3c179a, Sites won 671 and Auction 550. Sites gained 386, lost 265 and tied on 1,397 binary outcomes. The paired estimate is +5.91 percentage points (95% bootstrap +3.47 to +8.35), exact two-sided p=.000002405. Normal 352 vs 307, mixed 319 vs 243. Seats 190/169/168/144 vs 153/124/152/121. All eight groups of 256 boards were included. Median game p95 was 39.58 versus 34.00 ms, peak 977 versus 853 ms, with no search below two pairs. Per game Sites made 134.17 originals and 2.47 counters versus 131.50 and zero, closed 11.51 own deals versus 13.02, and netted +5.99 cards versus +3.87. This does not establish a rank. R27 is running unchanged.
 
 The [privacy stress test](V2_PRIVACY.md) found no action or target changes in 3,875 paired decisions. [Incremental evidence](V2_MEMORY.md) reduced typical processing time but increased some latency peaks. [Clock stress](V2_CLOCK.md) revealed that network delays can dominate decision time. None of these experimental adapters is part of the primary comparison.
+
+## 05:28 UTC · R27 transfer and R28 successor
+
+On all 512 independent transfer pairs at 6a6c781, Sites won 224 vs 170, gaining 133 and losing 79. Difference +10.55 pp (+5.08 to +16.21), exact p=.000254. Seat counts 49/64/51/60 vs 48/38/39/45. The roster includes Auction in both arms. These are hero wins against identical lineups, not a direct two-player test. Sites made 120.96 offers and 4.89 counters per game versus 118.97 and zero, nets +6.60 vs +3.10, median game p95 58.08 vs 54.01 ms and maxima 547 vs 684 ms. No searches below two pairs. This is evidence of transfer within the simulator. Every rival still shares elements of our board policy.
+
+R28 keeps Sites as control and tests the [Reserve](V2_RESERVE.md) challenger in isolation. The [integrated local seat](V2_DELIVERY.md), [retry experiment](V2_JITTER.md), [departure checks](V2_DEPARTURES.md) and [overlapping prices](V2_UNIQUE.md) are separate compatibility experiments. Neither confirmation uses these changes.
+
+```sh
+python -m evaluations.goal_arena v2sites v2reserve --games 1024 --workers 8 --seed 3110000 --out .local/ladder/r28 --matched
+```
