@@ -64,3 +64,14 @@ R25 at e2cdf47 compares Core on fresh boards with and without the new second pla
 ```sh
 python -m evaluations.goal_arena auction v2core v2market v2sites v2land --games 512 --workers 9 --seed 2810000 --out .local/ladder/r25 --matched
 ```
+
+## 01:40 UTC · freeze for independent confirmation
+
+R25 on 512 matched boards gave Auction 134, Core 166 (101 gains/69 losses), Core with scarcity 167 (96/63), Sites 176 (109/67) and Land alone 141 (23/16). The [disagreement study](V2_DISAGREEMENT.md) independently reproduced 32 R24 games. The [menu study](V2_MENU.md) highlights limitations of the current adapter. Neither study changes the trial player.
+
+Freeze **evaluations.goal_v2sites.Candidate** at e2cdf47. R26 primary comparison uses 2,048 entirely new paired boards against the rotating Normal/Mixed field, two-sided exact McNemar at .05, paired bootstrap interval and seat/field splits. No tuning to R26. R27 separately uses 512 new transfer boards with one Auction and two contrasting partners. Report it separately regardless of outcome. Test additional research variants outside both of these samples. No change to the original ranked entry or browser.
+
+```sh
+python -m evaluations.goal_arena auction v2sites --games 2048 --workers 9 --seed 2910000 --out .local/ladder/r26 --matched
+python -m evaluations.goal_arena auction v2sites --games 512 --workers 9 --field transfer --seed 3010000 --out .local/ladder/r27 --matched
+```
