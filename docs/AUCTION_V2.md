@@ -62,7 +62,7 @@ The result changed on seed 2910226. At nine points White traded ore for brick an
 
 ## How to reproduce
 
-Use the research branch before setup. For a fresh checkout run `git clone --branch research/auction-v2 https://github.com/azoghby/optimizing_catan_bots.git` and enter that repository.
+Auction V2 is available on `main`. For the exact research snapshot, use commit `f7f8a1f` before setup.
 
 Start with the [pinned local setup](OPENHEX_RESULTS.md#reproduce-and-resume). The [progress log](AUCTION_V2_PROGRESS.md) gives seeds, revisions and commands. Use fresh output directories if files from an earlier revision exist.
 
