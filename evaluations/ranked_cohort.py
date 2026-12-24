@@ -39,6 +39,34 @@ def income(game, seat):
     return observed, round(expected/36, 2)
 
 
+def offers(events, hero):
+    """Count direct acceptances once per offer. Attribute executed counters separately."""
+    originals = {}
+    parents = {}
+    accepted = set()
+    executed = set()
+    stats = Counter()
+    for e in events:
+        tid = e.get("tradeId")
+        if e["type"] == "tradeProposed":
+            if e.get("counterTo") is not None:
+                parents[tid] = e["counterTo"]
+            elif e["player"] == hero:
+                price = sum(e["offering"].values()), sum(e["requesting"].values())
+                originals[tid] = "premium" if price == (1, 2) else "other"
+        elif e["type"] == "tradeAccepted":
+            accepted.add(tid)
+        elif e["type"] == "tradeExecuted":
+            executed.add(tid)
+    countered = {parents[t] for t in executed if t in parents}
+    for tid, group in originals.items():
+        stats[group] += 1
+        stats[group+"_accepted"] += int(tid in accepted)
+        stats[group+"_closed"] += int(tid in executed)
+        stats[group+"_counter_closed"] += int(tid in countered)
+    return dict(stats)
+
+
 def study(game):
     if game["status"] != "completed":
         raise ValueError("Expected a completed replay")
@@ -49,6 +77,9 @@ def study(game):
     deals = audit(game, hero["name"])
     if len(deals) != hero["deals"]:
         raise ValueError("Trade counts disagree")
+    hero["funnel"] = offers(game["events"], hero["color"])
+    hero["discarded"] = sum(sum(e["resources"].values()) for e in game["events"]
+                            if e["type"] == "resourcesDiscarded" and e["player"] == hero["color"])
     hero["dependencies"] = deals
     hero["gross"], hero["expected"] = income(game, hero["color"])
     hero["winner"] = profile(game, game["winnerBotId"])
