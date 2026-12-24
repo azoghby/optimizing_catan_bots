@@ -21,3 +21,12 @@ The 209 original one-for-two offers in these two games received zero direct acce
 4. [7f327bb4b00c4b2d](https://openhex.io/games/7f327bb4b00c4b2d) finished on six. Despite favorable dice (+4.4), acquiring four sheep across rolls 15–20 preceded a five-sheep discard on 23. Nimbus took four cards from us by Monopoly on 50, took Army on 53 and took our Road on 58. Review retaining the award and the cost of speculative inventory.
 
 Add a resistant stress field with two seats declining card deficits and one requiring substantial compensation, varying seller, bargaining and parity roles. Simulated behaviors only, no assumption that opponent engines match. Four seat smoke trials at 3959500 passed. Plan R32 on this field at 3510000 across 128 matches each for the frozen policy, return port, market resistance and double-award defense. Follow up with broad independent boards.
+
+## 09:54 UTC
+
+5. [951efdae4ab24319](https://openhex.io/games/951efdae4ab24319) reached eight. A three-for-two on four sold two ore and brick. More ore went to the player who built a city on 14. We expanded on 20, held Road briefly on 40–50 and first upgraded on 48. Nimbus produced 83 to our 55 and won with its second city after 11 draws. Gross −3.9, blocked two.
+6. [5a1305c596994a72](https://openhex.io/games/5a1305c596994a72) reached four. We swapped wood for brick on 15, traded brick for two wood on 16, acquired brick on 22 and sold it again on 26. We never expanded. Despite +4 net cards, just two trades directly funded our purchases versus seven for partners. Blue captured both awards and settled to win. Gross +0.9. This match featured Nimbus-A1 instead of A2.
+
+R31 (384 pairs each, 0ec555a) gave market 130 vs 118 wins (69 gains, 57 losses, p=.327), finish with reserve 119 (1/0), paired first pick 111 (13/20). No promotion. R32 (128 each, 46191f7) gave ports 68 against 67 (3/2), resistance 62 (12/17) and Guard 67 (0/0). Our 52% win rate against resistant surrogates poorly reflects the public games, so treat it only as a stress test.
+
+R33 precommit. The strongest mechanical claim is Finisher alone, since active turns can end with a forced win in place of a negotiation, while sale refusals carry opportunity costs. Test rconvert against Auction V2 over 1,536 fresh rotating seats at 3610000 in alternating blocks of Normal/Mixed. Inspect every lost outcome. Require zero lost outcomes and at least six gained (exact two-sided p ≤ .03125), then confirm independently against other policies before ladder use. Unproven defensive and bargaining changes remain separate.
