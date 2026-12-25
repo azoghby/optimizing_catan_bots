@@ -46,3 +46,21 @@ The pilot used the [shared-prefix procedure](R_FINISH.md#fresh-four-player-games
 | Total | 480 | 204 | 207 | 40 |
 
 Rproof won all 40 boards with a changed decision. Three were new wins and there were no losses, a gain of 0.625 percentage points. The exact paired two-sided p-value is .25. This check supports the execution repair but is underpowered for a net win-rate claim. On 90930303, turn 48, Orange played Road Building instead of buying a card. On 90930311, turn 44, Orange bought brick with two sheep instead of offering wood for two brick. On 90930472, turn 85, Red confirmed price 272 instead of cancelling offer 271.
+
+## Independent replay of the nine R34 gains
+
+Both 2,048-row R34 logs matched the [paired win indicators](auction_v21_pairs.csv) by seed, seat and field. For all nine changed outcomes, I replayed both release aliases from setup using `evaluations.goal_arena.play((alias, seed, seat, field, True))` with `PYTHONHASHSEED=0` and `OPENBLAS_NUM_THREADS=1`. All 18 games reproduced the recorded winner, turn, action counts, market and search summaries across 20,302 reference actions.
+
+| Seed | First differing turn | V2 choice | V2.1 sequence to ten |
+| --- | ---: | --- | --- |
+| 3710215 | 84 | Propose trade | Plenty for two brick, bank exchange, three roads |
+| 3710533 | 62 | Buy development card | Three roads, two settlements |
+| 3711409 | 74 | Propose trade | Two bank exchanges for brick, three roads |
+| 3711679 | 64 | Buy development card | Bank exchange for wheat, three roads, city, settlement |
+| 3711721 | 70 | Cancel trade 285 | Confirm 286, bank exchange, road, settlement, bank exchange, city |
+| 3711723 | 60 | Build road | Plenty for wood and ore, two bank exchanges, two roads, city |
+| 3711726 | 47 | Cancel trade 244 | Confirm 245, two free roads, two bank exchanges, road, settlement |
+| 3711970 | 51 | Propose trade | Monopoly on brick, two bank exchanges, three roads |
+| 3712034 | 51 | Cancel trade 209 | Confirm 210, two free roads, two paid roads |
+
+In all nine games, the first differing action came from the new finish search on an identical filtered prompt. V2.1 won on that same turn without another player's move or a random draw. Rechecking every subsequent prompt with the finish detectors classified 44 of the 53 actions from divergence through victory under Rproof and nine under the inherited finish search. All nine sequences included roads. Three began by confirming an available trade, while three avoided starting another negotiation. These are selected replays of the original gains and add no new independent boards to the strength estimate.

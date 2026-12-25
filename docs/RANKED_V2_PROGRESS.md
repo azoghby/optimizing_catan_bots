@@ -116,3 +116,9 @@ The public eight-game batch finished 8/8, 1485.30 rating, standard error 59.82, 
 In [a win](https://openhex.io/games/3bd57ae05b8e4051), 12 sheep pips with no wheat or ore still enabled a settlement by six, Road on 38 and a first city on 50. In [a loss](https://openhex.io/games/f7591eb755244a02), 26 deals and +12 cards could not hold Road. It changed hands five times and the winner took it on 72. [Another loss](https://openhex.io/games/0640d79be2894c54) captured Road on 63 but reached only eight before the game ended two rolls later.
 
 R39 will compare the incumbent with a single extra package price at the third quote only, using prior public closure weights, joint affordability in one buyer's inferred hand, positive buyer utility, relative gain and an immediate complete build. Keep the same 12-offer limit. Screen 384 fresh matched pairs from 4510000 in Normal/Mixed. No automatic promotion.
+
+## 03:46 UTC
+
+R37 calibrated search cross-check. Two gains, six losses on 1,024 boards. Candidate 345 vs 349, −0.39 percentage points [−0.98,+0.10]. The pilot did not replicate. R39 broader packages, 136 vs 137 in 384 pairs, eight gains and nine losses. No promotional signal. An independent review found that a preceding special two-for-two quote at six points could be offered again because only distinct quotes count toward the cap. Added an exclusion for terms already offered, with a reproducing regression fixture. R40 checks the fix on 128 disjoint Normal/Mixed pairs starting at 4610000. Keep it isolated regardless of this smoke check.
+
+[Leader analysis](R_LEADER.md) found that just 14 of 120 packages closed among the first three offers. One-for-three prices directly supported the buyer's purchases more often than the seller's. Two-for-two exchanges show a more balanced pattern. Estimate the actual next purchases on each side before assuming bigger bundles are better.

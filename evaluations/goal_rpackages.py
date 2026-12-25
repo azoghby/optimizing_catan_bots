@@ -27,10 +27,13 @@ def menu(hand, costs):
 def bid(state, hero, worlds, book):
     hand = tuple(sf.get_player_freqdeck(state, hero))
     mine = valuation(state, hero)
+    seen = history(state, hero)
     buyers = [(sf.get_visible_victory_points(state, c), valuation(state, c),
                Counter(map(tuple, samples))) for c, samples in worlds.items()]
     best, threshold = None, .003
     for give, ask in menu(hand, packages(state, hero)):
+        if give + ask in seen:
+            continue
         gain = mine(exchange(hand, give, ask)) - mine(hand)
         if gain < .1:
             continue
