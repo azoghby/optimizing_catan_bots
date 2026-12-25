@@ -13,11 +13,16 @@ from .hexbridge.replay import BUILD_COSTS
 
 def post_production(doc, stop):
     """Simulator-only restore. Observe each seat through OpenHex filtering below."""
+    events = _prefix(doc, stop)
+    return _restore(doc, events, events[-2])
+
+
+def _restore(doc, events, roll):
+    """Rebuild board, bank and hands. Does not reconstruct pending trades."""
     from openhex import DevCard, GameState, OpenHexEngine, PlayerColor, Resource
     from openhex.json_codec import _board_from_json, _config_from_json
     from openhex.state import DiceResult
 
-    events = _prefix(doc, stop)
     config = _config_from_json(doc["config"])
     raw = dict(doc["board"], settlements=[], roads=[], cities=[])
     order = [PlayerColor(c) for c in doc["turnOrder"]]
@@ -62,7 +67,6 @@ def post_production(doc, stop):
             state.played_dev_card_this_turn = True
 
     state.board = _board_from_json(raw)
-    roll = events[-2]
     state.current_player = PlayerColor(roll["player"])
     state.dice = DiceResult(roll["die1"], roll["die2"])
     engine = OpenHexEngine()

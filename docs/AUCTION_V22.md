@@ -47,3 +47,27 @@ run_panel rwealth 5010000 256 transfer verify44
 python -m evaluations.r_recheck --workers 4 --panel verify41 4710000 256 resistant --panel verify42 4810000 256 transfer
 python -m evaluations.r_recheck --workers 4 --candidate rwealth --panel verify43 4910000 384 resistant --panel verify44 5010000 256 transfer
 ```
+
+## Historical trade check
+
+We compared V2.1 and V2.2 on 421 first decisions following production in the 34 completed ranked replays. They agreed on every first action. These prompts include only 279 of 4,195 pre-departure original offers. They miss the later offers and responses where the funding rule can intervene.
+
+We then evaluated the city forecast immediately before each of 558 recorded exchanges involving our seat before the first departure in each game. This excludes 22 of 580 deals. The simulator reconstructs the hands but the forecast sees only the actor-filtered prefix. This is a static price check. The live bot might have offered a different price earlier or accepted despite a warning to finish the game.
+
+| Forecast | Deals | Our next purchase depended on it | Partner's next purchase depended on it |
+| --- | ---: | ---: | ---: |
+| Warning | 10 | 0 | 8 |
+| Other | 548 | 221 | 123 |
+
+The ten warnings span seven games. Five helped fund an opposing development purchase, two a settlement and one a city. Three first helped us make another player trade. For example, [trade 107 on roll 24](https://openhex.io/games/99020721c9bd4873) supplied the opponent's city, while our first dependent action was another exchange.
+
+The [ledger](auction_city_warnings.csv) records each side's first shortfall when one trade is removed and all subsequent transfers and spending are held fixed through the end of that seat's next active turn, including a turn in progress. One own and 23 partner follow-ups were cut short in the other group. Two unflagged follow-ups crossed a player departure. Excluding those later purchases reduces the other group's counts to 220 and 122. No warning crossed a departure. This proxy misses alternative lines, chained deals and long-term benefits. The sample of warnings is small and selected from completed deals. It cannot estimate the win rate of declining them.
+
+Run in the patched environment with the original replay cache. The first command accepts individual completed replay paths. The second compares V2.1 and V2.2 explicitly even for older profiles.
+
+```sh
+python -m evaluations.r_city_audit .local/ladder/live2/replays/*.json
+for cohort in baseline proof follow; do
+  python -m evaluations.r_ranked_audit --v22 ".local/ladder/live2/$cohort.json"
+done
+```

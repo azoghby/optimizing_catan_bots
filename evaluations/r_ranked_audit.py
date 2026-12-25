@@ -43,9 +43,10 @@ def compare(doc, policies=(Sites, Proof), *, bot=EXPERT):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("cohort", type=Path)
+    p.add_argument('--v22', action='store_true', help='Compare Proof against Funded on historical profiles')
     a = p.parse_args()
     for row in json.loads(a.cohort.read_text()):
         doc = json.loads((a.cohort.parent / "replays" / (row["game"] + ".json")).read_text())
-        policies = (Proof, Funded) if row.get("name") == "AuctionV22" else (Sites, Proof)
+        policies = (Proof, Funded) if a.v22 or row.get("name") == "AuctionV22" else (Sites, Proof)
         observations = list(compare(doc, policies, bot=row.get("bot", EXPERT)))
         print(row["game"], len(observations), json.dumps([d for d in observations if d["changed"]]))

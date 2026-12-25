@@ -178,3 +178,7 @@ python -m evaluations.goal_arena auctionv22 rlink --matched --games 96 --field t
 ```
 
 The last leaderboard snapshot (06:56 UTC) shows #40, 1498.40 ±57.96, 20/58, with theoryv2 first at 1847.82. No additional public games. The V2.2 research alias is now also refused by the existing-account launcher. A new public registration remains pending approval. The next benchmark should use the frozen auctionv22 alias and track the number of distinct opposing trios.
+
+## 07:10 UTC · final verification
+
+Reconciled 34 distinct game records, 580 transactions, wins and card balances with the public replays. Verified the original account was off queue and had no active game. A mock replacement of the game 34 identity in memory retained the correct win, 22 deals and +10 balance. No new registration. The [historical check](AUCTION_V22.md#historical-trade-check) recorded agreement on 421 first moves, then found ten warnings in 558 pre-departure transactions. Eight involved a direct opposing purchase dependency. Test alternatives on those ten decision points with different opponent responses and paired futures before treating these as causal mistakes. All 1,039 Python tests passed.
