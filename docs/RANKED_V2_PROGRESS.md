@@ -84,3 +84,12 @@ R35 learning protocol is in R_LEARNING.md. R36 tests the separate city-funding i
 Frozen baseline complete. 8/24 including the power loss, 7.92 final points on average, 1436.42 ±68.07 rating standard error and rank 44. The first 18 yielded 36/1,860 direct premium closures (1.94%) vs 86/488 (17.62%) in the final six. The last four faced the same three hexlab bots and yielded +88 cards combined. A small set of repeat opponents can dominate aggregate results. Do not claim a policy effect from such shifts.
 
 After an empty queue and active-game check and successful regression run, launched a fixed eight-game Auction V2.1 cohort at 23:38 UTC with the same account. No learner is used for ranked moves yet.
+
+## 2026-12-25 00:38 UTC
+
+R36. Funding under the new champion won 334/1,024 against 326. Gained 36, lost 28, paired difference +.78 percentage points [−.68,+2.34], exact p=.382. It stays experimental. R37 tests calibrated search leaves against Rproof on 1,024 fresh Normal/Mixed boards from 4310000. Require matched evidence and independent confirmation before promotion.
+
+25. [8fb7e4ef10f947f1](https://openhex.io/games/8fb7e4ef10f947f1) won. No wheat pips. Expansion on nine and 21 alternated with upgrades on 13 and 25. Four cities by 41, one remaining settlement and a winning VP on 49. Gross +2.4. Fourteen of 23 deals funded near-term purchases vs three for partners.
+26. [6e2931c9fabc4e0e](https://openhex.io/games/6e2931c9fabc4e0e) won with a rival departure on nine. Gross +13.2. Three settlements in seven rolls put us on Road by 26. Recovered it on 43 and closed with a city on 47. Opponent departure limits competitive interpretation.
+27. [6e0e128f302f431c](https://openhex.io/games/6e0e128f302f431c) won. Road on 14, two development purchases, no discards. Eleven wheat pips supported a settlement and city together on 42. Gross +1.6, one blocked. The 23 domestic transactions added 15 cards.
+28. [a807b0211d1d4d2e](https://openhex.io/games/a807b0211d1d4d2e) won. No wood pips. Monopolies of five and nine on seven and 35. Road on 23 and a city plus settlement on 43. Ten of 16 transactions supported a near-term purchase despite ten discards. Gross +1.2.
