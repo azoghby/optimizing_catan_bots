@@ -4,7 +4,7 @@ Keep each ranked batch immutable. A model can challenge the incumbent only after
 
 ## Opening generation 1
 
-Reconstruct each historical Sites control through the first 16 placements in the local reference engine. Keep one control per seed, recording the source revision. All four players form a single training example. The old logs retain seeds and policy names, so we reconstruct the deterministic setup with today's frozen policy code. This is a replay assumption, not observed historical actions. Compare it against complete archived traces when available.
+Reconstruct each historical Sites control through the eighth settlement in the local reference engine. Keep one control per seed, recording the source revision. All four players form a single training example. The old logs retain seeds and policy names, so we reconstruct the deterministic setup with today's frozen policy code. This is a replay assumption, not observed historical actions. Compare it against complete archived traces when available.
 
 Fit a regularized four-way conditional logistic model on R25 through R32, reserving R33 as whole-game evaluation. Scalar inputs are available at the return pick, with no realized production, dice, trade behavior, names or future placements. Use the seat and local policy field only to absorb differences in opponent strength in fitting. An intercept for the tested hero by field cannot affect the comparison of legal moves by that player. Compare to the same model with pips alone, using average negative log probability of the actual winner. Bootstrap whole games. Check external historical replays separately. The historical public sample informed engineering choices and is a transfer diagnostic, not a clean final test.
 

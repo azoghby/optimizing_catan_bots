@@ -4,7 +4,7 @@ The bridge runs the browser's Normal or Expert policy on [OpenHex](https://openh
 
 See the [Auction V2 results](AUCTION_V2.md) for the independent four-player comparisons. The local arena name `auctionv2` selects the exact validated Sites player.
 
-The current ranked challenger is [Auction V2.1](RANKED_V2_PROGRESS.md), alias `auctionv21`. It adds a funded endgame search to Sites. The [learning experiments](R_LEARNING.md) remain separate. On the existing four-player account, `PYTHONHASHSEED=0 python -m evaluations.goal_ranked auctionv21` starts or resumes one public game. Run only one client and keep the machine on power. Importing a policy or running a local test does not join the queue.
+The current ranked challenger is [Auction V2.1](AUCTION_V21.md), alias `auctionv21`. It adds a funded endgame search to Sites. The [learning experiments](R_LEARNING.md) remain separate. Use the [V2.1 setup](#ranked-auction-v21) for both starting and resuming games on the existing account. Run only one client and keep the machine on power. Importing a policy or running a local test does not join the queue.
 
 ## Run a local check
 
@@ -24,12 +24,28 @@ Each line reports one completed game. The selected bot rotates seats against thr
 
 In a compatibility run, seeds 8100–8103 rotated Expert through all seats and 8104–8111 used four Normal bots. All 12 games finished and the [reference engine](https://github.com/bovard/open-hex/tree/ae15139add42f618cdf32b612b25602cb6470735/firebase/functions/openhex) accepted all 5,993 submitted actions, including 295 trade confirmations. The longest measured decision took 1.483 seconds locally. These are compatibility checks. Only hosted opponents can establish a ladder rating.
 
-## Ranked play
+## Ranked Auction V2.1
 
-Registration publishes a bot profile. Choose a distinct name for each policy. On a development checkout with the environment above, the following commands register Expert, enter one public game and read the rating. Run registration once only.
+From the current checkout, complete the local setup above and prepare the isolated Longest Road engine before running either the matched arena or the ranked player.
 
 ```sh
-.venv/bin/python -m evaluations.hexbridge.ladder --mode expert register CatanOfflineExpert
+export PYTHONHASHSEED=0 OPENBLAS_NUM_THREADS=1
+sh evaluations/goal_engine.sh
+export PYTHONPATH="$PWD/.local/ladder/engine/catanatron:$PWD:$PWD/.upstream/catanatron:$PWD/.local/openhex/ref/firebase/functions:$PWD/.local/openhex/ref/bots"
+```
+
+The next command uses the existing CatanOfflineExpert profile and **enters a public game** if no match is active. After a disconnect, use this same command with the same checkout and environment to resume. No registration is needed.
+
+```sh
+.venv/bin/python -m evaluations.goal_ranked auctionv21
+```
+
+## Legacy practice policies
+
+The commands below run the original practice Expert policy. **Never use them to resume Auction games.** Registration creates a public profile. Skip registration for any existing account. For a new setup, choose a unique name and register only once.
+
+```sh
+.venv/bin/python -m evaluations.hexbridge.ladder --mode expert register YOUR_UNIQUE_BOT_NAME
 .venv/bin/python -m evaluations.hexbridge.ladder --mode expert play --games 1
 .venv/bin/python -m evaluations.hexbridge.ladder --mode expert status
 ```

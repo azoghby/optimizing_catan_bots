@@ -29,6 +29,12 @@ The R25–33 frozen control archives contain 7,424 distinct numeric board seeds,
 
 A single continuation is a noisy label. A zero can mean two wins or two losses. Retain both for effect estimation. Excluding these cases changes the population under study. Score a frozen recommendation by its actual paired win gain, including zero impact when keeping the original choice. This dataset evaluates only Sites' runner-up and cannot identify the value of arbitrary untested sites.
 
+### Reconstruction checks
+
+All 7,424 saved drafts matched the control archives on seed, seat, field, source revision and winner. Every seat had 19 finite features and its resource pips summed to the recorded total. The 5,888 training rows reproduced the frozen model's training digest. The remaining 1,536 were R33 evaluation boards.
+
+I replayed four full games from each R25–33 revision, taking offsets 0, 1, 6 and 7 from each block's lowest seed. This covered all four seats and all four opponent fields. In **36 of 36 games**, the reconstructed row and the features captured during full play matched the saved draft. Winners, turn counts, action totals by type, hero move counts, market summaries and search counters also matched the historical controls. These checks support reconstruction under the current frozen code. The original archives lack placement traces, so they cannot establish exact historical vertex identity for every board.
+
 ## Reproduction
 
 Use the [research runtime](AUCTION_V2.md) and the original archived controls. This one-worker command appends to a validated contiguous ledger and resumes at the first unrecorded seed.
