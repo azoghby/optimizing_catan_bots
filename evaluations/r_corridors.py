@@ -264,7 +264,7 @@ def account(hands, event):
         hands[actor][resource] += 1
     elif kind == "monopolyPlayed":
         resource = event["resource"]
-        for name, n in event["collected"].items():
+        for name, n in event.get("collected", {}).items():
             hands[name][resource] -= n
             hands[actor][resource] += n
     if any(min(hand.values(), default=0) < 0 for hand in hands.values()):

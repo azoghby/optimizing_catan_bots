@@ -44,6 +44,11 @@ class ResourceConstraints(unittest.TestCase):
             _resources([dict(type="tradeProposed", player="red", tradeId=1,
                              offering={"wood": 1}, requesting={"sheep": 1})])
 
+    def test_zero_haul_can_omit_empty_collection(self):
+        events = [dict(type="setupResourcesGranted", player="blue", resources={"ore": 1}),
+                  dict(type="monopolyPlayed", player="red", resource="wood")]
+        self.assertEqual(_resources(events)["blue"]["ore"], 1)
+
     def test_reject_wrong_monopoly_haul(self):
         with self.assertRaises(Incompatible):
             _resources([dict(type="resourcesProduced", production={"blue": {"wood": 1}}),

@@ -72,9 +72,6 @@ def study(game):
     if game["status"] != "completed":
         raise ValueError("Expected a completed replay")
     hero = profile(game, EXPERT)
-    for e in game["events"]:
-        if e["type"] == "monopolyPlayed":
-            e.setdefault("collected", {})
     deals = audit(game, hero["name"])
     if len(deals) != hero["deals"]:
         raise ValueError("Trade counts disagree")

@@ -47,7 +47,7 @@ def audit(replay, name="CatanOfflineExpert"):
             change(event["target"], pay=[event["resource"]])
             change(actor, [event["resource"]])
         elif kind == "monopolyPlayed":
-            for victim, n in event["collected"].items():
+            for victim, n in event.get("collected", {}).items():
                 change(victim, pay=[event["resource"]] * n)
                 change(actor, [event["resource"]] * n)
         elif kind in ("tradeExecuted", "bankTradeExecuted"):

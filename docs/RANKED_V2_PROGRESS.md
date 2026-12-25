@@ -93,3 +93,10 @@ R36. Funding under the new champion won 334/1,024 against 326. Gained 36, lost 2
 26. [6e2931c9fabc4e0e](https://openhex.io/games/6e2931c9fabc4e0e) won with a rival departure on nine. Gross +13.2. Three settlements in seven rolls put us on Road by 26. Recovered it on 43 and closed with a city on 47. Opponent departure limits competitive interpretation.
 27. [6e0e128f302f431c](https://openhex.io/games/6e0e128f302f431c) won. Road on 14, two development purchases, no discards. Eleven wheat pips supported a settlement and city together on 42. Gross +1.6, one blocked. The 23 domestic transactions added 15 cards.
 28. [a807b0211d1d4d2e](https://openhex.io/games/a807b0211d1d4d2e) won. No wood pips. Monopolies of five and nine on seven and 35. Road on 23 and a city plus settlement on 43. Ten of 16 transactions supported a near-term purchase despite ten discards. Gross +1.2.
+
+## 01:45 UTC
+
+29. [0d7098473f5943e4](https://openhex.io/games/0d7098473f5943e4) won. Army on 43. Monopoly gained seven cards and supported settlement on 52. Cities on 60, 64 and 68. Eight of 19 deals funded a near-term build for us, none for partners. Gross +3.0. We won despite eight discards and six steals.
+30. [3fb8f086e0b545d9](https://openhex.io/games/3fb8f086e0b545d9) won with 11. Army before roll 19, first three settlements by 27, city on 35, Road on 47. Gross −0.6 and nine blocked. Nineteen exchanges, ten build dependencies vs one, no discards.
+
+Across the first 30 games, 370 hero prompts immediately following production before any departure yielded one different projected choice, in game 11 at roll 76. Year of Plenty took two ore under V2 and wheat plus ore under V2.1. V2 won there. This probe omits pre-roll decisions, robber rolls, later moves and confirmations, so it cannot identify the entire policy effect. In particular the early winning streak is not evidence of a comparable improvement from changing planners. Replay with python -m evaluations.r_ranked_audit on each cohort JSON.

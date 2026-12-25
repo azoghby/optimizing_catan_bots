@@ -235,7 +235,7 @@ def _resources(events, rng=None):
                 if victim == c:
                     continue
                 i = offsets[victim, resource]
-                n = event["collected"].get(victim, 0)
+                n = event.get("collected", {}).get(victim, 0)
                 if exact.setdefault(i, n - delta[i]) != n - delta[i]:
                     raise Incompatible("Conflicting Monopoly hauls")
                 require(victim, {resource: n}, consume=True)
