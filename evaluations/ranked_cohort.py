@@ -68,10 +68,10 @@ def offers(events, hero):
     return dict(stats)
 
 
-def study(game):
+def study(game, bot=EXPERT):
     if game["status"] != "completed":
         raise ValueError("Expected a completed replay")
-    hero = profile(game, EXPERT)
+    hero = profile(game, bot)
     deals = audit(game, hero["name"])
     if len(deals) != hero["deals"]:
         raise ValueError("Trade counts disagree")
@@ -81,7 +81,7 @@ def study(game):
     hero["dependencies"] = deals
     hero["gross"], hero["expected"] = income(game, hero["color"])
     hero["winner"] = profile(game, game["winnerBotId"])
-    hero["opponents"] = [p["name"] for p in game["players"] if p["botId"] != EXPERT]
+    hero["opponents"] = [p["name"] for p in game["players"] if p["botId"] != bot]
     return hero
 
 
@@ -98,7 +98,12 @@ def completed(log):
 def main(log):
     rows = []
     for gid in completed(log):
-        h = study(replay(gid, log.parent / "replays"))
+        doc = replay(gid, log.parent / "replays")
+        record = json.loads((log.parent.parent / "ranked" / (gid + ".json")).read_text())
+        player = next(p for p in doc["players"] if p["color"] == record["result"]["seat"])
+        if player["name"] != record.get("profile", "CatanOfflineExpert"):
+            raise ValueError("Unexpected ranked profile")
+        h = study(doc, player["botId"])
         rows.append(h)
         print(gid, "W" if h["won"] else "L", h["points"], h["winner"]["name"],
               h["game_rolls"], h["pips"], round(h["gross"]-h["expected"], 1),

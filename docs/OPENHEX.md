@@ -4,7 +4,7 @@ The bridge runs the browser's Normal or Expert policy on [OpenHex](https://openh
 
 See the [Auction V2 results](AUCTION_V2.md) for the independent four-player comparisons. The local arena name `auctionv2` selects the exact validated Sites player.
 
-The current ranked challenger is [Auction V2.1](AUCTION_V21.md), alias `auctionv21`. It adds a funded endgame search to Sites. The [learning experiments](R_LEARNING.md) remain separate. Use the [V2.1 setup](#ranked-auction-v21) for both starting and resuming games on the existing account. Run only one client and keep the machine on power. Importing a policy or running a local test does not join the queue.
+The incumbent on CatanOfflineExpert is [Auction V2.1](AUCTION_V21.md), alias `auctionv21`. It adds a funded endgame search to Sites. The [learning experiments](R_LEARNING.md) remain separate. Use the [V2.1 setup](#ranked-auction-v21) for both starting and resuming games on the existing account. Run only one client and keep the machine on power. Importing a policy or running a local test does not join the queue.
 
 ## Run a local check
 
@@ -39,6 +39,14 @@ The next command uses the existing CatanOfflineExpert profile and **enters a pub
 ```sh
 .venv/bin/python -m evaluations.goal_ranked auctionv21
 ```
+
+## Separate Auction V2.2 benchmark
+
+[Auction V2.2](AUCTION_V22.md) is the next locally validated challenger. It has a dedicated launch path. The following commands are optional public operations. Follow the V2.1 environment setup above, stopping before its game command. [OpenHex ratings](https://openhex.io/ratings) use a new registration for a fresh version. A new bot has no rank until it has at least 20 rated games and is connected through opponents to the main group.
+
+Only after approval, register the new public four-player profile once with `.venv/bin/python -m evaluations.goal_ranked auctionv22 --separate --register`. This command creates a separate owner-only key and does not queue. It will refuse to overwrite a local key. After registration, run `.venv/bin/python -m evaluations.goal_ranked auctionv22 --separate` to enter or resume one ranked game. Use the same revision for a reconnect.
+
+Both launchers share a local lock and check the other profile before joining a new queue. Keep only one client running. Never enter both profiles at once. Results use separate local journals. The original Expert identity and its rating stay intact.
 
 ## Legacy practice policies
 

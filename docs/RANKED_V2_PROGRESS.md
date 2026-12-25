@@ -128,3 +128,31 @@ R37 calibrated search cross-check. Two gains, six losses on 1,024 boards. Candid
 R38 at d90a55a9, 128 rotating seats against three copies of V2.1 from 4410000. The combined city and calibrated search variant won 30 vs 25, six gains and one loss, +3.91 percentage points [0,+8.59], exact paired p=.125. Gains were concentrated in seats zero and one. Hold for fresh cross-field confirmation. R40 at bb9da647, 128 Normal/Mixed pairs from 4610000, tied 52–52 after the duplicate quote fix, two gains and two losses, [−3.12,+3.12]. Neither experiment replaces V2.1.
 
 R30–40 used 15,908 full local games, excluding 878 R35 pairs skipped for identical decisions. Four sequential draft batches added 1,024 games. Independent reviews reproduced all nine R34 conversions and verified the 32 ranked results. All 392 observable next actions in the production audit matched, including ten roads with reversed endpoint order. The patched engine passed 1,026 Python tests and the offline UI passed 107 tests. The 03:56 UTC leaderboard recalculation moved the account to #40 at 1489.59 with no further games. See the [release report](AUCTION_V21.md) for evidence, limitations and next experiments.
+
+## 04:04 UTC · transfer and ranked follow-up
+
+At b2d1759, freeze the R38 combination and compare with Rproof on two disjoint panels. R41 uses 256 Resistant boards from 4710000. R42 uses 256 Transfer boards from 4810000. Each rotates seats, matches random streams and uses familiar opponent families on fresh boards. The primary comparison pools both panels equally. Report each field, require positive evidence across fields and rerun decisive pairs to check timing before considering promotion. Keep R38 separate as discovery data.
+
+The public listings now show 13 different lineups among 15 completed games since our last one. The existing account was idle, off queue and on AC power. Run up to four sequential V2.1 games at b2d1759, stopping after consecutive identical opponent trios within this follow-up. Analyze independently from the original 32 games.
+
+## 04:55 UTC
+
+R41 produced 16 gains and five losses against Resistant, 122 vs 111 wins in 256 pairs. This promising single field was one of two planned tests. Recheck this effect against Resistant in isolation on another 384 boards from 4910000, using only the funding module stacked on the incumbent. R38 component replays identified funding as the common change. No change to the frozen pooled R41/R42 assessment.
+
+## 04:59 UTC · two completed games
+
+[Game 33](https://openhex.io/games/5d87a3ad9e454a46), win in seat 1, roll 50. 29 cards produced versus 50.39 expected before blocks, no missed production, six lost to theft. All 23 accepted originals completed. Sixteen were one-for-two. The 16 net cards included nine ore. Thirteen deals helped cover the next purchase for us against one for partners, subject to censoring. Trade 178 helped win Road on 30. On eight visible points four more premium deals funded two developments. Both were victory points. In hindsight two VPs remained in 16 cards, a 1/120 immediate double draw. Good trading created the lead and luck closed early.
+
+The [follow-up ledger](auction_v21_followup.csv) records both games separately from the original learning data. The same three hexlab bots appeared twice, so stop further entries. No departures, no active game and no queue entry. The immediate account was #40, 1494.14 ±58.14, 20/58 lifetime, 18/34 this campaign, including 10/10 for V2.1 against one trio.
+
+[Game 34](https://openhex.io/games/58dc1396d56a4d92), 10–9 win in seat 2. Gross 85 vs expected 95.75. Ten blocked sixes cost 25 wheat. We lost 12 cards to theft. With no wood production the 22 trades supplied +10 wood and +10 cards overall. Five helped fund our next purchases vs six for rivals. Road Building and two settlements on 55 brought us back into contention. Deals 496 and 526 helped buy Monopoly on 71. Of 28 eligible prompts in the follow-up, only roll 75 here differed. V2 would have taken nine sheep, V2.1 took two wood. Both paid six cards through a 3:1 port for two wheat and won with a city on their fourth action in the reference engine, including two compatible hidden histories. This is a recovery under pressure, with no incremental win attributable to V2.1.
+
+## 05:10 UTC
+
+R42 tied 105–105 on 256 Transfer boards with 11 gains and 11 losses. Across R41 and R42, 27 gains and 16 losses. Recheck all 43 flips. To test whether the city forecast transfers independently, add a second Rwealth panel R44 on 256 fresh Transfer boards from 5010000. Require transfer evidence before promotion. Avoid pooling this with the first discovery sample.
+
+## 06:31 UTC · Auction V2.2
+
+R43 on Resistant, 169 vs 165, 12 gains and eight losses, exact p=.503. R44 on Transfer, 121 vs 107, 16 gains and two losses, p=.00131. Freeze Rwealth as [Auction V2.2](AUCTION_V22.md) for a limited future ranked trial. Keep the combined version experimental. All 81 decisive pairs across R41–44 reproduced their recorded summaries, with no detected partial recorded searches on rerun. The original four panels ran 2,304 full games, plus 162 replay games. The [mechanism audit](R_COMBINED_AUDIT.md) found a missed road-to-settlement purchase. Test this separately from the frozen release.
+
+The 06:26 UTC snapshot showed CatanOfflineExpert #40, 1499.47 ±57.80, 20/58, with theoryv2 first at 1847.33. No further entries after game 34. The separate launcher uses an explicit registration command and dedicated key, with a shared client lock. Only local tests ran for this identity. The final Python suite passed 1,037 tests. No user interface or offline policy code changed. See the [setup guide](OPENHEX.md#separate-auction-v22-benchmark) for the next public step once registration is approved.

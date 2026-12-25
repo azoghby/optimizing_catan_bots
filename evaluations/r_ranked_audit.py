@@ -6,14 +6,15 @@ from pathlib import Path
 from .goal_auctionv2 import Candidate as Sites
 from .goal_auctionv21 import Candidate as Proof
 from .goal_competition import EXPERT
+from .goal_auctionv22 import Candidate as Funded
 from .r_position import histories, post_production
 
 
-def compare(doc, policies=(Sites, Proof)):
+def compare(doc, policies=(Sites, Proof), *, bot=EXPERT):
     from .hexbridge import local
     if doc["status"] != "completed":
         raise ValueError("Completed replays only")
-    hero = next(p["color"] for p in doc["players"] if p["botId"] == EXPERT)
+    hero = next(p["color"] for p in doc["players"] if p["botId"] == bot)
     actor = hero
     turn = 0
     for i, event in enumerate(doc["events"]):
@@ -45,5 +46,6 @@ if __name__ == "__main__":
     a = p.parse_args()
     for row in json.loads(a.cohort.read_text()):
         doc = json.loads((a.cohort.parent / "replays" / (row["game"] + ".json")).read_text())
-        observations = list(compare(doc))
+        policies = (Proof, Funded) if row.get("name") == "AuctionV22" else (Sites, Proof)
+        observations = list(compare(doc, policies, bot=row.get("bot", EXPERT)))
         print(row["game"], len(observations), json.dumps([d for d in observations if d["changed"]]))

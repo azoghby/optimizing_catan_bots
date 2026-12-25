@@ -155,9 +155,22 @@ def match(api, gid, mode, *, policy=None):
             time.sleep(1)
 
 
-def play(api, mode, *, policy=None, revision=None):
+def check_other_profile(journal):
+    if journal not in ("expert", "auctionv22"):
+        return
+    path = HOME / ("expert.key" if journal == "auctionv22" else "auctionv22.key")
+    if path.exists():
+        other = API(path.read_text().strip())
+        # A waiting seat can be seated between the two reads.
+        if other("queue/status")["queued"]["4p"] or other("games?status=active"):
+            raise RuntimeError("Resume or leave the other profile before playing")
+
+
+def play(api, mode, *, policy=None, revision=None, separate=False):
+    journal = "auctionv22" if separate else mode
     active = api("games?status=active")
     if not active and not api("queue/status")["queued"]["4p"]:
+        check_other_profile(journal)
         if low_battery():
             raise RuntimeError("Battery below 25%. Connect power before joining another ranked match.")
         try:
@@ -182,7 +195,7 @@ def play(api, mode, *, policy=None, revision=None):
         result["policy"] = policy.__module__ + "." + policy.__qualname__
         result["revision"] = revision
     print(json.dumps(result), flush=True)
-    with (HOME / f"{mode}.jsonl").open("a") as log:
+    with (HOME / f"{journal}.jsonl").open("a") as log:
         print(json.dumps(result), file=log)
     return result
 
