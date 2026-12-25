@@ -19,6 +19,8 @@ class Profiles(TestCase):
             runner.profile_for('auctionv21', True)
         with self.assertRaises(ValueError):
             runner.profile_for('auctionv22', False)
+        with self.assertRaises(ValueError):
+            runner.profile_for('rwealth', False)
 
     def test_wrong_profile_refused(self):
         api = Mock(return_value={'name':'CatanOfflineExpert', 'mode':'4p'})

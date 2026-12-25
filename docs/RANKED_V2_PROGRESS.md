@@ -156,3 +156,25 @@ R42 tied 105–105 on 256 Transfer boards with 11 gains and 11 losses. Across R4
 R43 on Resistant, 169 vs 165, 12 gains and eight losses, exact p=.503. R44 on Transfer, 121 vs 107, 16 gains and two losses, p=.00131. Freeze Rwealth as [Auction V2.2](AUCTION_V22.md) for a limited future ranked trial. Keep the combined version experimental. All 81 decisive pairs across R41–44 reproduced their recorded summaries, with no detected partial recorded searches on rerun. The original four panels ran 2,304 full games, plus 162 replay games. The [mechanism audit](R_COMBINED_AUDIT.md) found a missed road-to-settlement purchase. Test this separately from the frozen release.
 
 The 06:26 UTC snapshot showed CatanOfflineExpert #40, 1499.47 ±57.80, 20/58, with theoryv2 first at 1847.33. No further entries after game 34. The separate launcher uses an explicit registration command and dedicated key, with a shared client lock. Only local tests ran for this identity. The final Python suite passed 1,037 tests. No user interface or offline policy code changed. See the [setup guide](OPENHEX.md#separate-auction-v22-benchmark) for the next public step once registration is approved.
+
+## 07:07 UTC · connected purchases and end of research window
+
+[Experimental revision 7e29567](https://github.com/azoghby/optimizing_catan_bots/commit/7e29567) checks if a trade makes a road and settlement newly affordable together on the player's own turn. Require a spare road, a spare settlement and a legal edge opening a new buildable site. Apply only when the city forecast would veto the trade. Four focused test cases cover legality, timing, resource use and the frozen default. Keep this on the research branch.
+
+On the previously selected Resistant seed 4710156, the new rule confirmed the turn 41 ore sale for brick and sheep at action 871. The next two actions placed a road and a settlement. Red won on turn 61 instead of losing on 70. It fired just once across 353 hero prompts. The veto-only replay separately confirmed the same mechanism. This is a selected regression, excluded from the strength tests.
+
+| Local panel | Start seed | Pairs | V2.2 wins | Experiment wins | Win flips | Experiment max hero ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| R45 Resistant | 5110000 | 256 | 122 | 122 | 0 | 570 |
+| R46 Transfer | 5210000 | 96 | 43 | 43 | 0 | 437 |
+
+The three changed R45 summaries (5110025, 5110105, 5110132) differed in negotiation counts. All summary counts for construction and completed deals matched. No R46 summaries differed after excluding timing and identifiers. Exact sequences and activation frequencies are unavailable from these logs. No demonstrated strength improvement. Focus future sampling on public trade prompts with an adjacent legal expansion before spending more full games on this rare condition.
+
+To repeat, use the patched environment at 7e29567 and run the commands below in fresh directories.
+
+```sh
+python -m evaluations.goal_arena auctionv22 rlink --matched --games 256 --field resistant --seed 5110000 --workers 8 --out .local/ladder/repeat45
+python -m evaluations.goal_arena auctionv22 rlink --matched --games 96 --field transfer --seed 5210000 --workers 8 --out .local/ladder/repeat46
+```
+
+The last leaderboard snapshot (06:56 UTC) shows #40, 1498.40 ±57.96, 20/58, with theoryv2 first at 1847.82. No additional public games. The V2.2 research alias is now also refused by the existing-account launcher. A new public registration remains pending approval. The next benchmark should use the frozen auctionv22 alias and track the number of distinct opposing trios.

@@ -15,7 +15,7 @@ def profile_for(policy, separate):
         if policy != "auctionv22":
             raise ValueError("AuctionV22 is reserved for the frozen auctionv22 policy")
         return "auctionv22", "AuctionV22"
-    if policy == "auctionv22":
+    if policy in ("auctionv22", "rwealth"):
         raise ValueError("AuctionV22 requires --separate")
     return "expert", "CatanOfflineExpert"
 
