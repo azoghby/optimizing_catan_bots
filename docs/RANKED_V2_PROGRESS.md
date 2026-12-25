@@ -104,3 +104,15 @@ Across the first 30 games, 370 hero prompts immediately following production bef
 31. [dc5a7fede2404b02](https://openhex.io/games/dc5a7fede2404b02) won. Four cities and one settlement still needed a point. Drew the winning point on 69. Despite 12 blocked, 17 discarded and seven thefts, trades gained 18 cards and ten immediate purchase dependencies vs two for rivals. Gross −2.1.
 
 R38, 128 held-out pairs from 4410000, three other current champions in every game. Combine R36's city funding model with R37's calibrated leaf comparison against unchanged Rproof. Compare the same rotating hero responses on both arms. This is a transfer and self-play stress test. A separate effect needs independent evidence.
+
+## 02:12 UTC
+
+32. [50d9fb311a5e4e31](https://openhex.io/games/50d9fb311a5e4e31) won. Gross −4.9, no ore pips. Upgraded on eight and 32. At roll 44, the original policy would have proposed wood for wheat. V2.1 immediately banked three sheep for brick, three wheat for brick and built three roads to take Road at length eight. That exact sequence closed at ten. V2 might also have won after a negotiation. This was the only discrepancy across the 72 V2.1 post-production prompts before departures, and the second across 390 prompts in all 32 games.
+
+The public eight-game batch finished 8/8, 1485.30 rating, standard error 59.82, rank 41, lifetime 18/56. Queue empty, no active matches. All eight games matched the same three hexlab players as the final five baseline games. One rival departure. No more entries in this batch. The [ranked ledger](auction_ranked_games.csv) includes all 32 games.
+
+[theoryv2](https://openhex.io/bots/73505bf56a214db2) led at 1849.1 on the public four-player snapshot. Of 44 games, 43 completed without a departure. In those 43 the leader won 26. Its 411 original direct trades included 49 two-for-two, 36 two-for-three and 35 one-for-three sales. The same categories were absent in our directly executed original prices in clean games. The leader posted 481 originals per game and made 17.4 deals counting all sources. Both awards were acquired at some time by the same player in 14 of 26 wins and none of 17 losses. These are retrospective outcomes, not decision-time inputs.
+
+In [a win](https://openhex.io/games/3bd57ae05b8e4051), 12 sheep pips with no wheat or ore still enabled a settlement by six, Road on 38 and a first city on 50. In [a loss](https://openhex.io/games/f7591eb755244a02), 26 deals and +12 cards could not hold Road. It changed hands five times and the winner took it on 72. [Another loss](https://openhex.io/games/0640d79be2894c54) captured Road on 63 but reached only eight before the game ended two rolls later.
+
+R39 will compare the incumbent with a single extra package price at the third quote only, using prior public closure weights, joint affordability in one buyer's inferred hand, positive buyer utility, relative gain and an immediate complete build. Keep the same 12-offer limit. Screen 384 fresh matched pairs from 4510000 in Normal/Mixed. No automatic promotion.
