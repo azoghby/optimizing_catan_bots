@@ -26,6 +26,8 @@ def play(task):
     if field == "transfer":
         from evaluations.v2field import field_for
         rival = field_for(seed, seat)
+    elif field == "champion":
+        from evaluations.goal_auctionv21 import Candidate as rival
     elif field == "resistant":
         from evaluations.ranked_field import field_for
         rival = field_for(seed, seat)
@@ -34,7 +36,7 @@ def play(task):
     else:
         rival = {"normal": Normal, "mixed": Mixed, "expert": Expert}[field]
     return dict(run(seed, "expert", seat, hero_policy=hero, rival_policy=rival, matched=matched,
-                    action_limit=6000 if field in ("ladder", "transfer", "resistant") else 2500),
+                    action_limit=6000 if field in ("ladder", "transfer", "resistant", "champion") else 2500),
                 candidate=name, field=field)
 
 
@@ -60,7 +62,7 @@ def main():
     parser.add_argument("--seed", type=int, default=310000)
     parser.add_argument("--games", type=int, default=256)
     parser.add_argument("--workers", type=int, default=5)
-    parser.add_argument("--field", choices=["normal","mixed","expert","vary","ladder","transfer","resistant"], default="vary")
+    parser.add_argument("--field", choices=["normal","mixed","expert","vary","ladder","transfer","resistant","champion"], default="vary")
     parser.add_argument("--out", type=Path, default=Path(".local/ladder/screen"))
     parser.add_argument("--report", action="store_true")
     parser.add_argument("--matched", action="store_true")

@@ -100,3 +100,7 @@ R36. Funding under the new champion won 334/1,024 against 326. Gained 36, lost 2
 30. [3fb8f086e0b545d9](https://openhex.io/games/3fb8f086e0b545d9) won with 11. Army before roll 19, first three settlements by 27, city on 35, Road on 47. Gross −0.6 and nine blocked. Nineteen exchanges, ten build dependencies vs one, no discards.
 
 Across the first 30 games, 370 hero prompts immediately following production before any departure yielded one different projected choice, in game 11 at roll 76. Year of Plenty took two ore under V2 and wheat plus ore under V2.1. V2 won there. This probe omits pre-roll decisions, robber rolls, later moves and confirmations, so it cannot identify the entire policy effect. In particular the early winning streak is not evidence of a comparable improvement from changing planners. Replay with python -m evaluations.r_ranked_audit on each cohort JSON.
+
+31. [dc5a7fede2404b02](https://openhex.io/games/dc5a7fede2404b02) won. Four cities and one settlement still needed a point. Drew the winning point on 69. Despite 12 blocked, 17 discarded and seven thefts, trades gained 18 cards and ten immediate purchase dependencies vs two for rivals. Gross −2.1.
+
+R38, 128 held-out pairs from 4410000, three other current champions in every game. Combine R36's city funding model with R37's calibrated leaf comparison against unchanged Rproof. Compare the same rotating hero responses on both arms. This is a transfer and self-play stress test. A separate effect needs independent evidence.
