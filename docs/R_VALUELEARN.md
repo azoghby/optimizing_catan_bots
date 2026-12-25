@@ -68,3 +68,20 @@ python -m evaluations.r_valuelearn --final
 ```
 
 The first training command extracts a local feature cache and reports validation. The second uses the saved cache and prints both holdouts and the fitted coefficients. The experimental candidate uses a fixed scalar, so neither an archive nor a training run is required for inference.
+
+### Full-game screen
+
+The fixed search policy had SHA-256 `0a8ab8859e644f74b2e3e37a70572a4e02d1410c0dd3df154fca52a06a49cfad`. Use the [Rproof screen procedure](R_PROOF.md#independent-multi-field-screen) with `rproof` and `rvaluelearn` for seeds 90940000 through 90940319. This gives 16 boards per seat and field. Up to the first difference, compare a shadow Rproof decision each time the cross-check changes the simulation selection. Independently replay every divergence, plus unchanged seeds whose offset is a multiple of 19. The 18 changed boards and 15 unchanged spot checks resulted in 33 full Rproof repeats. All unchanged comparisons matched.
+
+| Opponents | Boards | Rproof wins | Cross-check wins | Changed boards |
+| --- | ---: | ---: | ---: | ---: |
+| Normal | 64 | 22 | 21 | 2 |
+| Mixed | 64 | 26 | 26 | 2 |
+| Transfer | 64 | 30 | 33 | 9 |
+| Ladder | 64 | 32 | 33 | 2 |
+| Resistant | 64 | 34 | 35 | 3 |
+| Total | 320 | 144 | 148 | 18 |
+
+The candidate gained five games and lost one, for a net 1.25 percentage points. The two-sided exact paired p-value is .219. Three gains came when an immediate development draw or road replaced an outbound proposal. Two more came when the model vetoed a switch to a road or city. At seed 90940161 turn 42, building a settlement instead of the original road preceded the loss. These changes describe the first disagreement in each game. They do not isolate the effect of that single action.
+
+Of 879 searched prompts, 706 had complete in-scope learned estimates. The cross-check supported 22 alternative selections and vetoed two. Some intermediate changes did not affect the final action. No partial search or invalid action was observed in 393,355 reference game actions. The median per-game hero p95 was 48.13 ms and the highest observed hero action took 965.05 ms including shadow checks. The screen favors a larger independent trial, without establishing a promotion.

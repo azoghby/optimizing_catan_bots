@@ -50,3 +50,9 @@ Fund won 106 of 256 games (41.4%) against 99 (38.7%) for frozen Auction V2. Elev
 | Resistant | 32 | 32 | 1 | 1 |
 
 The trial used seeds 2911400–2911527, 3010300–3010363 and 3510000–3510063. The first board from each field reproduced the archived winner, hero, turns, actions, market counts, hero moves and search counts. The mean game-level hero p95 was 49.42 ms, with the slowest observed decision at 521.89 ms. Archived controls had a mean p95 of 41.83 ms under different load. Own-turn deals declined from 10.86 to 10.72 per game and net cards from 5.14 to 4.94. Development purchases rose from 5.23 to 5.33. All three approximate paired intervals include zero.
+
+### Separate first-city ablation
+
+Across 200 earlier stress traces I checked 1,005 development purchase prompts. A scratch policy considered replacing the purchase only before the first city and below seven actual points, when a city was currently affordable but spending on development would push the four-roll city funding forecast below 50%. It selected the first port conversion toward the city or the highest-production available upgrade, leaving other decisions to the frozen player.
+
+Fifteen prompts in eleven boards changed. Replaying all eleven boards yielded three gains and one loss, with exact two-sided paired p = .625. These exploratory results and the single-position continuations point in opposite directions. Neither supports a mandatory city upgrade, and the ablation remains separate from Fund.
