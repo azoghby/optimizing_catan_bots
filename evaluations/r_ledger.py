@@ -2,9 +2,14 @@
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 from .hexbridge.replay import BUILD_COSTS
+
+
+def display_name(name):
+    return "'" + name if name.lstrip().startswith(("=", "+", "-", "@")) else name
 
 
 def ledger(files):
@@ -12,6 +17,8 @@ def ledger(files):
     for cohort in files:
         for h in json.loads(cohort.read_text()):
             gid = h["game"]
+            if not re.fullmatch("[a-f0-9]{16}", gid):
+                raise ValueError("Invalid public game ID")
             if gid in seen:
                 raise ValueError("Repeated game")
             seen.add(gid)
@@ -20,7 +27,8 @@ def ledger(files):
             if game["id"] != gid or game["seat"] != h["color"] or game["status"] != "completed":
                 raise ValueError("Mismatched replay and client records")
             yield dict(game=gid, policy=game["policy"], revision=game["revision"],
-                       seat=h["seat"], opponents=" | ".join(h["opponents"]), winner=h["winner"]["name"],
+                       seat=h["seat"], opponents=display_name(" | ".join(h["opponents"])),
+                       winner=display_name(h["winner"]["name"]),
                        won=int(h["won"]), points=h["points"], departed=" | ".join(game["left"]),
                        rolls=h["game_rolls"], pips=h["pips"], produced=h["production_total"],
                        gross_surprise=round(h["gross"] - h["expected"], 2),
