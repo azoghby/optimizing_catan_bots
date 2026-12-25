@@ -1,0 +1,200 @@
+{"index": 0, "skip": "no qualifying confirmation"}
+{"index": 1, "prompt": 347, "turn": 66, "x": {"bias": 1, "net": 0, "race": 1, "threat": 1, "partner_cards": 4, "road_material": 1, "city_material": 0, "near_road": 1, "road": -1, "expand": -1, "settlement": -1, "city": 1, "dev": 1}, "results": [[0, 0], [0, 1]]}
+{"index": 2, "skip": "no qualifying confirmation"}
+{"index": 3, "skip": "no qualifying confirmation"}
+{"index": 4, "prompt": 373, "turn": 49, "x": {"bias": 1, "net": -1, "race": 1, "threat": 1, "partner_cards": 9, "road_material": 1, "city_material": 1, "near_road": 1, "road": -2, "expand": -2, "settlement": -2, "city": 1, "dev": 0}, "results": [[1, 1], [0, 0]]}
+{"index": 5, "prompt": 175, "turn": 34, "x": {"bias": 1, "net": 1, "race": 4, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 1, "settlement": 0, "city": 0, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 6, "prompt": 360, "turn": 55, "x": {"bias": 1, "net": 1, "race": -2, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 1, "settlement": 1, "city": -1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 7, "skip": "no qualifying confirmation"}
+{"index": 8, "skip": "no qualifying confirmation"}
+{"index": 9, "skip": "no qualifying confirmation"}
+{"index": 10, "skip": "no qualifying confirmation"}
+{"index": 11, "skip": "no qualifying confirmation"}
+{"index": 12, "prompt": 165, "turn": 45, "x": {"bias": 1, "net": 0, "race": 4, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 1, "settlement": 1, "city": -1, "dev": 1}, "results": [[0, 0], [0, 0]]}
+{"index": 13, "skip": "no qualifying confirmation"}
+{"index": 14, "skip": "no qualifying confirmation"}
+{"index": 15, "prompt": 235, "turn": 52, "x": {"bias": 1, "net": 1, "race": -2, "threat": 1, "partner_cards": 10, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 0, "settlement": 0, "city": 2, "dev": 1}, "results": [[0, 1], [0, 0]]}
+{"index": 16, "skip": "no qualifying confirmation"}
+{"index": 17, "skip": "no qualifying confirmation"}
+{"index": 18, "skip": "no qualifying confirmation"}
+{"index": 19, "prompt": 345, "turn": 48, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 3, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": -1, "settlement": 0, "city": 2, "dev": 0}, "results": [[0, 0], [0, 1]]}
+{"index": 20, "skip": "no qualifying confirmation"}
+{"index": 21, "skip": "no qualifying confirmation"}
+{"index": 22, "prompt": 351, "turn": 59, "x": {"bias": 1, "net": 0, "race": 3, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 1, "settlement": 1, "city": 0, "dev": 1}, "results": [[0, 0], [0, 0]]}
+{"index": 23, "prompt": 249, "turn": 48, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 2, "settlement": 1, "city": -1, "dev": 0}, "results": [[0, 0], [0, 1]]}
+{"index": 24, "skip": "no qualifying confirmation"}
+{"index": 25, "skip": "no qualifying confirmation"}
+{"index": 26, "skip": "no qualifying confirmation"}
+{"index": 27, "prompt": 264, "turn": 56, "x": {"bias": 1, "net": 0, "race": 2, "threat": 1, "partner_cards": 9, "road_material": 1, "city_material": 0, "near_road": 0, "road": 1, "expand": 0, "settlement": 1, "city": 0, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 28, "prompt": 243, "turn": 61, "x": {"bias": 1, "net": 0, "race": 1, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 1, "settlement": 1, "city": 0, "dev": 1}, "results": [[1, 1], [0, 0]]}
+{"index": 29, "skip": "no qualifying confirmation"}
+{"index": 30, "skip": "no qualifying confirmation"}
+{"index": 31, "skip": "no qualifying confirmation"}
+{"index": 32, "prompt": 317, "turn": 49, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 12, "road_material": 1, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 33, "prompt": 262, "turn": 46, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 6, "road_material": 1, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 0], [1, 0]]}
+{"index": 34, "prompt": 752, "turn": 87, "x": {"bias": 1, "net": -1, "race": 0, "threat": 1, "partner_cards": 10, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": -2, "settlement": -2, "city": 2, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 35, "skip": "no qualifying confirmation"}
+{"index": 36, "prompt": 529, "turn": 65, "x": {"bias": 1, "net": 1, "race": -1, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": -1, "settlement": -1, "city": 2, "dev": 0}, "results": [[1, 0], [1, 1]]}
+{"index": 37, "skip": "no qualifying confirmation"}
+{"index": 38, "prompt": 249, "turn": 63, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 8, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 0, "settlement": 0, "city": 0, "dev": 0}, "results": [[1, 1], [1, 1]]}
+{"index": 39, "prompt": 408, "turn": 56, "x": {"bias": 1, "net": 0, "race": 0, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 0, "road": -1, "expand": -1, "settlement": -1, "city": 1, "dev": 1}, "results": [[1, 1], [0, 0]]}
+{"index": 40, "skip": "no qualifying confirmation"}
+{"index": 41, "skip": "no qualifying confirmation"}
+{"index": 42, "prompt": 239, "turn": 43, "x": {"bias": 1, "net": 1, "race": 3, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 0, "dev": 1}, "results": [[0, 0], [0, 0]]}
+{"index": 43, "skip": "no qualifying confirmation"}
+{"index": 44, "prompt": 510, "turn": 65, "x": {"bias": 1, "net": -2, "race": 1, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 3, "near_road": 0, "road": -1, "expand": 0, "settlement": 0, "city": -1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 45, "prompt": 322, "turn": 62, "x": {"bias": 1, "net": 1, "race": -2, "threat": 1, "partner_cards": 11, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 2, "settlement": 2, "city": 0, "dev": 1}, "results": [[1, 1], [1, 1]]}
+{"index": 46, "skip": "no qualifying confirmation"}
+{"index": 47, "skip": "no qualifying confirmation"}
+{"index": 48, "skip": "no qualifying confirmation"}
+{"index": 49, "skip": "no qualifying confirmation"}
+{"index": 50, "skip": "no qualifying confirmation"}
+{"index": 51, "skip": "no qualifying confirmation"}
+{"index": 52, "prompt": 269, "turn": 61, "x": {"bias": 1, "net": 0, "race": 0, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 1, "dev": 0}, "results": [[1, 1], [0, 0]]}
+{"index": 53, "skip": "no qualifying confirmation"}
+{"index": 54, "prompt": 319, "turn": 43, "x": {"bias": 1, "net": 0, "race": 1, "threat": 1, "partner_cards": 4, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": -1, "settlement": 0, "city": 1, "dev": 0}, "results": [[1, 0], [1, 1]]}
+{"index": 55, "skip": "no qualifying confirmation"}
+{"index": 56, "skip": "no qualifying confirmation"}
+{"index": 57, "skip": "no qualifying confirmation"}
+{"index": 58, "skip": "no qualifying confirmation"}
+{"index": 59, "prompt": 419, "turn": 60, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 4, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": -1, "settlement": -1, "city": 1, "dev": 0}, "results": [[1, 1], [1, 0]]}
+{"index": 60, "prompt": 324, "turn": 73, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 7, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": -1, "settlement": -1, "city": 1, "dev": 0}, "results": [[1, 0], [1, 0]]}
+{"index": 61, "prompt": 474, "turn": 70, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 0, "road": -1, "expand": 1, "settlement": 1, "city": 1, "dev": 2}, "results": [[0, 1], [0, 1]]}
+{"index": 62, "skip": "no qualifying confirmation"}
+{"index": 63, "prompt": 405, "turn": 80, "x": {"bias": 1, "net": 1, "race": -1, "threat": 1, "partner_cards": 3, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 1, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 1], [0, 0]]}
+{"index": 64, "skip": "no qualifying confirmation"}
+{"index": 65, "prompt": 227, "turn": 38, "x": {"bias": 1, "net": 1, "race": 3, "threat": 1, "partner_cards": 7, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 1, "settlement": 1, "city": 1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 66, "prompt": 439, "turn": 71, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 1, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 1], [1, 1]]}
+{"index": 67, "prompt": 289, "turn": 64, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 9, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 0, "settlement": 1, "city": 1, "dev": 1}, "results": [[0, 0], [0, 0]]}
+{"index": 68, "skip": "no qualifying confirmation"}
+{"index": 69, "skip": "no qualifying confirmation"}
+{"index": 70, "prompt": 330, "turn": 59, "x": {"bias": 1, "net": 0, "race": 0, "threat": 1, "partner_cards": 2, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 0, "settlement": 0, "city": -1, "dev": -1}, "results": [[0, 0], [1, 0]]}
+{"index": 71, "skip": "no qualifying confirmation"}
+{"index": 72, "skip": "no qualifying confirmation"}
+{"index": 73, "prompt": 206, "turn": 42, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 3, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": -1, "settlement": 0, "city": 2, "dev": 1}, "results": [[1, 1], [0, 0]]}
+{"index": 74, "prompt": 327, "turn": 43, "x": {"bias": 1, "net": 0, "race": 2, "threat": 1, "partner_cards": 4, "road_material": 1, "city_material": 0, "near_road": 1, "road": -1, "expand": -1, "settlement": -1, "city": 1, "dev": 0}, "results": [[1, 1], [0, 0]]}
+{"index": 75, "skip": "no qualifying confirmation"}
+{"index": 76, "prompt": 257, "turn": 45, "x": {"bias": 1, "net": 1, "race": 2, "threat": 1, "partner_cards": 2, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 1, "settlement": 0, "city": 0, "dev": 0}, "results": [[1, 1], [0, 1]]}
+{"index": 77, "skip": "no qualifying confirmation"}
+{"index": 78, "skip": "no qualifying confirmation"}
+{"index": 79, "skip": "no qualifying confirmation"}
+{"index": 80, "skip": "no qualifying confirmation"}
+{"index": 81, "prompt": 348, "turn": 54, "x": {"bias": 1, "net": 0, "race": 0, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 0, "settlement": 0, "city": 0, "dev": 1}, "results": [[0, 1], [0, 0]]}
+{"index": 82, "skip": "no qualifying confirmation"}
+{"index": 83, "skip": "no qualifying confirmation"}
+{"index": 84, "skip": "no qualifying confirmation"}
+{"index": 85, "skip": "no qualifying confirmation"}
+{"index": 86, "skip": "no qualifying confirmation"}
+{"index": 87, "prompt": 240, "turn": 44, "x": {"bias": 1, "net": -1, "race": 2, "threat": 1, "partner_cards": 8, "road_material": 0, "city_material": 2, "near_road": 0, "road": 1, "expand": 1, "settlement": 1, "city": -1, "dev": 0}, "results": [[0, 1], [1, 1]]}
+{"index": 88, "skip": "no qualifying confirmation"}
+{"index": 89, "skip": "no qualifying confirmation"}
+{"index": 90, "skip": "no qualifying confirmation"}
+{"index": 91, "prompt": 565, "turn": 80, "x": {"bias": 1, "net": -1, "race": -2, "threat": 1, "partner_cards": 7, "road_material": 1, "city_material": 1, "near_road": 0, "road": 1, "expand": 1, "settlement": 1, "city": -1, "dev": 0}, "results": [[1, 1], [1, 1]]}
+{"index": 92, "prompt": 279, "turn": 65, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 0, "dev": 1}, "results": [[1, 0], [0, 1]]}
+{"index": 93, "skip": "no qualifying confirmation"}
+{"index": 94, "skip": "no qualifying confirmation"}
+{"index": 95, "skip": "no qualifying confirmation"}
+{"index": 96, "skip": "no qualifying confirmation"}
+{"index": 97, "skip": "no qualifying confirmation"}
+{"index": 98, "prompt": 296, "turn": 55, "x": {"bias": 1, "net": 1, "race": 3, "threat": 1, "partner_cards": 4, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 1, "settlement": 0, "city": -1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 99, "skip": "no qualifying confirmation"}
+{"index": 100, "prompt": 266, "turn": 57, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 4, "road_material": 1, "city_material": 0, "near_road": 0, "road": 0, "expand": -1, "settlement": 0, "city": 2, "dev": 0}, "results": [[0, 0], [0, 1]]}
+{"index": 101, "skip": "no qualifying confirmation"}
+{"index": 102, "prompt": 280, "turn": 55, "x": {"bias": 1, "net": 1, "race": 2, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 1, "road": 1, "expand": 2, "settlement": 1, "city": -1, "dev": -1}, "results": [[1, 1], [1, 1]]}
+{"index": 103, "prompt": 201, "turn": 28, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 9, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 1, "settlement": 0, "city": 0, "dev": 0}, "results": [[1, 0], [0, 0]]}
+{"index": 104, "skip": "no qualifying confirmation"}
+{"index": 105, "skip": "no qualifying confirmation"}
+{"index": 106, "skip": "no qualifying confirmation"}
+{"index": 107, "skip": "no qualifying confirmation"}
+{"index": 108, "prompt": 176, "turn": 37, "x": {"bias": 1, "net": 1, "race": 2, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 2, "settlement": 1, "city": -1, "dev": -1}, "results": [[0, 1], [1, 1]]}
+{"index": 109, "prompt": 231, "turn": 42, "x": {"bias": 1, "net": 1, "race": 2, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 0, "near_road": 0, "road": 1, "expand": 0, "settlement": 1, "city": 1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 110, "prompt": 148, "turn": 31, "x": {"bias": 1, "net": 1, "race": 3, "threat": 1, "partner_cards": 10, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 2, "settlement": 0, "city": 0, "dev": 0}, "results": [[0, 0], [0, 1]]}
+{"index": 111, "prompt": 322, "turn": 60, "x": {"bias": 1, "net": 1, "race": 4, "threat": 1, "partner_cards": 4, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 112, "prompt": 219, "turn": 57, "x": {"bias": 1, "net": -2, "race": 1, "threat": 1, "partner_cards": 3, "road_material": 3, "city_material": 0, "near_road": 1, "road": -1, "expand": -2, "settlement": -1, "city": 1, "dev": 0}, "results": [[1, 0], [1, 1]]}
+{"index": 113, "prompt": 398, "turn": 70, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 4, "road_material": 1, "city_material": 0, "near_road": 0, "road": 0, "expand": -1, "settlement": -1, "city": 1, "dev": 0}, "results": [[0, 1], [0, 0]]}
+{"index": 114, "skip": "no qualifying confirmation"}
+{"index": 115, "prompt": 245, "turn": 52, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 3, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": -1, "settlement": -1, "city": 0, "dev": 0}, "results": [[0, 1], [0, 0]]}
+{"index": 116, "prompt": 403, "turn": 61, "x": {"bias": 1, "net": 1, "race": 2, "threat": 1, "partner_cards": 4, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 2, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 117, "skip": "no qualifying confirmation"}
+{"index": 118, "prompt": 183, "turn": 31, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 0, "near_road": 0, "road": 1, "expand": 0, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 0], [1, 1]]}
+{"index": 119, "skip": "no qualifying confirmation"}
+{"index": 120, "prompt": 337, "turn": 73, "x": {"bias": 1, "net": 0, "race": 1, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 1, "settlement": 1, "city": -1, "dev": 0}, "results": [[0, 0], [1, 1]]}
+{"index": 121, "prompt": 352, "turn": 50, "x": {"bias": 1, "net": -1, "race": 1, "threat": 1, "partner_cards": 9, "road_material": 1, "city_material": 0, "near_road": 0, "road": 1, "expand": 0, "settlement": 1, "city": 0, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 122, "prompt": 393, "turn": 71, "x": {"bias": 1, "net": 0, "race": 0, "threat": 1, "partner_cards": 7, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 1, "settlement": 1, "city": -1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 123, "skip": "no qualifying confirmation"}
+{"index": 124, "skip": "no qualifying confirmation"}
+{"index": 125, "skip": "no qualifying confirmation"}
+{"index": 126, "skip": "no qualifying confirmation"}
+{"index": 127, "skip": "no qualifying confirmation"}
+{"index": 128, "skip": "no qualifying confirmation"}
+{"index": 129, "prompt": 338, "turn": 62, "x": {"bias": 1, "net": 1, "race": 4, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 1, "settlement": 1, "city": -1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 130, "prompt": 308, "turn": 55, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 4, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 1, "dev": 1}, "results": [[0, 0], [1, 0]]}
+{"index": 131, "prompt": 281, "turn": 44, "x": {"bias": 1, "net": 0, "race": 0, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 1, "settlement": 1, "city": 1, "dev": 1}, "results": [[0, 0], [1, 1]]}
+{"index": 132, "skip": "no qualifying confirmation"}
+{"index": 133, "prompt": 271, "turn": 46, "x": {"bias": 1, "net": 0, "race": 1, "threat": 1, "partner_cards": 4, "road_material": 0, "city_material": 0, "near_road": 0, "road": -1, "expand": 0, "settlement": 0, "city": 0, "dev": 1}, "results": [[1, 1], [1, 1]]}
+{"index": 134, "skip": "no qualifying confirmation"}
+{"index": 135, "skip": "no qualifying confirmation"}
+{"index": 136, "skip": "no qualifying confirmation"}
+{"index": 137, "prompt": 278, "turn": 54, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 8, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 2, "settlement": 1, "city": 0, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 138, "skip": "no qualifying confirmation"}
+{"index": 139, "skip": "no qualifying confirmation"}
+{"index": 140, "prompt": 223, "turn": 41, "x": {"bias": 1, "net": 0, "race": 1, "threat": 1, "partner_cards": 8, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 1, "dev": 0}, "results": [[1, 1], [0, 0]]}
+{"index": 141, "skip": "no qualifying confirmation"}
+{"index": 142, "skip": "no qualifying confirmation"}
+{"index": 143, "prompt": 281, "turn": 52, "x": {"bias": 1, "net": 0, "race": 0, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 0, "near_road": 0, "road": 1, "expand": 1, "settlement": 1, "city": 0, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 144, "skip": "no qualifying confirmation"}
+{"index": 145, "skip": "no qualifying confirmation"}
+{"index": 146, "prompt": 507, "turn": 83, "x": {"bias": 1, "net": 1, "race": 0, "threat": 1, "partner_cards": 8, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 0, "settlement": 1, "city": 0, "dev": 0}, "results": [[0, 0], [1, 1]]}
+{"index": 147, "skip": "no qualifying confirmation"}
+{"index": 148, "skip": "no qualifying confirmation"}
+{"index": 149, "prompt": 297, "turn": 46, "x": {"bias": 1, "net": 0, "race": 4, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 0, "settlement": 0, "city": 1, "dev": 0}, "results": [[1, 0], [0, 0]]}
+{"index": 150, "skip": "no qualifying confirmation"}
+{"index": 151, "skip": "no qualifying confirmation"}
+{"index": 152, "prompt": 238, "turn": 41, "x": {"bias": 1, "net": 0, "race": 3, "threat": 1, "partner_cards": 8, "road_material": 1, "city_material": 0, "near_road": 0, "road": -1, "expand": 0, "settlement": -1, "city": 1, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 153, "skip": "no qualifying confirmation"}
+{"index": 154, "prompt": 308, "turn": 43, "x": {"bias": 1, "net": 1, "race": -1, "threat": 1, "partner_cards": 3, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 0, "settlement": 0, "city": 1, "dev": 1}, "results": [[1, 1], [0, 1]]}
+{"index": 155, "prompt": 288, "turn": 48, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 3, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 1, "settlement": 1, "city": 0, "dev": 0}, "results": [[1, 1], [0, 1]]}
+{"index": 156, "skip": "no qualifying confirmation"}
+{"index": 157, "prompt": 246, "turn": 50, "x": {"bias": 1, "net": 1, "race": 2, "threat": 1, "partner_cards": 3, "road_material": 1, "city_material": 0, "near_road": 1, "road": 1, "expand": 1, "settlement": 1, "city": 1, "dev": 1}, "results": [[0, 1], [0, 0]]}
+{"index": 158, "skip": "no qualifying confirmation"}
+{"index": 159, "skip": "no qualifying confirmation"}
+{"index": 160, "skip": "no qualifying confirmation"}
+{"index": 161, "prompt": 261, "turn": 34, "x": {"bias": 1, "net": 0, "race": 2, "threat": 1, "partner_cards": 7, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 1, "settlement": 1, "city": -1, "dev": 0}, "results": [[1, 1], [1, 0]]}
+{"index": 162, "prompt": 255, "turn": 43, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 3, "road_material": 1, "city_material": 0, "near_road": 1, "road": 0, "expand": 1, "settlement": 0, "city": 0, "dev": 0}, "results": [[0, 1], [0, 0]]}
+{"index": 163, "skip": "no qualifying confirmation"}
+{"index": 164, "skip": "no qualifying confirmation"}
+{"index": 165, "prompt": 269, "turn": 66, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 3, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 0, "settlement": 0, "city": -1, "dev": -1}, "results": [[0, 1], [1, 1]]}
+{"index": 166, "prompt": 277, "turn": 51, "x": {"bias": 1, "net": 0, "race": 2, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 0, "settlement": 0, "city": -1, "dev": -1}, "results": [[0, 0], [0, 0]]}
+{"index": 167, "skip": "no qualifying confirmation"}
+{"index": 168, "skip": "no qualifying confirmation"}
+{"index": 169, "prompt": 381, "turn": 50, "x": {"bias": 1, "net": -1, "race": 1, "threat": 1, "partner_cards": 10, "road_material": 3, "city_material": 0, "near_road": 1, "road": 0, "expand": -2, "settlement": -2, "city": 2, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 170, "skip": "no qualifying confirmation"}
+{"index": 171, "skip": "no qualifying confirmation"}
+{"index": 172, "prompt": 280, "turn": 57, "x": {"bias": 1, "net": 0, "race": 0, "threat": 1, "partner_cards": 9, "road_material": 1, "city_material": 0, "near_road": 0, "road": 0, "expand": -1, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 0], [1, 0]]}
+{"index": 173, "skip": "no qualifying confirmation"}
+{"index": 174, "prompt": 220, "turn": 35, "x": {"bias": 1, "net": 1, "race": 4, "threat": 1, "partner_cards": 7, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 0, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 175, "skip": "no qualifying confirmation"}
+{"index": 176, "prompt": 411, "turn": 61, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 1, "settlement": 1, "city": 2, "dev": 1}, "results": [[1, 1], [0, 0]]}
+{"index": 177, "skip": "no qualifying confirmation"}
+{"index": 178, "prompt": 241, "turn": 47, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 0, "near_road": 0, "road": 1, "expand": -1, "settlement": 0, "city": 1, "dev": 0}, "results": [[0, 0], [0, 1]]}
+{"index": 179, "prompt": 372, "turn": 52, "x": {"bias": 1, "net": -1, "race": -1, "threat": 1, "partner_cards": 9, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 1, "settlement": 1, "city": 1, "dev": 1}, "results": [[1, 0], [1, 1]]}
+{"index": 180, "skip": "no qualifying confirmation"}
+{"index": 181, "skip": "no qualifying confirmation"}
+{"index": 182, "prompt": 185, "turn": 31, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 6, "road_material": 1, "city_material": 0, "near_road": 1, "road": -1, "expand": 0, "settlement": 0, "city": 1, "dev": 2}, "results": [[1, 0], [1, 1]]}
+{"index": 183, "prompt": 205, "turn": 40, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 5, "road_material": 1, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 0, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 184, "skip": "no qualifying confirmation"}
+{"index": 185, "skip": "no qualifying confirmation"}
+{"index": 186, "skip": "no qualifying confirmation"}
+{"index": 187, "prompt": 297, "turn": 56, "x": {"bias": 1, "net": 1, "race": 2, "threat": 1, "partner_cards": 6, "road_material": 1, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": 0, "city": 0, "dev": 0}, "results": [[0, 0], [0, 0]]}
+{"index": 188, "skip": "no qualifying confirmation"}
+{"index": 189, "skip": "no qualifying confirmation"}
+{"index": 190, "prompt": 384, "turn": 51, "x": {"bias": 1, "net": 0, "race": 3, "threat": 1, "partner_cards": 5, "road_material": 0, "city_material": 0, "near_road": 0, "road": 1, "expand": 0, "settlement": 0, "city": 0, "dev": -1}, "results": [[0, 0], [0, 0]]}
+{"index": 191, "prompt": 394, "turn": 64, "x": {"bias": 1, "net": 1, "race": 2, "threat": 1, "partner_cards": 7, "road_material": 0, "city_material": 0, "near_road": 0, "road": 0, "expand": 0, "settlement": -1, "city": 1, "dev": 0}, "results": [[1, 1], [0, 0]]}
+{"index": 192, "skip": "no qualifying confirmation"}
+{"index": 193, "skip": "no qualifying confirmation"}
+{"index": 194, "prompt": 299, "turn": 43, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 3, "road_material": 0, "city_material": 0, "near_road": 0, "road": 1, "expand": 0, "settlement": 0, "city": 1, "dev": 0}, "results": [[1, 0], [1, 1]]}
+{"index": 195, "prompt": 296, "turn": 44, "x": {"bias": 1, "net": 1, "race": 3, "threat": 1, "partner_cards": 6, "road_material": 0, "city_material": 1, "near_road": 0, "road": 1, "expand": 0, "settlement": 1, "city": -1, "dev": -1}, "results": [[0, 0], [1, 1]]}
+{"index": 196, "prompt": 371, "turn": 57, "x": {"bias": 1, "net": 1, "race": 1, "threat": 1, "partner_cards": 3, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 2, "settlement": 1, "city": -1, "dev": 0}, "results": [[1, 1], [1, 0]]}
+{"index": 197, "skip": "no qualifying confirmation"}
+{"index": 198, "prompt": 169, "turn": 39, "x": {"bias": 1, "net": 0, "race": 1, "threat": 1, "partner_cards": 1, "road_material": 0, "city_material": 1, "near_road": 0, "road": 0, "expand": 1, "settlement": 1, "city": -1, "dev": 1}, "results": [[0, 0], [0, 0]]}
+{"index": 199, "skip": "no qualifying confirmation"}

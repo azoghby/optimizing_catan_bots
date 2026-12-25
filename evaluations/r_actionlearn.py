@@ -67,13 +67,13 @@ def find(index):
             return Decision(index, j, board, d, hero, prefix, (original, alt), base, x)
 
 
-def pair(root, world):
-    """Only entry action differs. Rproof handles the rest of the current turn."""
+def pair(root, world, *, policy=None, seed_base=91000000):
+    """Only entry action differs. An explicit continuation policy plays all later hero moves."""
     from bots.practice import Normal
     from .hexbridge import local as ref
     from .r_convert_audit import restore
 
-    seed = 91000000 + root.index*100 + world
+    seed = seed_base + root.index*100 + world
     state, hidden = restore(root.board, root.view, root.events, seed, simulator_history=True)
     field = (Normal, Mixed)[world % 2]
     seat = root.view["turnOrder"].index(root.hero)
@@ -97,7 +97,7 @@ def pair(root, world):
                     first = False
                     return move
                 if name == root.hero:
-                    self.policy = Rproof if current["turnNumber"] == first_turn else Normal
+                    self.policy = policy or (Rproof if current["turnNumber"] == first_turn else Normal)
                 return super().decide(current, name, history, **kw)
 
         with patch.object(ref, "Seat", Replay):
