@@ -160,7 +160,7 @@ def split(index):
     return "train" if index < 120 else "validation" if index < 160 else "test"
 
 
-def grouped(rows, worlds):
+def grouped(rows, worlds, test_worlds=None):
     """Each board has one decision and a fixed number of paired completions."""
     by_board = defaultdict(list)
     for (i, world), row in sorted(rows.items()):
@@ -168,18 +168,19 @@ def grouped(rows, worlds):
             continue
         if not 0 <= i < 200 or not 0 <= world < 100:
             raise ValueError("Unexpected archive index")
-        if world < worlds:
+        if world < world_count(i, worlds, test_worlds):
             by_board[i].append(row)
     result = []
     for i, samples in by_board.items():
-        if len(samples) != worlds:
+        expected = world_count(i, worlds, test_worlds)
+        if len(samples) != expected:
             raise ValueError(("Incomplete paired decision", i))
         first = samples[0]
         for row in samples:
             if any(row[k] != first[k] for k in ("prompt", "moves", "inputs", "logit", "hero")):
                 raise ValueError("Hidden assignment changed a feature or candidate move")
         outcomes = np.array([[a["won"] for a in row["result"]] for row in samples])
-        if outcomes.shape != (worlds,2) or not np.isin(outcomes, (0,1)).all():
+        if outcomes.shape != (expected,2) or not np.isin(outcomes, (0,1)).all():
             raise ValueError("Each pair requires both legal outcomes")
         result.append((i, first["logit"], first["inputs"], outcomes.mean(axis=0)))
     return result
@@ -229,7 +230,11 @@ def performance(rows, model, threshold=.02):
                 contrast_mse=np.mean(((p[:,1]-p[:,0]) - (y[:,1]-y[:,0]))**2))
 
 
-def validate_records(records, worlds):
+def world_count(index, worlds, test_worlds):
+    return test_worlds if test_worlds and split(index) == "test" else worlds
+
+
+def validate_records(records, worlds, test_worlds=None):
     """Require all root checks and a complete paired outcome for each selected world."""
     if any((i,-1) not in records for i in range(200)):
         raise ValueError("Evaluate all 200 board eligibility checks before reporting")
@@ -239,8 +244,8 @@ def validate_records(records, worlds):
         if mark["prompt"] is not None:
             if not isinstance(mark["prompt"], int) or mark["prompt"] < 0:
                 raise ValueError("Invalid prompt index")
-            needed.update((i,j) for j in range(worlds))
-    available = {k for k in records if k[1] != -1 and k[1] < worlds}
+            needed.update((i,j) for j in range(world_count(i, worlds, test_worlds)))
+    available = {k for k in records if k[1] != -1 and k[1] < world_count(k[0], worlds, test_worlds)}
     if available != needed:
         raise ValueError("Missing or extra paired decisions")
     colors = {"red", "blue", "white", "orange"}
@@ -269,6 +274,23 @@ def freeze(model, records, worlds, training):
     digest = sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return dict(model, schema="r-action-v1", features=FEATURES, minimum=.02,
                 training_boards=len(training), training_pairs=len(payload), training_sha256=digest)
+
+
+def arm_counts(records, boards, count, model):
+    """Counts describe the paired worlds. Bootstrap intervals use decisions instead."""
+    stats = defaultdict(Counter)
+    for i, logit, inputs, _ in boards:
+        p_offer, p_spend = predict(logit,inputs,model)
+        take = int(p_spend-p_offer >= .02)
+        for j in range(count):
+            row = records[i,j]
+            offer, spend = (a["won"] for a in row["result"])
+            chosen = spend if take else offer
+            for group in ("all",row["field"],row["moves"][1]["type"]):
+                stats[group].update(pairs=1,offer=offer,spend=spend,selected=chosen,
+                                    spend_gains=int(spend>offer),spend_losses=int(spend<offer),
+                                    selected_gains=int(chosen>offer),selected_losses=int(chosen<offer))
+    return stats
 
 
 def audit(records, frozen):
@@ -322,10 +344,10 @@ def audit(records, frozen):
                     (("actor_ms",totals),("contrast_ms",costs),("score_ms",score_ms))})
 
 
-def report(path, worlds, final, output=None):
+def report(path, worlds, final, output=None, test_worlds=None):
     records = read(path)
-    validate_records(records, worlds)
-    rows = grouped(records, worlds)
+    validate_records(records, worlds, test_worlds)
+    rows = grouped(records, worlds, test_worlds)
     train = [r for r in rows if split(r[0]) == "train"]
     valid = [r for r in rows if split(r[0]) == "validation"]
     test = [r for r in rows if split(r[0]) == "test"]
@@ -344,6 +366,8 @@ def report(path, worlds, final, output=None):
         print("fit",json.dumps(model))
     frozen = freeze(model, records, worlds, {r[0] for r in train})
     print("training digest", frozen["training_sha256"])
+    if final:
+        print("held-out pairs",json.dumps(arm_counts(records,test,test_worlds or worlds,model),sort_keys=True))
     if output:
         with output.open("x") as stream:
             json.dump(frozen, stream, sort_keys=True, indent=2)
@@ -354,6 +378,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=CACHE)
     parser.add_argument("--worlds", type=int, default=4)
+    parser.add_argument("--test-worlds", type=int, help="Score additional balanced blocks on the test split only")
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--stop", type=int, default=200)
     parser.add_argument("--seconds", type=float, default=1e9)
@@ -364,11 +389,13 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if not (1 <= args.worlds <= 100 and 0 <= args.start < args.stop <= 200):
         parser.error("Use 1–100 worlds and a subset of 200 reference boards")
+    if args.test_worlds is not None and (args.run or args.test_worlds % 2 or not args.worlds <= args.test_worlds <= 100):
+        parser.error("For scoring, use an even test-world count between the training count and 100")
     if args.audit:
         records = read(args.cache)
-        validate_records(records, args.worlds)
+        validate_records(records, args.worlds, args.test_worlds)
         print(json.dumps(audit(records, json.loads(args.audit.read_text()))))
     elif args.run:
         run(args.cache, args.start, args.stop, args.worlds, args.seconds)
     else:
-        report(args.cache, args.worlds, args.final, args.output)
+        report(args.cache, args.worlds, args.final, args.output, args.test_worlds)

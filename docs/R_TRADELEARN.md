@@ -75,18 +75,18 @@ On the first 20 ranked games, this target gave ROC AUC .828 versus .825 for the 
 
 ## Delayed public calibration
 
-[Calibration audit](../evaluations/r_tradecal.py) and [frozen public inputs](../evaluations/r_tradecal_28.jsonl) reproduce the forecast review without an account, replay download or training libraries.
+[Calibration audit](../evaluations/r_tradecal.py) and [frozen public inputs](../evaluations/r_tradecal_32.jsonl) reproduce the forecast review without an account, replay download or training libraries.
 
 ```sh
-python -m evaluations.r_tradecal evaluations/r_tradecal_28.jsonl --skip 24 --premium
+python -m evaluations.r_tradecal evaluations/r_tradecal_32.jsonl --limit 28 --skip 24 --premium
 python -m unittest tests.test_r_tradecal tests.test_r_tradelearn
 ```
 
-The artifact contains chronological game IDs, completion times, anonymous seat indices, offer size, a frozen closure score in units of 1e−8 and four possible outcomes. It contains no hand contents, player names or credentials. The header identifies the frozen model by SHA-256. To create a new cohort, give a fresh output path and the local replay folder. Keep the original 28 games at the start when evaluating subsequent outcomes.
+The artifact contains chronological game IDs, completion times, anonymous seat indices, offer size, a frozen closure score in units of 1e−8 and four possible outcomes. It contains no hand contents, player names or credentials. The header identifies the frozen model by SHA-256. To create a new cohort, give a fresh output path and the local replay folder. Keep the original 32 games at the start when evaluating subsequent outcomes.
 
 ```sh
 python -m evaluations.r_tradecal .local/ladder/later-public-scores.jsonl \
-  --collect .local/ladder/live2/replays --skip 28 --premium
+  --collect .local/ladder/live2/replays --skip 32 --premium
 ```
 
 The evaluator scores each original before learning from the response. When a turn ends, it updates that seller’s observed and expected closures. Only after a game ends does it update the separate pools for the designated seat and other seats. Each game contributes at most 100 effective offers to each pool. Existing totals decay by 15% per game. The odds correction is the ratio of observed plus prior to expected plus prior, with prior 5 for the current seller and 20 for the earlier games. Both multipliers and their product are bounded to 0.5–2.0. Skipped games still warm up the pooled estimates. The calculation runs separately from the playing policy.
@@ -131,12 +131,16 @@ The first scratch filter considered one-for-two asks after at least four ordinar
 
 A retrospective public approximation using visible points and the turn’s proposal slot selected 247 prices without a deal through game 20. In games 25–28 the same screen selected 35 prices with eight completed deals. A second filter retained a price whenever a feasible rival had previously accepted this ratio. It selected only seven prices but still missed two direct deals in game 26. Both occurred on roll three, before the departure on roll nine. A fixed low probability is an unreliable reason to close negotiations on an unfamiliar table.
 
+### Guarded pruning outcome
+
+The second scratch filter required no prior acceptance or counter at the proposed price ratio among feasible suppliers. On 192 disjoint matched boards, it won 67 to the frozen control’s 69, with three gains, five losses, a −1.04 percentage-point change and a 95% paired bootstrap interval of −4.17 to +1.56 points. The two-sided exact paired p-value was .727. Original offers fell by only 0.19 per game, with an approximate 95% interval of −1.88 to +1.50. The pilot used seeds 2911200–2911327 and 3010064–3010127 and reproduced the first archived control of each field. Neither pruning experiment earned promotion.
+
 ## Refit after each completed ranked game
 
-The [walk-forward evaluator](../evaluations/r_tradefit.py) uses [anonymous public feature vectors](../evaluations/r_tradefit_28.json.gz) paired with the score ledger. A hash binds the two inputs. The loader verifies the frozen prediction, turn and price size for every one of 7,795 rows. The feature file contains no account handles, hidden cards or recorded hand contents. For games 1–18 it retains the original forecast history. Starting at game 19, it refits the logistic model on the earlier completed ranked games alone before scoring the next game. It preserves the delayed game and turn corrections. Reproduce the review with the following command.
+The [walk-forward evaluator](../evaluations/r_tradefit.py) uses [anonymous public feature vectors](../evaluations/r_tradefit_32.json.gz) paired with the score ledger. A hash binds the two inputs. The loader verifies the frozen prediction, turn and price size for every one of 9,201 rows. The feature file contains no account handles, hidden cards or recorded hand contents. For games 1–18 it retains the original forecast history. Starting at game 19, it refits the logistic model on the earlier completed ranked games alone before scoring the next game. It preserves the delayed game and turn corrections. Reproduce the review with the following command.
 
 ```sh
-python -m evaluations.r_tradefit evaluations/r_tradecal_28.jsonl evaluations/r_tradefit_28.json.gz --skip 24
+python -m evaluations.r_tradefit evaluations/r_tradecal_32.jsonl evaluations/r_tradefit_32.json.gz --limit 28 --skip 24
 python -m unittest tests.test_r_tradefit tests.test_r_tradecal tests.test_r_tradelearn
 ```
 
@@ -149,3 +153,23 @@ python -m unittest tests.test_r_tradefit tests.test_r_tradecal tests.test_r_trad
 | All-seat ROC AUC | .658 | .741 |
 
 The comparison was designed after reviewing these games. Each individual prediction uses only previous games and public prefixes, but selecting this method after observing the batch can still overfit. The three repeated opponents supplied much of the recent experience. A second experimental fit that retained all historical games and gave the most recent five ranked matches five extra copies yielded similar log loss of .4824 on our offers. A plain expanding fit that retained every historical game at equal weight gave .5447. The ranked-only score check was frozen before seeing any game after 28.
+
+
+### Later ranked games
+
+The evaluator was specified on December 25 around 01:14 UTC using only the 28 games available locally. Game 29 had already completed at 01:05:52 UTC, so I excluded it from strict prospective scoring. It remains in the training history for game 30. Games 30–32 completed at 01:20:07, 01:53:24 and 02:10:06 UTC.
+
+Of 308 original offers by our seat, 51 closed (16.56%). The calibrated historical model estimated 9.22%, while the calibrated expanding fit estimated 18.60%. Log loss declined from .47606 to .43574, Brier from .14094 to .13470 and ROC AUC rose from .647 to .650. For all seats, 110 of 971 offers closed. Log loss declined from .33479 to .31309. All three games were against the same opponents. This small check supports adaptation to their closure rate. Its value for choosing between prices is still uncertain.
+
+The consolidated inputs retain all 28 original games unchanged and include four later games. Use `--limit 28` to reproduce the earlier evaluation or run these commands to score games 30–32.
+
+```sh
+python -m evaluations.r_tradecal evaluations/r_tradecal_32.jsonl --skip 29
+python -m evaluations.r_tradefit evaluations/r_tradecal_32.jsonl evaluations/r_tradefit_32.json.gz --skip 29
+```
+
+### Does the refit win more games?
+
+I froze the ranked-only fit through game 28 using 7,795 offers and 706 completed trades. I substituted its weights in the experimental price ranking without adding adaptive corrections during play. This exploratory ablation reused the first 128 matched boards of the original pricing pilot, with 32 per field. Frozen Sites won 51, the original pricing model won 49 and the ranked refit won 50. Against Sites, the refit gained 10 wins and lost 11, a change of −0.78 percentage points with a 95% paired bootstrap interval of −7.81 to +6.25 points and exact paired p = 1.00. Against the original model, it gained eight and lost seven.
+
+The refit increased original offers from 126.59 to 130.69 and own-turn deals from 10.95 to 11.45 per game versus Sites. Net cards rose from 5.63 to 5.78. The extra trades did not establish a winning advantage. Keep the refit in research only.

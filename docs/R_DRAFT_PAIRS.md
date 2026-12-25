@@ -69,3 +69,38 @@ python -m evaluations.r_ranked_pairs --export validation > .local/ladder/relite-
 Each grouped record has the two maps of features, the board ID and fold, the number of continuations, each arm's win rate and a signed continuous `mean_delta`. Use the board as the unit of training and resampling. Do not feed the repeated binary rows to a trainer designed for one outcome per board. The local policy's first site and road are fixed to the recorded choices. Estimates describe the value of changing only the second placement under substitute opponents.
 
 For subsequent campaigns, set new chronological `--train`, `--validation` and `--through` UTC cutoffs, a disjoint `--start` seed range, and a fresh `--output` ledger. Use the same arguments for exports. An old validation or test map may become training data in a later generation only after it has been retired as an evaluation board. Preserve the held-out cohort until the model, switching criterion and evaluation procedure are frozen.
+
+### Results on ranked openings
+
+All 184 matched comparisons in the initial cohort finished. I evaluated the [frozen generation 2 output](R_LEARNING.md) against the original second choice, switching only above the predeclared predicted win gain of 2.5 percentage points. Generation 2 had selected the original prior.
+
+| Group | Maps | Continuations per policy | Auction V2.1 wins | Always second wins | Frozen model wins | Maps switched |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Training | 15 | 120 | 44 | 42 | 47 | 4 |
+| Validation | 4 | 32 | 16 | 12 | 16 | 0 |
+| Original test | 4 | 32 | 10 | 16 | 9 | 1 |
+| Later ranked games | 7 | 56 | 23 | 19 | 23 | 0 |
+
+I opened the two test cohorts only after finishing the matched comparisons and freezing the model and 2.5-point switch threshold. No weights or thresholds were changed. The three extra training wins came from just four changed maps. The model switched on only one of 11 held-out maps. In [game 23](https://openhex.io/games/97eeb4e0ea1b41f2), switching from node 11 to 8 gained two wins and lost three over eight continuations. The other ten unseen decisions stayed unchanged.
+
+**Keep Auction V2.1.** Across the 88 held-out continuations its first choice won 33, the runner-up won 35 and the model won 32. Always switching helped on four maps, hurt on five and tied on two. The eight continuations on each map share one opening. The evidence is too sparse to infer that the alternate usually wins more often. All 240 comparisons used 30 distinct ranked maps across the four groups. These outcomes came from 480 local games with substitute opponents.
+
+```sh
+python -m evaluations.r_ranked_pairs --export train --model .local/ladder/learning/opening_2.json
+python -m evaluations.r_ranked_pairs --export validation --model .local/ladder/learning/opening_2.json
+python -m evaluations.r_ranked_pairs --export test --model .local/ladder/learning/opening_2.json
+```
+
+An additional period can be reserved without changing the first campaign's groups. Keep the same archive, start seed and cycle count. Set `--after` to the previous cohort's exact completion cutoff and `--through` to the new one. The generator checks duplicate boards against the entire archive through that date, keeps the chronological index in the seed assignment, and emits only the newer evaluation boards. This example covers games 25–32, excluding a departure in game 26.
+
+```sh
+python -m evaluations.r_ranked_pairs \
+  --after 2026-12-24T23:38:05.625593+00:00 \
+  --through 2026-12-25T02:10:06.554902+00:00 \
+  --output .local/ladder/relite-audit/ranked-later.jsonl
+python -m evaluations.r_ranked_pairs \
+  --after 2026-12-24T23:38:05.625593+00:00 \
+  --through 2026-12-25T02:10:06.554902+00:00 \
+  --output .local/ladder/relite-audit/ranked-later.jsonl \
+  --export test --model .local/ladder/learning/opening_2.json
+```

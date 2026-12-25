@@ -85,3 +85,30 @@ The fixed search policy had SHA-256 `0a8ab8859e644f74b2e3e37a70572a4e02d1410c0dd
 The candidate gained five games and lost one, for a net 1.25 percentage points. The two-sided exact paired p-value is .219. Three gains came when an immediate development draw or road replaced an outbound proposal. Two more came when the model vetoed a switch to a road or city. At seed 90940161 turn 42, building a settlement instead of the original road preceded the loss. These changes describe the first disagreement in each game. They do not isolate the effect of that single action.
 
 Of 879 searched prompts, 706 had complete in-scope learned estimates. The cross-check supported 22 alternative selections and vetoed two. Some intermediate changes did not affect the final action. No partial search or invalid action was observed in 393,355 reference game actions. The median per-game hero p95 was 48.13 ms and the highest observed hero action took 965.05 ms including shadow checks. The screen favors a larger independent trial, without establishing a promotion.
+
+### Single-action follow-up
+
+Replay each of the nine archived v2stress decisions where the final move changed. For each root, sample eight compatible hidden histories from the hero's filtered prefix, using seed 90950000 + 100 times the board offset + assignment index 0 through 7. Verify the root state and hero history, force just the selected action and restore Rproof for all subsequent decisions, including the current turn. Use the original rival assignment, with common dice, deck and theft streams across arms. Each actor receives its own filtered event history. The original game outcome does not determine which positions are included.
+
+```sh
+python -m evaluations.r_valuelearn --fork-worlds 8
+```
+
+| Board offset · prompt | Rproof action | Cross-check action | Rproof wins | Cross-check wins | Gained | Lost |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 3 · 258 | Offer brick for wood and sheep | Development card | 8 | 6 | 0 | 2 |
+| 86 · 334 | Road | Settlement | 5 | 6 | 1 | 0 |
+| 100 · 167 | Offer wood for brick and ore | Road | 5 | 3 | 2 | 4 |
+| 104 · 124 | Offer wood for brick | Road | 4 | 4 | 0 | 0 |
+| 116 · 357 | Development card | Road | 4 | 6 | 3 | 1 |
+| 138 · 96 | Offer sheep for two wheat | Road | 3 | 3 | 0 | 0 |
+| 160 · 223 | Road | Offer brick for sheep | 5 | 7 | 2 | 0 |
+| 167 · 167 | Offer wood for brick and wheat | Road | 3 | 3 | 1 | 1 |
+| 186 · 189 | Offer wood for wheat and ore | Road | 1 | 3 | 3 | 1 |
+| **Total** | | | **38** | **41** | **12** | **9** |
+
+All 144 reference continuations finished. Within the seven offer-versus-purchase decisions, offering won 31/56 worlds and buying immediately won 27/56. Thus a blanket preference for immediate purchases lacks support. The nine positions were selected for policy disagreement, so 72 pairs do not represent 72 independent decisions. Hidden-state assumptions and opponent responses can materially affect these results. The [separate action experiment](R_ACTIONLEARN.md) tests a broader decision rule with freshly generated outcomes.
+
+### Confirmation decision
+
+The subsequent R37 comparison reported in the [ranked research log](RANKED_V2_PROGRESS.md) favored Rproof, with 345 wins for the cross-check against 349 for Rproof on 1,024 matched pairs, two gains and six losses. Keep the calibrated estimator available for research. The intervention failed to confirm the initial screen.

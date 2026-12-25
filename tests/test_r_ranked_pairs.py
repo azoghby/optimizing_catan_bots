@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 
 from evaluations.r_ranked_pairs import (
-    ARCHIVE, FIELDS, THROUGH, TRAIN, VALIDATION, canonical_board, grouped, public_prefix, schedule,
+    ARCHIVE, FIELDS, THROUGH, TRAIN, VALIDATION, canonical_board, grouped, public_prefix, report, schedule,
 )
 
 
@@ -103,6 +103,16 @@ class RankedPairTest(TestCase):
                       dict(field=FIELDS[-1]), dict(a=8)):
             with self.assertRaises(ValueError):
                 list(grouped([dict(rows[0], **patch), *rows[1:]], 1))
+
+    def test_frozen_rule_preserves_control_at_the_switching_threshold(self):
+        board = dict(id="first", fold="validation", n=8, x_a={"pips": 20}, x_b={"pips": 21},
+                     rate_a=.5, rate_b=.75)
+        self.assertEqual(report([board], {"pips": .025})["model"], 4)
+        self.assertEqual(report([board], {"pips": .026})["model"], 6)
+        with self.assertRaises(ValueError):
+            report([board, dict(board, id="second", fold="train")], {"pips": .026})
+        with self.assertRaises(ValueError):
+            report([board], {"wrong": 10})
 
     @skipUnless((ARCHIVE / "ef9f1723c4f74b12.json").exists(), "Optional ranked fixtures absent")
     def test_first_24_ranked_games_exclude_departure(self):

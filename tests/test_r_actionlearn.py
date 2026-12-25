@@ -95,3 +95,29 @@ class TreatmentFit(TestCase):
         for extra in (dict(minimum=.1),dict(features=FEATURES[::-1]),dict(schema="obsolete")):
             with self.assertRaises(ValueError):
                 trained_candidate(dict(model,weights=list(trained.model["weights"]),**extra))
+
+    def test_extra_worlds_only_change_held_out_labels(self):
+        row = dict(prompt=3,moves=["offer","spend"],inputs=[0.]*len(FEATURES),logit=0.,hero="blue")
+        records = {(i,j):dict(row,result=[dict(won=0),dict(won=int(j >= 2))])
+                   for i in (0,120,160) for j in range(4)}
+        scores = grouped(records,2,4)
+        self.assertEqual([r[3][1] for r in scores],[0.,0.,.5])
+        del records[160,3]
+        with self.assertRaises(ValueError):
+            grouped(records,2,4)
+
+    def test_paired_changes_are_attributed_only_after_selection(self):
+        from evaluations.r_actionlearn import arm_counts
+        records = {(160,j):dict(result=[dict(won=0),dict(won=1)],field=field,
+                                moves=[dict(type="proposeTrade"),dict(type="buildRoad")])
+                   for j,field in enumerate(("Normal","Mixed"))}
+        test = [(160,0.,[0.]*len(FEATURES),[0.,1.])]
+        model = dict(weights=[0.]*(3+len(FEATURES)))
+        counts = arm_counts(records,test,2,model)
+        self.assertEqual(counts["all"]["spend_gains"],2)
+        self.assertEqual(counts["all"]["selected_gains"],0)
+        model["weights"][2] = 1.
+        counts = arm_counts(records,test,2,model)
+        self.assertEqual(counts["all"]["selected_gains"],2)
+        self.assertEqual(counts["Mixed"]["selected_gains"],1)
+        self.assertEqual(counts["buildRoad"]["selected"],2)

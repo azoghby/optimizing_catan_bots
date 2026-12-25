@@ -89,14 +89,17 @@ def main():
     p.add_argument('--model', type=Path,
                    default=Path(__file__).with_name('r_tradelearn_weights.json'))
     p.add_argument('--collect', type=Path)
+    p.add_argument('--limit', type=int)
     p.add_argument('--warmup', type=int, default=18)
     p.add_argument('--skip', type=int, default=18)
     args = p.parse_args()
+    if args.limit is not None and args.limit < 1:
+        p.error("Need a positive game limit")
     if args.skip < args.warmup:
         p.error("Exclude all warm-up games when scoring")
     if args.collect:
         encode(args.scores, args.collect, args.vectors)
-    dataset = decode(args.scores, args.vectors, args.model)
+    dataset = decode(args.scores, args.vectors, args.model)[:args.limit]
     out = {}
     for method, games in [('original', [g for g, _ in dataset]),
                           ('expanding', expanding(dataset, args.warmup))]:

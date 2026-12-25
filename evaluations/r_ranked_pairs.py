@@ -189,7 +189,27 @@ def grouped(rows, cycles):
         yield result
 
 
-def export(folder, output, through, train, validation, start, cycles, group, after=None):
+def report(boards, weights):
+    """Evaluate a fixed recommendation on whole maps with balanced repetitions."""
+    if (not boards or len({b["id"] for b in boards}) != len(boards)
+            or len({(b["n"], b["fold"]) for b in boards}) != 1):
+        raise ValueError("Expected a single balanced fold of unique maps")
+    original = runner = chosen = switches = 0
+    for b in boards:
+        if set(weights) != set(b["x_a"]) or set(weights) != set(b["x_b"]):
+            raise ValueError("Feature schema mismatch")
+        delta = sum((b["x_b"][k] - b["x_a"][k])*v for k, v in weights.items())
+        take = delta > .025
+        switches += take
+        original += b["rate_a"] * b["n"]
+        runner += b["rate_b"] * b["n"]
+        chosen += b["rate_b" if take else "rate_a"] * b["n"]
+    return dict(boards=len(boards), continuations=sum(b["n"] for b in boards),
+                champion=round(original), runner_up=round(runner), model=round(chosen),
+                switched_boards=switches)
+
+
+def export(folder, output, through, train, validation, start, cycles, group, after=None, model=None):
     """Select by scheduled position before deserializing an outcome."""
     tasks = list(schedule(folder, through, train, validation, start, cycles, after))
     rows = []
@@ -205,8 +225,13 @@ def export(folder, output, through, train, validation, start, cycles, group, aft
                 rows.append(row)
         if next(stream, None) is not None:
             raise ValueError("Ledger exceeds the scheduled number of pairs")
-    for result in grouped(rows, cycles):
-        print(json.dumps(result))
+    boards = list(grouped(rows, cycles))
+    if model:
+        snapshot = json.loads(model.read_text())
+        print(json.dumps(report(boards, snapshot["win_delta_weights"])))
+    else:
+        for result in boards:
+            print(json.dumps(result))
 
 
 if __name__ == "__main__":
@@ -220,9 +245,12 @@ if __name__ == "__main__":
     p.add_argument("--start", type=int, default=96800000)
     p.add_argument("--cycles", type=int, default=2)
     p.add_argument("--export", choices=("train", "validation", "test"))
+    p.add_argument("--model", type=Path, help="Evaluate frozen win-delta weights for this fold")
     args = vars(p.parse_args())
     group = args.pop("export")
     if group:
         export(**args, group=group)
     else:
+        if args.pop("model"):
+            p.error("Choose the fold to score with --export")
         collect(**args)

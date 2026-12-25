@@ -234,9 +234,11 @@ def main():
     p.add_argument('--skip', type=int, default=0)
     p.add_argument('--premium', action='store_true', help='Compare rapid premium adaptation to combined calibration')
     args = p.parse_args()
+    if args.limit is not None and args.limit < 1:
+        p.error("Need a positive game limit")
     if args.collect:
         collect(args.collect, args.model, args.hero, args.scores, args.limit)
-    games = load(args.scores)
+    games = load(args.scores)[:args.limit]
     print(json.dumps(dict(all_seats=evaluate(games, args.skip, premium=args.premium),
                           hero=evaluate(games, args.skip, True, args.premium)), indent=2))
 

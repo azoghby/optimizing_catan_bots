@@ -77,14 +77,17 @@ class TradeCalibrationTests(unittest.TestCase):
             extract(game, dict(schema=SCHEMA, completed_through=START.isoformat()), 'hero')
 
     def test_public_fixture_reproduces_counts_and_log_loss(self):
-        path = Path(__file__).resolve().parents[1] / 'evaluations/r_tradecal_28.jsonl'
+        path = Path(__file__).resolve().parents[1] / 'evaluations/r_tradecal_32.jsonl'
         games = load(path)
-        self.assertEqual(len(games), 28)
+        self.assertEqual(len(games), 32)
+        for limit, n, closed in [(28, 7795, 706), (32, 9201, 852)]:
+            sample = [bid for game in games[:limit] for bid in game.bids]
+            self.assertEqual((len(sample), sum(b.y for b in sample)), (n, closed))
         summary = evaluate(games[:23], skip=18, hero_only=True)
         self.assertEqual(summary['combined']['n'], 559)
         self.assertEqual(summary['combined']['positives'], 87)
         self.assertAlmostEqual(summary['combined']['log_loss'], .4719154062)
-        later = evaluate(games, skip=24, hero_only=True, premium=True)
+        later = evaluate(games[:28], skip=24, hero_only=True, premium=True)
         self.assertEqual(later['premium']['n'], 431)
         self.assertEqual(later['premium']['positives'], 81)
         self.assertAlmostEqual(later['premium']['log_loss'], .53440, places=5)
