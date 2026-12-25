@@ -112,12 +112,16 @@ def costly(state, hero, hand, pay, take):
 class Candidate(Sites):
     LABEL = "Auction V2 city funding"
 
+    @staticmethod
+    def veto(state, hero, hand, pay, take):
+        return costly(state, hero, hand, pay, take)
+
     def rank(self, state, hero, choices):
         hand = tuple(sf.get_player_freqdeck(state, hero))
         cap = self.limit if self.limit is not None else 12
         remaining = max(0, cap - len(history(state, hero)))
         for _, terms in sorted(choices, reverse=True)[:remaining]:
-            if not costly(state, hero, hand, terms[:5], terms[5:10]):
+            if not self.veto(state, hero, hand, terms[:5], terms[5:10]):
                 return terms
         return None
 
@@ -132,7 +136,7 @@ class Candidate(Sites):
         pay, take = move.value[:5], move.value[5:10]
         if not confirming:
             pay, take = take, pay
-        if costly(state, hero, tuple(sf.get_player_freqdeck(state, hero)), pay, take):
+        if self.veto(state, hero, tuple(sf.get_player_freqdeck(state, hero)), pay, take):
             if confirming and wins_now(game, move):
                 return move
             fallback = T.CANCEL_TRADE if confirming else T.REJECT_TRADE
