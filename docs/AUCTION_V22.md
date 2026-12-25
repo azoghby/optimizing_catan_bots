@@ -1,6 +1,6 @@
 # Auction V2.2 · city funding
 
-**Use V2.2 for a limited four-player benchmark.** It won 290 of 640 fresh local games against V2.1’s 272. The largest gain came against one specific opponent mix. V2.2 has no ranked results in this study. V2.1 remains available, and offline play is unchanged.
+**Use V2.2 for a limited four-player benchmark.** It won 290 of 640 fresh local games against V2.1’s 272. The largest gain came against one specific opponent mix. The subsequent [20-game ranked trial](AUCTION_V22_RANKED.md) debuted at #23. V2.1 remains available, and offline play is unchanged.
 
 ## What the bot does differently
 

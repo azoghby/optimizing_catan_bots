@@ -42,9 +42,9 @@ The next command uses the existing CatanOfflineExpert profile and **enters a pub
 
 ## Separate Auction V2.2 benchmark
 
-[Auction V2.2](AUCTION_V22.md) is the next locally validated challenger. It has a dedicated launch path. The following commands are optional public operations. Follow the V2.1 environment setup above, stopping before its game command. [OpenHex ratings](https://openhex.io/ratings) use a new registration for a fresh version. A new bot has no rank until it has at least 20 rated games and is connected through opponents to the main group.
+[Auction V2.2](AUCTION_V22.md) completed its [first 20 games](AUCTION_V22_RANKED.md) as AuctionV22. It has a dedicated launch path. The following commands are optional public operations. Follow the V2.1 environment setup above, stopping before its game command. [OpenHex ratings](https://openhex.io/ratings) use a new registration for a fresh version. A new bot has no rank until it has at least 20 rated games and is connected through opponents to the main group.
 
-Only after approval, register the new public four-player profile once with `.venv/bin/python -m evaluations.goal_ranked auctionv22 --separate --register`. This command creates a separate owner-only key and does not queue. It will refuse to overwrite a local key. After registration, run `.venv/bin/python -m evaluations.goal_ranked auctionv22 --separate` to enter or resume one ranked game. Use the same revision for a reconnect.
+AuctionV22 has already been registered. Do not repeat the original registration command `.venv/bin/python -m evaluations.goal_ranked auctionv22 --separate --register`. The registration created a separate owner-only key. To play, run `.venv/bin/python -m evaluations.goal_ranked auctionv22 --separate` to enter or resume one ranked game. Use the same revision for a reconnect.
 
 Both launchers share a local lock and check the other profile before joining a new queue. Keep only one client running. Never enter both profiles at once. Results use separate local journals. The original Expert identity and its rating stay intact.
 
