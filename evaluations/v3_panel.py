@@ -1,5 +1,7 @@
 """Exploratory multi-arm games with a shared control, all seats and all fields."""
 import argparse
+from hashlib import sha256
+import re
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import json
@@ -39,16 +41,27 @@ def first_difference(pair, names):
     return None
 
 
+def validate(row):
+    if (not re.fullmatch(r'[0-9a-f]{64}',row.get('board_id') or '')
+            or len(row['trace'])!=row['actions'] or not row['trace']):
+        raise ValueError('Missing actions or board')
+    digest = sha256()
+    for _,actor,move in row['trace']:
+        digest.update(json.dumps([actor,move],sort_keys=True).encode())
+    if digest.hexdigest()!=row['actions_sha256']:
+        raise ValueError('Corrupt action trace')
+
+
 def table(job):
     folder,key,order = job
     for name in order:
         path = folder/'games'/f'{key[0]}-{name}.json'
         if path.exists():
+            validate(json.loads(path.read_text()))
             continue
         try:
             row = game(name,key,cached=True)
-            if len(row['trace'])!=row['actions'] or not row['board_id']:
-                raise ValueError('Missing actions or board')
+            validate(row)
             save(path,row)
         except Exception as exc:
             save(path.with_suffix('.failure'),dict(key=key,policy=name,error=type(exc).__name__))
@@ -65,6 +78,8 @@ def run(folder,start,count,policies,workers):
         raise ValueError('Specify unique challengers')
     keys = grid(start,count)
     folder.mkdir(parents=True,exist_ok=True)
+    if (folder/'SOURCE_DRIFT').exists():
+        raise ValueError('Quarantined panel')
     if not (folder/'manifest.json').exists() and any(folder.iterdir()):
         raise ValueError('Missing manifest')
     config = dict(revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
@@ -76,6 +91,7 @@ def run(folder,start,count,policies,workers):
         for i,job in enumerate(as_completed(pending),1):
             print(i,job.result(),flush=True)
     if fingerprint()!=config['digest']:
+        (folder/'SOURCE_DRIFT').touch()
         raise ValueError('Source drift')
     for name in policies:
         out = folder/name
@@ -88,7 +104,7 @@ def run(folder,start,count,policies,workers):
             pair = dict(key=list(k),games=games)
             diff = first_difference(pair,arms)
             if diff:
-                changes[str(k[0])] = diff
+                changes[str(k[0])] = dict(diff,rival_first=diff['player']!=diff['hero'])
             freeze(out/f'{k[0]}.json',pair)
             rows.append(pair)
         result = report(rows,keys,arms)
