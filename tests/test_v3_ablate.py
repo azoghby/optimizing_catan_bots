@@ -56,3 +56,12 @@ class Ablation(TestCase):
         with patch.object(audit,'read',side_effect=[root,pair]):
             with self.assertRaisesRegex(ValueError,'Unmatched'):
                 audit.labels(audit.CACHE,root,9)
+
+    def test_ordered_requires_matching_world_and_action_bindings(self):
+        root=dict(hero='blue',turn=6)
+        outcome=dict(winner='red',won=0,turns=7,actions=2,world='same')
+        for arm in [dict(outcome,move='a'),dict(outcome,move='b',world='other')]:
+            pair=dict(root=audit.digest(root),seed=9,world=0,results=[dict(outcome,move='a'),arm])
+            with patch.object(audit,'read',side_effect=[root,pair]):
+                with self.assertRaisesRegex(ValueError,'Unmatched'):
+                    audit.labels(audit.CACHE,root,9,['a','b'])

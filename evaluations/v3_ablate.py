@@ -1,4 +1,4 @@
-"""Score fixed public choices on completed action8 only. No new continuations.
+"""Score fixed public choices on completed action8 or ordered8. No new continuations.
 
     PYTHONHASHSEED=0 python -m evaluations.v3_ablate
 
@@ -38,7 +38,7 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def labels(folder, lineage, seed0):
+def labels(folder, lineage, seed0, moves=None):
     """Verify archived outcomes directly without importing a game runner."""
     if read(folder/'root.json') != lineage:
         raise ValueError('Wrong public root')
@@ -49,7 +49,9 @@ def labels(folder, lineage, seed0):
         # action8 stores seed and world index per pair, in root.moves order.
         # The older runner did not store per-arm move or history hashes.
         if (row['root'] != digest(lineage) or row['seed'] != seed0+i or row['world'] != i
-                or set(x) != set(y) or 'world' in x or 'move' in x):
+                or set(x) != set(y) or (moves is None and ('world' in x or 'move' in x))
+                or (moves is not None and (x.get('world')!=y.get('world') or not x.get('world')
+                    or [x.get('move'),y.get('move')]!=moves))):
             raise ValueError('Unmatched future')
         for r in (x,y):
             if (r['winner'] not in ('red','blue','white','orange')
@@ -60,19 +62,23 @@ def labels(folder, lineage, seed0):
     return dict(lineage, results=pairs)
 
 
-def verified():
-    if (CACHE/'SOURCE_DRIFT').exists() or not all(
-            (CACHE/f).is_file() for f in ('manifest.json','report.json','labels.json')):
-        raise ValueError('Require completed action8')
-    manifest = read(CACHE/'manifest.json')
+def verified(ordered=False):
+    cache=CACHE.with_name('ordered8') if ordered else CACHE
+    runtime=('f63363a51dc47424d4f203893fde75ef2292ea75764e36ec14d111b48963f1c3' if ordered else
+             'c7058fd0fa8424507ffab9310f62135b7aa709406d1874c330a96ba557d6aa88')
+    base=130300000 if ordered else 130200000
+    if (cache/'SOURCE_DRIFT').exists() or not all(
+            (cache/f).is_file() for f in ('manifest.json','report.json','labels.json')):
+        raise ValueError('Require completed branch')
+    manifest = read(cache/'manifest.json')
     archive = Archive(PANEL)
     # The archived runtime predates the new ablations. Require original root
     # hashes, reconstructed choices and frozen panel identity instead.
-    lineage = dict(archive.lineage, policies=[BASE,TRADE], runtime='c7058fd0fa8424507ffab9310f62135b7aa709406d1874c330a96ba557d6aa88')
+    lineage = dict(archive.lineage, policies=[BASE,TRADE], runtime=runtime)
     if (tuple(archive.lineage['policies']) != (BASE,TRADE) or not lineage['cached']
             or len(archive.steps) != 65 or manifest != dict(lineage=lineage, roots=65,
-            worlds=8, seed_base=130200000, continuation=BASE)):
-        raise ValueError('Unexpected action8 source')
+            worlds=8, seed_base=base, continuation=BASE)):
+        raise ValueError('Unexpected branch source')
     frozen = []
     for seed, step in sorted(archive.steps.items()):
         root = archive.decision(seed,step)
@@ -80,12 +86,13 @@ def verified():
         identity = dict(board=seed, step=step, key=key, hero=root.hero, turn=root.view['turnNumber'],
                         source=digest([root.board,root.view,root.events,root.moves]),
                         original=root.moves[0]['type'], alternative=root.moves[1]['type'])
-        frozen.append((decide(root), identity, manifest['seed_base'] + root.index*100))
-    rows = [labels(CACHE/str(r['board']),r,seed) for _,r,seed in frozen]
+        frozen.append((decide(root), identity, manifest['seed_base'] + root.index*100,
+                       [digest(move) for move in root.moves] if ordered else None))
+    rows = [labels(cache/str(r['board']),r,seed,moves) for _,r,seed,moves in frozen]
     report = {k:estimate([r for r in rows if r['original']==k]) for k in {r['original'] for r in rows}}
-    if (read(CACHE/'labels.json') != rows or read(CACHE/'report.json') != dict(report,all=estimate(rows))
-            or (CACHE/'SOURCE_DRIFT').exists()):
-        raise ValueError('Cannot reproduce action8 labels')
+    if (read(cache/'labels.json') != rows or read(cache/'report.json') != dict(report,all=estimate(rows))
+            or (cache/'SOURCE_DRIFT').exists()):
+        raise ValueError('Cannot reproduce branch labels')
     return [dict(f, results=r['results']) for (f,*_), r in zip(frozen,rows,strict=True)]
 
 
@@ -123,4 +130,7 @@ def report(rows):
 
 
 if __name__ == '__main__':
-    print(json.dumps(report(verified()),indent=2))
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--ordered',action='store_true')
+    print(json.dumps(report(verified(parser.parse_args().ordered)),indent=2))
