@@ -58,3 +58,32 @@ python -m evaluations.goal_v3draw_audit
 python -c 'from evaluations.goal_v3draw_audit import recheck; recheck()'
 python -m unittest tests.test_v3draw tests.test_v2win
 ```
+
+## Independent trade256 coverage check
+
+The frozen rule changed **three of 256 control boards (1.17%)**. In each case a legal purchase of wheat with the same payment would immediately fund a development card at nine points. This independently reproduces the narrow import problem. It does not establish that the candidate would buy on the following prompt or win more often.
+
+The control archive covers seeds 131006000–131006255, revision `32f0c359`. Of 256 completed controls, 190 reached at least one qualifying check, covering 696 late turns. A development purchase appeared 127 times and never displaced a detected deterministic finish. The screen identified 71 turns with a chance and no proof at the first qualifying prompt, 26 beginning at eight and 45 at nine. Of those, 22 ended without a subsequent draw. Two turns ended with a route still funded, at 22.2% and 9.5%, below 25%.
+
+For every observed prompt with a positive funded chance or a witnessed alternative to a draw, independently compare the archived action with the frozen V2.2 and v3draw choices using the same seat-filtered prefix and search disabled. Check the hero's current score and the legality of the candidate action in the original engine state. **All 229 V2.2 choices reproduced. All 91 deterministic witness prompts were unchanged.** Only the three imports below changed. No candidate action was executed, no new deck was sampled and no policy parameters changed.
+
+### All unattempted routes reaching at least 25%
+
+| Board / turn | Actual points | Estimated chance | Observed sequence and frozen decision |
+|---|---:|---:|---|
+| 131006002 / 71 |9|41.7%|The import preserved access. A subsequent road used the remaining opportunity. Unchanged.|
+| 131006018 / 47 |9|25.0%|Three sheep for wood. Candidate requests wheat instead.|
+| 131006025 / 82 |8|28.6%|Two VP draws were affordable before upgrading to a city. Unchanged.|
+| 131006030 / 55 |9|26.7%|Road purchase. Unchanged.|
+| 131006126 / 71 |9|62.5%|Four brick for wood. Candidate requests wheat instead.|
+| 131006161 / 54 |9|29.4%|Three wood for brick. Six wood at a 3:1 port could have supplied sheep and ore. The one-input redirect leaves this two-import case unchanged.|
+| 131006204 / 69 |9|41.7%|Road purchase. Unchanged.|
+| 131006242 / 79 |9|83.3%|Three brick for ore. Candidate requests wheat instead.|
+
+The three road cases justify comparing the value of expansion with the immediate draw in a separate experiment. This coverage check alone provides little reason to prioritize a large standalone match.
+
+Run the transfer check independently with the same environment as above. The flag skips both development archives.
+
+```sh
+python -m evaluations.goal_v3draw_audit --trade256
+```

@@ -101,7 +101,7 @@ def snapshots(board, order, hero, events):
         ledger.apply(e)
 
 
-def historical(game):
+def historical(game, check=None):
     seed = game['seed']
     state = local.GameState.new_game(local.GameConfig(),local.generate_standard_board(seed),
                                      list(local.PlayerColor))
@@ -113,20 +113,32 @@ def historical(game):
     streams = {k: Random(f'{prefix}-{seed}') for k, prefix in
                [('rollDice', 'dice'), ('buyDevCard', 'deck'), ('stealFromPlayer', 'theft')]}
     other = Random(f'other-{seed}')
+    previous, recorded = None, None
+    history = []
+
     def stream():
-        nonlocal state
+        nonlocal state, previous, recorded
         for turn, actor, move in game['trace']:
             if state.turn_number != turn or state.winner:
                 raise ValueError('trace desynchronization')
             engine.rng = streams.get(move['type'], other)
+            previous, recorded = state, move
             result = engine.execute_action(state, _action(move, actor))
             if not result.success:
                 raise ValueError('invalid prefix')
             state = result.state
-            yield from map(local.to_json, result.events)
+            batch = list(filtered(map(local.to_json, result.events), game['hero']))
+            yield from batch
+            if check is not None:
+                history.extend(batch)
         if state.winner.value != game['winner']:
             raise ValueError('wrong historical winner')
-    return list(snapshots(board, order, game['hero'], filtered(stream(), game['hero'])))
+    rows = []
+    for row in snapshots(board, order, game['hero'], stream()):
+        if check is not None and (row[3] or row[6]):
+            check(row, previous, recorded, board, history)
+        rows.append(row)
+    return rows
 
 
 def live():
@@ -213,7 +225,73 @@ def recheck():
         print(seed, turn, sequence)
 
 
+def transfer():
+    """Frozen candidate dry-run at recorded roots only. No alternate imports execute."""
+    from .v3_restore import _choose, _private_check, filtered as observe
+    from .v3_panel import validate
+
+    cfg, pairs = _preflight(Path('.local/v3/trade256'))
+    if (cfg['start'] != 131006000 or len(pairs) != 256 or cfg['policies'] != ['auctionv22','v3trade']
+            or cfg['revision'] != '32f0c359095e137b46bb61cb2e9d7cda08fd641c'):
+        raise ValueError('wrong transfer archive')
+    counts = Counter()
+    changed = set()
+
+    def records():
+        for pair in pairs:
+            game = pair['games']['auctionv22']
+            validate(game)
+            seed, hero = game['seed'], game['hero']
+            replies = defaultdict(list)
+
+            def check(row, state, recorded, board, history):
+                turn, points, event, chance, draws, plan, proof = row
+                if (state.turn_number != turn or state.current_player.value != hero
+                        or state.compute_vp(state.current_player) != points):
+                    raise ValueError('ledger mismatch')
+                view = observe(state,hero)
+                _private_check(view,history,hero)
+                base, trial = [_choose(name,cfg['cached'],board,view,hero,history)
+                               for name in ('auctionv22','v3draw')]
+                if local.OpenHexEngine(Random(1))._validate(state, _action(trial,hero)):
+                    raise ValueError('illegal dry action')
+                counts['prompts'] += 1
+                counts['witness'] += bool(proof)
+                counts['drift'] += base != recorded
+                counts['witness_change'] += bool(proof) and trial != base
+                counts['witness_drift'] += bool(proof) and base != recorded
+                if trial != base:
+                    counts['changes'] += 1
+                    changed.add(seed)
+                    print('changed',seed,turn,event,round(chance,4),proof,trial['type'],base==recorded)
+                replies[turn].append((row,base==recorded,trial!=base))
+
+            rows = historical(game,check)
+            for turn, checked in replies.items():
+                window = [x for x in rows if x[0] == turn]
+                if window[-1][2] != 'turnEnded':
+                    continue
+                for i,row in enumerate(window):
+                    if not row[3] or row[6] or any(x[2]=='devCardBought' for x in window[i:]):
+                        continue
+                    counts['no_later_draw'] += 1
+                    if max((x[3] for x in window[i:] if not x[6]),default=0.) >= .25:
+                        counts['no_later_draw_25'] += 1
+                        print('high odds without later draw',seed,turn,checked)
+                    break
+            yield seed, rows
+
+    print('transfer',summary(records()))
+    print('dry checks', dict(counts, changed_boards=len(changed)))
+
+
 if __name__ == '__main__':
-    print('ranked', summary(live()))
-    print('local', summary(panel()))
-    recheck()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--trade256', action='store_true', help='dry-check only the independent controls')
+    if parser.parse_args().trade256:
+        transfer()
+    else:
+        print('ranked', summary(live()))
+        print('local', summary(panel()))
+        recheck()
