@@ -110,6 +110,56 @@ class PanelResumeTests(TestCase):
             self.launch()
         self.assertFalse(list(self.folder.glob('*/report.json')))
 
+    def test_drift_quarantine_survives_restoring_the_original_source(self):
+        self.source.side_effect = ['b' * 64, 'c' * 64]
+        with self.assertRaises(ValueError):
+            self.launch()
+        self.assertTrue((self.folder / 'SOURCE_DRIFT').exists())
+        self.source.side_effect = None
+        self.play.reset_mock()
+        with self.assertRaises(ValueError):
+            self.launch()
+        self.play.assert_not_called()
+        self.assertFalse(list(self.folder.glob('*/report.json')))
+
+    def reject_corruption(self, names, edit):
+        self.interrupt()
+        for name in names:
+            path = self.folder / 'games' / f'{START}-{name}.json'
+            row = json.loads(path.read_text())
+            edit(row)
+            path.write_text(json.dumps(row))
+        with self.assertRaises(ValueError):
+            self.launch()
+        self.assertFalse(list(self.folder.glob('*/report.json')))
+        self.play.assert_not_called()
+
+    def test_truncated_equal_prefix_is_rejected_on_resume(self):
+        self.reject_corruption([ARMS[1]], lambda row: row['trace'].pop())
+
+    def test_all_arms_missing_the_same_board_identity_are_rejected_on_resume(self):
+        self.reject_corruption([panel.CONTROL, *ARMS], lambda row: row.update(board_id=None))
+
+    def test_changed_arm_with_well_formed_but_incorrect_digest_is_rejected_on_resume(self):
+        self.reject_corruption([ARMS[0]], lambda row: row.update(actions_sha256='0' * 64))
+
+    def test_first_rival_divergence_is_distinguished_from_hero_choice(self):
+        self.interrupt()
+        path = self.folder / 'games' / f'{START}-{ARMS[1]}.json'
+        row = json.loads(path.read_text())
+        row['trace'][2][2] = {'type': 'playKnight'}
+        row['counts'].update(rollDice=3, playKnight=1)
+        row['actions_sha256'] = sha256(b''.join(
+            json.dumps([actor, move], sort_keys=True).encode()
+            for _, actor, move in row['trace'])).hexdigest()
+        path.write_text(json.dumps(row))
+        self.launch()
+        for name, rival, player in ((ARMS[0], False, 'red'), (ARMS[1], True, 'blue')):
+            change = json.loads((self.folder / name / 'changes.json').read_text())[str(START)]
+            self.assertIs(change['rival_first'], rival)
+            self.assertEqual(change['player'], player)
+        self.play.assert_not_called()
+
     def test_saved_arm_on_different_board_is_rejected(self):
         self.interrupt()
         path = self.folder / 'games' / f'{START}-{ARMS[0]}.json'

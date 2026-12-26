@@ -86,12 +86,15 @@ def run(folder,start,count,policies,workers):
                   digest=fingerprint(),start=start,count=count,policies=names,fields=list(FIELDS),cached=True)
     freeze(folder/'manifest.json',config)
     (folder/'games').mkdir(exist_ok=True)
-    with ProcessPoolExecutor(workers) as pool:
-        pending = [pool.submit(table,(folder,k,order)) for k,order in assignments(keys,names)]
-        for i,job in enumerate(as_completed(pending),1):
-            print(i,job.result(),flush=True)
-    if fingerprint()!=config['digest']:
-        (folder/'SOURCE_DRIFT').touch()
+    try:
+        with ProcessPoolExecutor(workers) as pool:
+            pending = [pool.submit(table,(folder,k,order)) for k,order in assignments(keys,names)]
+            for i,job in enumerate(as_completed(pending),1):
+                print(i,job.result(),flush=True)
+    finally:
+        if fingerprint()!=config['digest']:
+            (folder/'SOURCE_DRIFT').touch()
+    if (folder/'SOURCE_DRIFT').exists():
         raise ValueError('Source drift')
     for name in policies:
         out = folder/name
