@@ -54,3 +54,9 @@ python -m evaluations.v3_arena .local/v3/retry64 v3retry 131002000 64 --workers 
 python -m evaluations.v3_cachecheck auctionv22 --count 4
 python -m evaluations.v3_cachecheck v3adapt --start 4 --count 8
 ```
+
+## 18:13 UTC · next screen, specified before running
+
+Cache replay reproduced all eight Normal pilot traces, including winners, turns, action sequences and counts. Use identical cache mode on both sides. On 128 shared new boards starting at 131003000, test seven challengers against one frozen control per board. Challengers are v3adaptpop, v3market, v3growth, v3block, v3plan, v3learn and v3trade. Rotate execution order within each field and seat. Include every board regardless of exposure. Record first changed action and flag nonhero divergence. Shared control means correlated comparisons. Count the 1,024 actual games once and interpret the seven results as screening only. Examine timing before any selection. A lower win count against V2.2 with no compensating mechanism rules out the unchanged candidate for selection. Test a revised version on a distinct panel.
+
+Full regression checkpoint before reserve and growth additions passed 1,113 Python tests. [Reserve](V3_RESERVE.md) reproduced 75/75 incoming acceptances and changed only the motivating case. [Growth](V3_GROWTH.md) changed 59 older decisions on 38 boards. Each of 58 bank probes continued to a draw. [Selective retries](V3_MARKET.md) retained seven of eight historical closes. None of these establishes an improvement.

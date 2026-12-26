@@ -50,6 +50,8 @@ def game(policy, key, cached=False):
     timings, seats = [], []
     active = None
     moves = sha256()
+    trace = []
+    board_id = None
     def clock():
         # Expert.decide calls the module-local clock exactly twice per invocation.
         now = monotonic()
@@ -69,7 +71,10 @@ def game(policy, key, cached=False):
         base = CachedSeat
     class Meter(base):
         def __init__(self, *args, **kwargs):
+            nonlocal board_id
             super().__init__(*args, **kwargs)
+            if args and board_id is None:
+                board_id = sha256(json.dumps(args[0],sort_keys=True).encode()).hexdigest()
             self.times = []
             self.early = self.partial = self.requests = 0
             self.started = None
@@ -81,7 +86,10 @@ def game(policy, key, cached=False):
             t = perf_counter()
             result = super().decide(*args, **kwargs)
             self.times.append(round((perf_counter()-t)*1e6))
-            moves.update(json.dumps([args[1] if len(args)>1 else None, result], sort_keys=True).encode())
+            actor = args[1] if len(args)>1 else None
+            moves.update(json.dumps([actor,result],sort_keys=True).encode())
+            if actor:
+                trace.append([args[0]['turnNumber'],actor,result])
             diff = self.search_stats - before
             self.requests += int(diff['forks']>0)
             self.partial += int(diff['pairs'] < diff['forks'] * getattr(self.policy, 'worlds', 0))
@@ -102,7 +110,7 @@ def game(policy, key, cached=False):
                              requests=player.requests, partial_moves=player.partial, early=player.early, forks=stats['forks'],
                              under_two=stats['under_two'], offturn=stats['offturn_finish'],
                              fallback=stats['offturn_finish']+stats['under_two']+player.early))
-    row.update(actions_sha256=moves.hexdigest(),policy=policy,field=field,us=seats[seat].times,monitors=timings)
+    row.update(board_id=board_id,trace=trace,actions_sha256=moves.hexdigest(),policy=policy,field=field,us=seats[seat].times,monitors=timings)
     return row
 
 
@@ -115,9 +123,14 @@ def paired(job):
 def checked(records, keys, policies):
     if len(keys)!=len({k[0] for k in keys}) or len(set(policies))!=2:
         raise ValueError('Duplicate grid or policy')
+    boards = set()
     for pair, key in zip(records, keys, strict=True):
         if tuple(pair['key'])!=key or set(pair['games'])!=set(policies):
             raise ValueError('Unpaired games')
+        ids = {r.get('board_id') for r in pair['games'].values()}
+        if len(ids)!=1 or boards.intersection(ids):
+            raise ValueError('Different or duplicate boards')
+        boards.update(ids-{None})
         for name, r in pair['games'].items():
             if (r['seed'], r['seat'], r['field'])!=key or not r['matched'] or r['policy']!=name:
                 raise ValueError('Wrong game assignment')
