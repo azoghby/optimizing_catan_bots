@@ -229,5 +229,35 @@ class LedgerAudit(TestCase):
             self.assertEqual(review['slow_replays'], [0])
             self.assertIn('replay latency ceiling', review['concerns'])
             trial['trace_sha256'] = 'e'*64
-            with self.assertRaisesRegex(ValueError, 'Replay trace digest'):
+            with self.assertRaisesRegex(ValueError, 'Stamped trace digest'):
                 gate.verify(self.folder, 1)
+
+    @patch.object(gate, 'ProcessPoolExecutor')
+    def test_matching_replay_still_needs_correct_assignment_and_transactions(self, executor):
+        result = gate.audit(self.folder)
+        result[-1]['flips'] = [0]
+        worker = executor.return_value.__enter__.return_value
+        with patch.object(gate, 'audit', return_value=result):
+            for defect in ('policy', 'market', 'width'):
+                replay = deepcopy(self.rows[0])
+                g = replay['games'][self.names[1]]
+                if defect == 'policy':
+                    g['policy'] = self.names[0]
+                elif defect == 'market':
+                    g['market']['blue']['net_cards'] = 2
+                else:
+                    g['monitors'][1]['worlds'] = 4
+                worker.map.return_value = [replay]
+                with self.subTest(defect=defect), self.assertRaises(ValueError):
+                    gate.verify(self.folder, 1)
+
+    def test_novel_field_assigns_only_one_searching_rival(self):
+        for seat in range(4):
+            g = deepcopy(self.rows[seat]['games'][self.names[1]])
+            g['field'] = 'novel'
+            rivals = gate.opponents(g['seed'], seat, g['field'])
+            i, = [j for j, rival in enumerate(rivals) if getattr(rival, 'worlds', 0)]
+            with self.assertRaisesRegex(ValueError, 'search width'):
+                gate._telemetry(g, 4)
+            g['monitors'][i]['worlds'] = 4
+            gate._telemetry(g, 4)

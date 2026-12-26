@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 
 from . import v3_integrity as integrity
-from .v3_arena import FIELDS, fingerprint, grid, opponents, paired, report, save
+from .v3_arena import FIELDS, checked, fingerprint, grid, opponents, paired, report, save
 
 
 def load(path):
@@ -104,6 +104,11 @@ def _validate(row, policies, widths, schema):
         return integrity.divergence(*(row['games'][p] for p in policies))
 
 
+def _widths(policies):
+    return {p: getattr(import_module('evaluations.goal_' + p).Candidate, 'worlds', 0)
+            for p in policies}
+
+
 def _root(folder, config):
     return folder.parent if config.get('shared_control') else folder
 
@@ -152,8 +157,7 @@ def audit(folder):
                     arm[section].pop('requests', None)
     if summary != load(folder / 'report.json'):
         raise ValueError('Report differs from the underlying pairs')
-    widths = {p: getattr(import_module('evaluations.goal_' + p).Candidate, 'worlds', 0)
-              for p in policies}
+    widths = _widths(policies)
     for row in rows:
         _validate(row, policies, widths, schema)
     return config, keys, policies, rows, summary
@@ -217,6 +221,7 @@ def verify(folder, workers):
     jobs = [(key, policies, config.get('cached', False)) for key in keys if key[0] in flips]
     mismatches, replayed, slow = [], set(), []
     if jobs:
+        widths = _widths(policies)
         with ProcessPoolExecutor(workers) as pool:
             for replay in pool.map(paired, jobs):
                 i = replay['key'][0]
@@ -227,11 +232,10 @@ def verify(folder, workers):
                 if signature(replay, legacy=legacy) != signature(by_seed[i], legacy=legacy):
                     mismatches.append(i)
                 elif schema == 'stamped':
-                    for p in policies:
-                        game = replay['games'][p]
-                        if game.get('trace_sha256') != stamped(game['trace']):
-                            raise ValueError('Replay trace digest mismatch')
-                        _telemetry(game, getattr(import_module('evaluations.goal_' + p).Candidate, 'worlds', 0))
+                    # A matching trace alone cannot establish who occupied the hero seat
+                    # or whether the recorded transaction and timing summaries are valid.
+                    checked([replay], [tuple(by_seed[i]['key'])], policies)
+                    _validate(replay, policies, widths, schema)
                     if max(replay['games'][policies[1]]['us']) >= 3000000:
                         slow.append(i)
     if replayed != flips:

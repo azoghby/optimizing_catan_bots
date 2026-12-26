@@ -7,7 +7,7 @@
 The original findings below apply to `beb11fd`. The updated gate now checks the following.
 
 - Reject quarantined or incomplete panels, extra board files, mixed telemetry formats and mismatched runtime fingerprints. Shared panels require the parent lineage, sibling completion and matching raw records. The arena now retains a source drift marker across restarts.
-- For every traced game, regenerate the opening board hash and validate the action digest, turn sequence, per-seat counts, market activity and seeded compatibility through the integrity checker. New runs also bind turn stamps in a second trace digest. Flag a rival moving differently before the hero. Replay must return each requested seed exactly once with the assigned seat and field. Compare actual stamped payloads, board identity, action digest, action count, winner and terminal turn.
+- For every traced game, regenerate the opening board hash and validate the action digest, turn sequence, per-seat counts, market activity and seeded compatibility through the integrity checker. New runs also bind turn stamps in a second trace digest. Flag a rival moving differently before the hero. Replay must return each requested seed exactly once with the assigned seat and field. Compare actual stamped payloads, board identity, action digest, action count, winner and terminal turn. Matching stamped replays must also reproduce the declared policy assignment and pass the game, market and telemetry checks.
 - Validate the declared per-fork width against each assigned policy and reconcile the hero's raw samples with missing worlds. Enforce bounds for requests, incomplete calls, forks and fewer-than-two samples. New runs use the union of fallback calls for the rate and retain the raw reasons for diagnosis. An exact 0.5 percentage point increase is permitted. Missing search coverage requires review.
 - Report the two arms' counts at or above 1.25 seconds separately. A trial maximum at or above three seconds raises a concern in the original run or a matching replay. Elapsed times need not match across runs.
 
@@ -46,9 +46,17 @@ Before promotion require the same move and scores on representative prompts with
 
 The exact paired test conditions on gain/loss pairs. The bootstrap resamples whole boards within field and seat. These respect the primary comparison on a previously unused fixed panel. Neither adjusts for repeatedly selecting the best candidate on that same panel. Require the recorded selection decision, one frozen final comparison and independent review of all discordant results.
 
+## Read-only compatibility check on completed comparisons
+
+I ran `audit` on `trade256` and `panel1/v3trade`, temporarily substituting each saved manifest digest for the runtime fingerprint in memory. The verifier and arena had changed since collection. I blocked writes and policy execution in the probe. **This checked historical record compatibility only.** It did not verify frozen source identity, execute a replay or qualify either study for promotion.
+
+Both historical trace formats passed the ledger checks across 384 pairs, 768 games and 3,072 seat records. Every seat recorded zero missing samples, fallbacks and soft-limit overruns. I then tested the new width and call checks on in-memory copies. Zero fallback events imply zero fallback calls. The assigned width was four for 768 hero seats and 192 V2.2 rivals in Novel, and zero for the other 2,112 rivals. All inferred-width checks passed. The original records lack these new monitor fields and retain their original format.
+
+The 128-board screen passed the numerical criteria alone. The 256-board replication failed both the win and field criteria with 105 versus 107 wins and a 6.25 percentage point decline in Normal. The verifier correctly kept these two studies separate.
+
 ## Verification performed
 
-The original 28 focused tests passed before hardening. The drift, malformed-ledger, rounding, multi-fork and observer probes were additional synthetic checks. After hardening, the following 41 tests passed, including synthetic legacy ledgers, corrupted digests, missing or duplicate replay results, rate boundaries and mocked replay delays. No policy moves or benchmark outcomes were generated.
+The original 28 focused tests passed before hardening. The drift, malformed-ledger, rounding, multi-fork and observer probes were additional synthetic checks. After hardening, the following 43 tests passed, including synthetic legacy ledgers, corrupted digests, missing or duplicate replay results, role-specific widths, replay assignment and market integrity, rate boundaries and mocked replay delays. No policy moves or benchmark outcomes were generated.
 
 ```sh
 python -m unittest tests.test_v3_verify tests.test_v3_arena tests.test_v3_integrity tests.test_v3_memory tests.test_v3_panel_preflight
