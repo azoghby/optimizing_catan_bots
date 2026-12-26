@@ -37,3 +37,20 @@ python -m evaluations.v3_loop .local/v3/general-archive --panel general
 cmp .local/v3/late-archive/next.json evaluations/deal_data/v3_late.json
 python -m evaluations.v3_loop .local/v3/eight --smoke --worlds 8
 ```
+
+## 18:09 UTC · AC power and active trials
+
+- Throughput on battery with one worker was 413 seconds for 48 pairs of late continuations. See [report](AUCTION_V3.md) for individual board counts. The full run below replaces this subset.
+- First pilot at 0e414b6, v3adapt versus V2.2, 131000016–19 against Normal, 69 seconds. Each won 2/4 with identical win indicators. V2.2 proposed 563 offers across 1,326 moves, adaptive proposed 610 across 1,444 moves. Pooled decision p50/p95/p99/max were 6.03/15.23/31.65/88.13 ms and 7.19/24.85/78.97/127.91 ms. No incomplete searches, fallbacks or illegal actions. Exploratory p99 exceeded the gate. On 131000017 the challenger played 93 turns against the control's 67. That board accounted for 28 of 33 adaptive decisions over 50 ms. Its diagnostic replay matched the action digest. The observation hook consumed 2.396 s, cumulative ranking only 0.047 s.
+- Per-seat V2 observation cache, opt-in at df9d21b, verified matching actions, targets and search counts over 1,387 prompts from archive indices 0–3 (V2.2, 28.636 to 15.110 s) and 2,983 prompts at indices 4–11 (adaptive, 65.667 to 36.442 s). Microbenchmarks have shared terrain caches and were under load. Cache use must match between arms.
+- AC connected at 18:04 UTC. Frozen source exports of fa2932f launched the late eight-world panel, 85 boards, 680 pairs on two workers, and adapt64, four workers. At df9d21b the retry64 panel uses two more workers. Run adapting prices and filtering retries separately. No final boards inspected. Check forecasts against wins. Related reviews cover [timing](V3_TIMING.md) and [arena](V3_ARENA_REVIEW.md).
+
+```sh
+# fa2932f
+python -m evaluations.v3_loop .local/v3/late8 --worlds 8 --workers 2
+python -m evaluations.v3_arena .local/v3/adapt64 v3adapt 131001000 64 --workers 4
+# df9d21b
+python -m evaluations.v3_arena .local/v3/retry64 v3retry 131002000 64 --workers 2 --cached
+python -m evaluations.v3_cachecheck auctionv22 --count 4
+python -m evaluations.v3_cachecheck v3adapt --start 4 --count 8
+```
