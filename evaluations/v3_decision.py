@@ -49,6 +49,7 @@ class Strategy(Frozen):
     model=None
     planning_seconds=.15
     first_only=True
+    plan_expired=None
 
     def decide(self,game,playable_actions):
         started=monotonic()
@@ -58,7 +59,13 @@ class Strategy(Frozen):
         deadline=min(started+1.1,monotonic()+self.planning_seconds)
         pair=fork(game,self.color,playable_actions,move,getattr(self,'_messages',()),
                   deadline=deadline,first_only=self.first_only)
-        if pair is None or monotonic()>=deadline:
+        answer=move
+        if pair is not None and monotonic()<deadline:
+            alternative,features=pair
+            if choose(features,self.model)!=int(move.action_type==END):
+                answer=alternative
+        if monotonic()>=deadline:
+            if self.plan_expired is not None:
+                self.plan_expired()
             return move
-        alternative,features=pair
-        return move if choose(features,self.model)==int(move.action_type==END) else alternative
+        return answer

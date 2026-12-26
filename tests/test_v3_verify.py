@@ -261,3 +261,14 @@ class LedgerAudit(TestCase):
                 gate._telemetry(g, 4)
             g['monitors'][i]['worlds'] = 4
             gate._telemetry(g, 4)
+
+
+class PlanFallback(TestCase):
+    def test_expiration_counted_once_alongside_expert_timeout(self):
+        m=dict(moves=10,fallback=2,missing=0,partial_moves=0,under_two=0,forks=0,
+               offturn=0,early=1,peak=1100000,over_budget=0,worlds=2,requests=0,
+               fallback_calls=1,plan_expired=1)
+        gate._monitor(m)
+        for change in [dict(plan_expired=2,fallback=3),dict(fallback=1),dict(plan_expired=True)]:
+            with self.assertRaises(ValueError):
+                gate._monitor(dict(m,**change))

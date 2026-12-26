@@ -24,5 +24,11 @@ class Policy(TestCase):
                     with patch.object(d,'choose',return_value=choice):
                         result=bot.decide(None,[original,alt])
                         self.assertEqual(result.action_type,[d.DRAW,d.END][choice])
-                with patch.object(d,'monotonic',side_effect=[0,.4,.7]):
+                with patch.object(d,'monotonic',side_effect=[0,.4,.7,.7]):
                     self.assertIs(bot.decide(None,[]),original)
+
+                expired=[]
+                bot.plan_expired=lambda:expired.append(True)
+                with patch.object(d,'monotonic',side_effect=[0,.4,.5,.56]),patch.object(d,'choose',return_value=int(kind==d.DRAW)):
+                    self.assertIs(bot.decide(None,[]),original)
+                self.assertEqual(expired,[True])

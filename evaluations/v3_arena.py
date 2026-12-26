@@ -57,6 +57,11 @@ def game(policy, key, cached=False):
     hero = import_module('evaluations.goal_'+policy).Candidate
     timings, seats = [], []
     active = None
+    if hasattr(hero,'plan_expired'):
+        class Timed(hero):
+            def plan_expired(self):
+                active.expired = True
+        hero = Timed
     moves = sha256()
     trace = []
     board_id = None
@@ -84,12 +89,14 @@ def game(policy, key, cached=False):
             if args and board_id is None:
                 board_id = sha256(json.dumps(args[0],sort_keys=True).encode()).hexdigest()
             self.times = []
+            self.expirations = 0
             self.early = self.partial = self.requests = self.fallback_calls = 0
             self.started = None
             seats.append(self)
         def decide(self, *args, **kwargs):
             nonlocal active
             active = self
+            self.expired = False
             before = self.search_stats.copy()
             start_early = self.early
             t = perf_counter()
@@ -100,7 +107,8 @@ def game(policy, key, cached=False):
             if actor:
                 trace.append([args[0]['turnNumber'],actor,result])
             diff = self.search_stats - before
-            self.fallback_calls += int(self.early>start_early or diff['under_two']>0
+            self.expirations += int(self.expired)
+            self.fallback_calls += int(self.expired or self.early>start_early or diff['under_two']>0
                                        or diff['offturn_finish']>0)
             self.requests += int(diff['forks']>0)
             self.partial += int(diff['pairs'] < diff['forks'] * getattr(self.policy, 'worlds', 0))
@@ -121,7 +129,8 @@ def game(policy, key, cached=False):
                              missing=stats['forks']*getattr(player.policy,'worlds',0)-stats['pairs'],
                              requests=player.requests, partial_moves=player.partial, early=player.early, forks=stats['forks'],
                              under_two=stats['under_two'], offturn=stats['offturn_finish'],
-                             fallback=stats['offturn_finish']+stats['under_two']+player.early))
+                             plan_expired=player.expirations,
+                             fallback=stats['offturn_finish']+stats['under_two']+player.early+player.expirations))
     row.update(board_id=board_id,trace=trace,
                trace_sha256=sha256(json.dumps(trace,sort_keys=True).encode()).hexdigest(),
                actions_sha256=moves.hexdigest(),policy=policy,field=field,us=seats[seat].times,monitors=timings)
@@ -168,6 +177,11 @@ def report(records, keys, policies):
         metrics += ('fallback_calls',)
     elif versions!={(False,False)}:
         raise ValueError('Incompatible monitoring schemas')
+    plans = {'plan_expired' in m for p in records for g in p['games'].values() for m in g['monitors']}
+    if plans=={True}:
+        metrics += ('plan_expired',)
+    elif plans!={False}:
+        raise ValueError('Inconsistent plan instrumentation')
     for name in policies:
         games = [p['games'][name] for p in records]
         durations = np.array([v for g in games for v in g['us']])/1000

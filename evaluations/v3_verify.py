@@ -37,7 +37,9 @@ def _monitor(m, width=None):
         raise ValueError('Bad safety counter')
     forks, moves, missing = m['forks'], m['moves'], m['missing']
     requests = m.get('requests', forks)
-    if (m['fallback'] != m['early'] + m['under_two'] + m['offturn']
+    expired=m.get('plan_expired',0)
+    if (type(expired)!=int or not 0<=expired<=m.get('fallback_calls',0)
+            or m['fallback'] != m['early'] + m['under_two'] + m['offturn'] + expired
             or m['under_two'] > forks or m['partial_moves'] > requests
             or requests > forks or bool(requests) != bool(forks)
             or ('requests' in m and requests > moves)

@@ -107,9 +107,18 @@ def evaluate(game, hero, actions, original, memory, *, deadline):
 
 class Candidate(Champion):
     LABEL = 'V3 next-turn points reference'
+    plan_expired = None
 
     def decide(self, game, playable_actions):
+        start = monotonic()
         original = super().decide(game,playable_actions)
+        if original.action_type not in (DRAW,END):
+            return original
+        deadline = min(start+1.1,monotonic()+BUDGET)
         choice = evaluate(game,self.color,playable_actions,original,getattr(self,'_messages',None),
-                          deadline=monotonic()+BUDGET)
+                          deadline=deadline)
+        if monotonic() >= deadline:
+            if self.plan_expired is not None:
+                self.plan_expired()
+            return original
         return choice.move if choice else original
