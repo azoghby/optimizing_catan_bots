@@ -16,6 +16,13 @@ def verify(folder,expected,base,count):
     source=read(folder,'source.json')
     info=source['lineage']
     rows=read(folder,'examples.json')
+    pinned={
+        131003000:(65,'a0bd88fd43228ea8f28d727c71d00b53e971df144e4ebd06d3a4d7057c4c4b92',
+                   'f63363a51dc47424d4f203893fde75ef2292ea75764e36ec14d111b48963f1c3'),
+        131006000:(121,'1be9efb45ba0963d82e5d14e45f0218dd146b67480e93fff23624970dbddf829',
+                   'b74169b8cf9ac6810e5e427fd13eb73d31146ac2d860a2e98813dfd3b86a670d')}
+    if (len(rows),info.get('digest'),info.get('runtime'))!=pinned.get(expected):
+        raise ValueError('Unrecognized transfer dataset')
     if ((info['start'],info['count'],source['seed_base'])!=(expected,count,base)
             or source['worlds']!=8 or source['roots']!=len(rows) or source['continuation']!='auctionv22'
             or info['policies']!=['auctionv22','v3trade']
