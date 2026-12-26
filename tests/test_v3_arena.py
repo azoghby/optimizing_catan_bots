@@ -115,6 +115,7 @@ class ArenaTests(TestCase):
         self.assertIs(arena.practice.monotonic, original_clock)
         self.assertEqual(result["us"], [125000, 1500000])
         hero = result["monitors"][1]
+        self.assertEqual((hero["worlds"],hero["fallback_calls"]), (4,1))
         self.assertEqual((hero["missing"], hero["fallback"], hero["over_budget"]), (1, 1, 1))
 
     def test_reject_wrong_arm_assignment_outcome_and_incomplete_timings(self):
@@ -186,3 +187,18 @@ class ArenaTests(TestCase):
             with self.assertRaises(ValueError):
                 arena.run(*args)
             pool.assert_not_called()
+
+    @patch.dict("os.environ", PYTHONHASHSEED="0")
+    @patch.object(arena, "ProcessPoolExecutor")
+    def test_drift_is_sticky_after_interruption(self, pool):
+        worker=pool.return_value.__enter__.return_value
+        worker.map.side_effect=RuntimeError('aborted worker')
+        with TemporaryDirectory() as temp:
+            folder=Path(temp)
+            args=(folder,400,16,ARMS[1],1)
+            with patch.object(arena,'fingerprint',side_effect=['a','b']):
+                with self.assertRaisesRegex(ValueError,'Source changed'):
+                    arena.run(*args)
+            self.assertTrue((folder/'failures.jsonl').is_file())
+            with self.assertRaisesRegex(ValueError,'Quarantined'):
+                arena.run(*args)
