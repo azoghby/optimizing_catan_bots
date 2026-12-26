@@ -20,3 +20,20 @@ From the [4p leaderboard](https://openhex.io/leaderboard/4p), sampled ten recent
 - [Trading dialogue research](https://www.ros.hw.ac.uk/items/0a3b6cc4-a166-4b5f-8656-b576898683dc) motivates learning the value of negotiation choices. Score subsequent wins, including rejected offers and forgone purchases.
 
 Focus the first learned intervention on confirmations with a rival at seven or more visible points. Predefine a low-dimensional ridge with regularization 16, cancellation threshold +0.025, one mean label per board, compare always cancel and the purchase rule. Use five chronological archive blocks of 40 and separate the general panel. Exploratory only. Replicate on new worlds before treating apparent gains as promising. Battery 38%.
+
+## 17:58 UTC · first four generations
+
+- Arena and independent checks in 6963f1d. Value and trade experiments in 264346a. The four-seat calibration improved log loss on 52 historical games with an interval spanning zero, and regressed locally. See [value](V3_VALUE.md), [trade](V3_TRADE.md) and [audit](V3_REVIEW.md). The revised purchase rule flagged 16 of 253 executions before win exceptions, including seven from wins.
+- [Response model](V3_ADAPT.md) in 1f67701. The per-seat model improved log loss on 21/21 later games. Both chronological groups included a departure. Excluding the later departure and equally weighting the 20 remaining games, log loss fell from 0.42764 to 0.35656. Direct acceptance Brier improved from 0.04238 to 0.04118. Only explicit responses were labeled. Of 200 archived premium bids the adaptive policy changed 65, and 32 changes distinguished it from population-only ranking. No win claim.
+- Learning runner and tests in 63af7b3. Rebuilt all archived feature vectors from original filtered prefixes. Each fit used only completed earlier index blocks. Late evaluation against V2.2 yielded +15/−11 across 136 paired futures from 68 boards, +2.94 pp (board bootstrap −5.15 to +11.03). Always cancel gained three net wins. Last block lost one net win. General evaluation yielded +20/−19 in 318 pairs from 159 boards, +0.31 pp (−3.77 to +4.72). Always cancel lost eight net wins. Distinct training runs, overlapping boards. The feature-only margin comparator omits tactical safeguards. Model in f650840 reproduced exactly on a second fit. Its 51 switches across all 85 late prompts include training data. No promotion.
+- [Opening](V3_OPEN.md) at 85fec8b changed only 5/200 archived openings. The 3/20 changed ranked openings include both of the target examples. Do not infer a win effect.
+- Small new-world throughput pilot running one worker on battery. Six late boards, 48 pairs. Original pilot used the initial loop implementation before adding stronger restart validation. Never combine this pilot and reruns of the same seeds.
+
+Reproduce from the patched environment in OPENHEX.md with the original 200 stress traces in .local/ladder/v2stress. Use a separate output directory per immutable source version. Local metadata contains seat-filtered views. Do not commit output directories.
+
+```sh
+python -m evaluations.v3_loop .local/v3/late-archive
+python -m evaluations.v3_loop .local/v3/general-archive --panel general
+cmp .local/v3/late-archive/next.json evaluations/deal_data/v3_late.json
+python -m evaluations.v3_loop .local/v3/eight --smoke --worlds 8
+```
