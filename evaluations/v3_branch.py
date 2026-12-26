@@ -1,6 +1,7 @@
 """Intervene on one recorded disagreement and let all four seats replan."""
 import argparse
-from collections import Counter
+from time import perf_counter
+from math import isfinite
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from copy import deepcopy
 from functools import lru_cache
@@ -14,11 +15,19 @@ from .hexbridge import local
 from .v3_arena import Champion, opponents, save, fingerprint
 from .v3_memory import CachedSeat
 from .v3_loop import digest, freeze
-from .v3_restore import Archive
+from .v3_restore import Archive, ordered
 
 
 @lru_cache(1)
 def load(source):
+    cfg=json.loads((source/'manifest.json').read_text())
+    if (cfg['start']<131000000 or cfg['count']<=0 or cfg['start']+cfg['count']>132000000
+            or cfg['policies'][0]!='auctionv22'):
+        raise ValueError('Require a development grid')
+    if cfg.get('shared_control'):
+        panel=json.loads((source.parent/'manifest.json').read_text())
+        if not all((source.parent/name/'report.json').is_file() for name in panel['policies'][1:]):
+            raise ValueError('Unfinished panel')
     return Archive(source)
 
 
@@ -35,7 +44,9 @@ def future(root,key,seed):
     if initial_logs[root.hero]!=root.events:
         raise ValueError('Observer history changed')
 
+    world=digest([local.to_json(state),history])
     def play(move):
+        monitors={c:dict(calls=0,peak_ms=0.,partial=0,under_two=0) for c in initial_logs}
         logs = deepcopy(initial_logs)
         first = True
         class Replay(CachedSeat):
@@ -47,16 +58,29 @@ def future(root,key,seed):
                     if d!=root.view or hero!=root.hero:
                         raise ValueError('Mismatched root')
                     first=False
-                    return deepcopy(move)
-                return super().decide(d,hero,events,**kwargs)
+                    return deepcopy(ordered(move))
+                before=self.search_stats.copy()
+                start=perf_counter()
+                result=super().decide(d,hero,events,**kwargs)
+                elapsed=(perf_counter()-start)*1000
+                diff=self.search_stats-before
+                stats=monitors[hero]
+                stats['calls']+=1
+                stats['peak_ms']=max(stats['peak_ms'],elapsed)
+                stats['partial']+=int(diff['pairs']<diff['forks']*getattr(self.policy,'worlds',0))
+                stats['under_two']+=diff['under_two']
+                return result
         with patch.object(local,'Seat',Replay):
             row=local.run(seed,'expert',seat,hero_policy=Champion,rival_policy=rivals,
                           matched=True,initial=deepcopy(state),action_limit=6000)
         if first or row['hero']!=root.hero or row['winner'] not in initial_logs:
             raise ValueError('Censored trial')
         return dict(winner=row['winner'],won=int(row['winner']==root.hero),actions=row['actions'],
-                    turns=row['turns'],hero_peak_ms=row['hero_max_ms'],search=dict(row['search']))
-    return [play(move) for move in root.moves]
+                    turns=row['turns'],world=world,move=digest(move),monitors=monitors,
+                    hero_peak_ms=row['hero_max_ms'],search=dict(row['search']))
+    order=(seed%2,1-seed%2)
+    played={i:play(root.moves[i]) for i in order}
+    return [played[0],played[1]]
 
 
 def collect(args):
@@ -64,6 +88,9 @@ def collect(args):
     archive=load(source)
     key=archive._pairs[board]['key']
     root=archive.decision(board,step)
+    if (root.moves[0]['type'],root.moves[1]['type']) not in (
+            ('confirmTrade','cancelTrade'),('acceptTrade','rejectTrade'),('proposeTrade','rejectTrade')):
+        raise ValueError('Only recorded trade vetoes are supported')
     lineage=dict(board=board,step=step,hero=root.hero,key=key,turn=root.view['turnNumber'],
                  source=digest([root.board,root.view,root.events,root.moves]),
                  original=root.moves[0]['type'],alternative=root.moves[1]['type'])
@@ -86,7 +113,17 @@ def collect(args):
         trial=json.loads(path.read_text())
         if any(trial[k]!=v for k,v in info.items()) or len(trial['results'])!=2:
             raise ValueError('Unpaired future')
-        for a in trial['results']:
+        if len({a['world'] for a in trial['results']})!=1:
+            raise ValueError('World mismatch')
+        for move,a in zip(root.moves,trial['results'],strict=True):
+            if (a['move']!=digest(move) or not isinstance(a['search'],dict)
+                    or not isfinite(a['hero_peak_ms']) or a['hero_peak_ms']<0
+                    or set(a['monitors'])!=set(root.view['turnOrder'])
+                    or sum(m['calls'] for m in a['monitors'].values())!=a['actions']-1
+                    or any(not isfinite(m['peak_ms']) or m['peak_ms']<0 or
+                           not 0<=m['partial']<=m['calls'] or m['under_two']<0
+                           for m in a['monitors'].values())):
+                raise ValueError('Wrong move or missing telemetry')
             if (a['winner'] not in root.view['turnOrder'] or a['won']!=int(a['winner']==root.hero)
                     or a['actions']<1 or a['turns']<lineage['turn']):
                 raise ValueError('Invalid outcomes')

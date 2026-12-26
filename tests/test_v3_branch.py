@@ -38,6 +38,10 @@ class Branch(TestCase):
         load.return_value.decision.return_value=d
         play.return_value=[dict(won=0,winner='blue',actions=2,turns=61),
                            dict(won=1,winner='red',actions=2,turns=62)]
+        for a,move in zip(play.return_value,d.moves):
+            a.update(world='demo',move=v.digest(move),search={},hero_peak_ms=1.,
+                     monitors={c:dict(calls=int(c=='red'),peak_ms=1.,partial=0,under_two=0)
+                               for c in d.view['turnOrder']})
         with TemporaryDirectory() as directory:
             args=(None,Path(directory),4,99,2,130200000)
             v.collect(args)
@@ -46,7 +50,20 @@ class Branch(TestCase):
             v.collect(args)
             self.assertEqual(play.call_count,3)
             trial=json.loads(path.read_text())
+            trial['results'].reverse()
+            path.write_text(json.dumps(trial))
+            with self.assertRaisesRegex(ValueError,'Wrong move'):
+                v.collect(args)
+            trial['results'].reverse()
             trial['results'][0]['won']=1
             path.write_text(json.dumps(trial))
             with self.assertRaises(ValueError):
                 v.collect(args)
+
+    def test_reserve_admission_precedes_archive(self):
+        with TemporaryDirectory() as tmp,patch.object(v,'Archive',side_effect=AssertionError):
+            p=Path(tmp)
+            for start in [131999999,132000000,139000000]:
+                (p/'manifest.json').write_text(json.dumps(dict(start=start,count=16)))
+                with self.assertRaisesRegex(ValueError,'development grid'):
+                    v.load(p)

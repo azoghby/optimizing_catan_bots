@@ -34,7 +34,7 @@ def _actor(raw):
     return next((c for c in order if local.eligible(raw, c)), None)
 
 
-def _action(move, actor):
+def ordered(move):
     # Arena JSON sorts object keys. Recreate Seat.amounts insertion order
     # before the engine adds trade receipts to its theft sampling list.
     if move['type'] == 'proposeTrade':
@@ -44,7 +44,11 @@ def _action(move, actor):
             if ordered != move[k]:
                 raise ValueError('unexpected resource')
             move[k] = ordered
-    return local._action_from_json(dict(local.normalize_action_fields(move), player=actor))
+    return move
+
+
+def _action(move, actor):
+    return local._action_from_json(dict(local.normalize_action_fields(ordered(move)), player=actor))
 
 
 def _private_check(view, history, hero):
