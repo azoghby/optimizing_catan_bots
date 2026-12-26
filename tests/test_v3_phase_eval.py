@@ -3,7 +3,14 @@ from unittest.mock import patch
 
 import numpy as np
 
-from evaluations import v3_phase_eval as phase
+from unittest import SkipTest
+
+try:
+    from evaluations import v3_phase_eval as phase
+except ModuleNotFoundError as error:
+    if error.name != 'openhex':
+        raise
+    raise SkipTest('Optional OpenHex reference engine required') from error
 
 
 class PublicForecastTests(unittest.TestCase):

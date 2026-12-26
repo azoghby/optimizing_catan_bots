@@ -2,7 +2,14 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from openhex import DevCard, PlayerColor
+from unittest import SkipTest
+
+try:
+    from openhex import DevCard, PlayerColor
+except ModuleNotFoundError as error:
+    if error.name != 'openhex':
+        raise
+    raise SkipTest('Optional OpenHex reference engine required') from error
 
 from evaluations import v3_restore as replay
 from evaluations.v3_trade_cases import available, realized, terms

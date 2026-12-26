@@ -5,7 +5,14 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from evaluations import v3_restore as restore
+from unittest import SkipTest
+
+try:
+    from evaluations import v3_restore as restore
+except ModuleNotFoundError as error:
+    if error.name != 'openhex':
+        raise
+    raise SkipTest('Optional OpenHex reference engine required') from error
 
 
 class RestoreTests(TestCase):

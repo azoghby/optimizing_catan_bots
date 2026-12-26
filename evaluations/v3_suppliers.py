@@ -157,9 +157,9 @@ def premium_without_access(row):
 
 def renewed(folder, rows):
     """Only admit finished eight-world panels on these exact historical prompts."""
-    from .v3_loop import digest
     if not (folder / 'report.json').is_file():
         raise ValueError('Require completed panel')
+    from .v3_loop import digest
     manifest = json.loads((folder / 'manifest.json').read_text())
     if (manifest['panel'] != 'late' or manifest['worlds'] != 8 or manifest['smoke']
             or manifest['archive'] != digest(rows) or manifest['roots'] != len(rows)):

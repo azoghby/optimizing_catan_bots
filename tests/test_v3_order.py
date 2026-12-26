@@ -5,7 +5,14 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from evaluations import v3_order as order
+from unittest import SkipTest
+
+try:
+    from evaluations import v3_order as order
+except ModuleNotFoundError as error:
+    if error.name != 'openhex':
+        raise
+    raise SkipTest('Optional OpenHex reference engine required') from error
 
 SEATS = ('red', 'blue', 'white', 'orange')
 

@@ -2,10 +2,17 @@
 from itertools import permutations, product
 from unittest import TestCase
 
-from evaluations import v3_order as order
-from evaluations.goal_inference import INDEX, _replay
-from evaluations.v3_restore import _actor
-from tests import test_v3_stale as stale
+from unittest import SkipTest
+
+try:
+    from evaluations import v3_order as order
+    from evaluations.goal_inference import INDEX, _replay
+    from evaluations.v3_restore import _actor
+    from tests import test_v3_stale as stale
+except ModuleNotFoundError as error:
+    if error.name != 'openhex':
+        raise
+    raise SkipTest('Optional OpenHex reference engine required') from error
 
 SEATS = ('red', 'blue', 'white', 'orange')
 

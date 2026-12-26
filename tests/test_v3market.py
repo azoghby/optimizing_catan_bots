@@ -1,6 +1,7 @@
 """Condition a selective retry on earlier public replies and plausible stock."""
 from collections import Counter
 import unittest
+from importlib.util import find_spec
 from unittest.mock import Mock, patch
 
 from catanatron import Color
@@ -45,6 +46,7 @@ class SelectiveRetry(unittest.TestCase):
             doc['events'] = HISTORY + doc['events']
             self.assertEqual(inspect(doc)[5]['status'], 'retain')
 
+    @unittest.skipUnless(find_spec('openhex'), 'Optional OpenHex reference engine required')
     def test_third_party_stolen_card_remains_unknown(self):
         prefix = [dict(type='resourcesProduced', production={'orange': {'ore': 1, 'brick': 1}})]
         def steal(card):

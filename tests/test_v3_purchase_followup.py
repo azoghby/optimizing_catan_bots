@@ -1,9 +1,16 @@
 from collections import Counter
 from unittest import TestCase
 
-from evaluations.v3_purchase_followup import (
-    Bounds, DRAW, PROJECTS, affected, contrast, label, terms,
-)
+from unittest import SkipTest
+
+try:
+    from evaluations.v3_purchase_followup import (
+        Bounds, DRAW, PROJECTS, affected, contrast, label, terms,
+    )
+except ModuleNotFoundError as error:
+    if error.name != 'openhex':
+        raise
+    raise SkipTest('Optional OpenHex reference engine required') from error
 
 
 class PurchaseFollowupTests(TestCase):
