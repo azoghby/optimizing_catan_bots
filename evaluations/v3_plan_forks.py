@@ -1,5 +1,6 @@
 """Filtered draw vs save prompts. No policy overrides and no future outcomes."""
 from collections import Counter
+from time import monotonic
 
 from catanatron import state_functions as sf
 from catanatron.models.enums import ActionPrompt, ActionType as T
@@ -26,13 +27,15 @@ def _recipe(hand):
     return all(h >= d for h, d in zip(hand, DEVELOPMENT))
 
 
-def _fresh(s, hero, hand, memory):
-    """Reject consecutive affordable passes. Reconcile the hero's ledger only."""
+def _fresh(s, hero, hand, memory, *, first_only=False):
+    """Optionally stop after any prior small-hand purchase or affordable pass."""
     rolls = sum(r.action.color == hero and r.action.action_type == T.ROLL for r in s.action_records)
     if memory is None:
         return (rolls == 1 and sum(r.action.color == hero and r.action.action_type == T.BUILD_SETTLEMENT
                                   for r in s.action_records) == 2
-                and not any(r.action.color == hero and r.action.action_type == END for r in s.action_records))
+                and not any(r.action.color == hero and
+                            (r.action.action_type == END or (first_only and r.action.action_type == DRAW))
+                            for r in s.action_records))
     events = getattr(memory, '_messages', memory)
     if not isinstance(events, (list, tuple)):
         return False
@@ -44,6 +47,11 @@ def _fresh(s, hero, hand, memory):
         if kind in ('playerLeft', 'gameWon'):
             return False
         if actor == name:
+            # Test before subtracting a purchase. This conservative proxy skips
+            # later chances even if an earlier prompt failed a tactical gate.
+            if (first_only and kind in ('devCardBought', 'turnEnded')
+                    and sum(cards.values()) < min(7, s.discard_limit) and _recipe(bundle(cards))):
+                return False
             if kind == 'setupSettlementPlaced':
                 homes += 1
             elif kind == 'diceRolled':
@@ -91,10 +99,14 @@ def _quality(s, hero):
     return values
 
 
-def _forecast(law, hand, bank, limit, prices, values):
-    states = outcomes(law, hand, bank, limit)
+def _forecast(law, hand, bank, limit, prices, values, deadline=None):
+    states = outcomes(law, hand, bank, limit, deadline=deadline)
+    if states is None:
+        return
     city = site = best = 0.
-    for (cards, stock), mass in states.items():
+    for i, ((cards, stock), mass) in enumerate(states.items()):
+        if deadline is not None and i%16==0 and monotonic()>=deadline:
+            return
         upgrade = expand = 0.
         for cost, quality in values.items():
             if funded(cards, stock, prices, cost):
@@ -109,8 +121,10 @@ def _forecast(law, hand, bank, limit, prices, values):
     return city / total, site / total, best / total, 1 - sum(states.values()) / total
 
 
-def fork(game, hero, actions, incumbent_move, memory=None):
+def fork(game, hero, actions, incumbent_move, memory=None, *, deadline=None, first_only=False):
     """Expose one legal alternative and fixed draw/save features, or abstain."""
+    if deadline is not None and monotonic()>=deadline:
+        return
     s = game.state
     if (game.vps_to_win != 10 or len(s.colors) != 4 or s.is_initial_build_phase
             or s.is_discarding or s.is_road_building or s.is_resolving_trade
@@ -131,7 +145,7 @@ def fork(game, hero, actions, incumbent_move, memory=None):
             or not _recipe(hand) or min(bank) < 0):
         return
     try:
-        if not _fresh(s, hero, hand, memory):
+        if not _fresh(s, hero, hand, memory, first_only=first_only):
             return
     except (AttributeError, KeyError, TypeError, ValueError):
         return  # A missing actor-visible transfer cannot support a hold.
@@ -153,13 +167,13 @@ def fork(game, hero, actions, incumbent_move, memory=None):
     if not values:
         return
     law = production(s.board, hero)
-    save = _forecast(law, hand, bank, s.discard_limit, prices, values)
-    if save[3] > .20 or save[2] <= 0:
+    save = _forecast(law, hand, bank, s.discard_limit, prices, values, deadline=deadline)
+    if save is None or save[3] > .20 or save[2] <= 0:
         return
     left = tuple(h - d for h, d in zip(hand, DEVELOPMENT))
     stock = tuple(b + d for b, d in zip(bank, DEVELOPMENT))
-    buy = _forecast(law, left, stock, s.discard_limit, prices, values)
-    if save[2] <= buy[2]:
+    buy = _forecast(law, left, stock, s.discard_limit, prices, values, deadline=deadline)
+    if buy is None or save[2] <= buy[2]:
         return
     income = sum(weight * sum(n for _, n, _, _ in claims) for claims, weight in law)
     need = max(3, 1 + max(sf.get_played_dev_cards(s, c, 'KNIGHT') for c in rivals))

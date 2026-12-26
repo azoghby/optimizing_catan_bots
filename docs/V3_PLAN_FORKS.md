@@ -31,3 +31,20 @@ Both arms enumerate four independent fair dice rolls on the same fixed board, co
 ## Reproduction
 
 Run `python -m unittest tests.test_v3_plan_forks` and `PYTHONHASHSEED=0 python -m evaluations.v3_plan_forks` with the repository's OpenHex reference and Catanatron paths. The archive audit checks completed comparisons, replays recorded actions in order, passes the hero-filtered prefix before each decision, then independently checks the proposed opposite action against the reference engine. No alternative is executed. Counts apply to recorded incumbents. The teacher should separately require reproducibility under its intended V2.2 decision configuration, validate both actions after hidden-state resampling, and sample one position per board or group repeated positions by board.
+
+## Completed control coverage
+
+All **971 proposed alternatives** passed independent reference validation across 384 completed controls. The denominator includes active, unencumbered draws and passes with a recipe in hand before applying the stricter gates. A board can contribute multiple decisions.
+
+| Archive | Considered | Eligible draw / pass | Boards with a fork | First draw / pass | Eligible by actual points 2 / 3 / 4 / 5 / 6 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| panel1 | 686 | 307 / 12 | 122 of 128 | 114 / 8 | 111 / 67 / 66 / 39 / 36 |
+| trade256 | 1,453 | 618 / 34 | 236 of 256 | 220 / 16 | 240 / 147 / 101 / 87 / 77 |
+
+Of 971 decisions, saving increased the forecast probability of a city in 886 and of a site in 578. These groups overlap. The gate already selects for economic upside, so these counts cannot establish a strategic advantage. The first eligible decision was a purchase on 334 of 358 covered boards. A teacher trained only on first decisions would have little evidence about reversing voluntary passes. It may also miss later strategic pivots. Keep these as distinct evaluation questions.
+
+Observed feature extraction for eligible decisions took 22.36 / 46.13 / 426.03 ms on panel1 and 16.26 / 45.63 / 196.97 ms on trade256 (median / p95 / maximum, one worker on a shared machine). These are wall times excluding reconstruction and the original decision. There is no internal time limit. A live integration would need to reserve time or abstain before forecasting.
+
+## Runtime guard
+
+The research Strategy now allows 150 ms for the optional comparison, capped at 1.1 s from the beginning of the decision. Both forecasts must finish. The first-only guard abstains after an earlier purchase or affordable pass below the hand limit even if the earlier action would not have met every trigger. It retained 118/122 first opportunities in panel1, 111 purchases and seven passes. On 20 archived public games this proxy retained all 19 first opportunities and excluded all 26 subsequent prompts. The unrestricted policy retains the prior consecutive-pass safeguard. The training audit uses no wall clock cutoff.
