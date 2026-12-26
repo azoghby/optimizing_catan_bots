@@ -74,6 +74,8 @@ def measures(game):
                 or trades['own_turn'] != acts['confirmTrade']
                 or trades['acceptances'] != acts['acceptTrade']):
             raise ValueError('Market and action ledgers disagree')
+    if m['bank_got']!=own['tradeWithBank']:
+        raise ValueError('Hero imports must match single-card bank moves')
     if totals['net_cards'] or totals['own_turn'] != totals['other_turn']:
         raise ValueError('Domestic exchanges do not balance')
     hero_turns = (turns + 3 - seat) // 4

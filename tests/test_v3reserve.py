@@ -18,7 +18,10 @@ class ReserveTests(TestCase):
         distribution = {((0, 0, 6, 2, 5), BANK): 18, ((0, 0, 4, 2, 5), BANK): 18}
         self.assertEqual(value(distribution, PRICES, [], 1, INF), Chance(.5, .5))
         no_ore = (19, 19, 19, 19, 0)
-        self.assertEqual(value({((0, 0, 6, 2, 5), no_ore): 36}, PRICES, [], 1, INF), Chance(0, 0))
+        self.assertEqual(value({((0, 0, 6, 2, 5), no_ore): 36}, PRICES, [], 1, INF), Chance(1, 1))
+        # With only two ore we cannot pay even for the first city.
+        self.assertEqual(value({((0, 0, 8, 4, 2), no_ore): 36}, PRICES, [], 1, INF), Chance(0, 0))
+        self.assertEqual(value({((0, 0, 2, 4, 5), no_ore): 36}, PRICES, [], 1, INF), Chance(1, 1))
 
     def test_union_counts_winning_outcomes_once(self):
         distribution = {(TWO_CITIES, BANK): 12, ((2, 2, 2, 2, 0), BANK): 24}

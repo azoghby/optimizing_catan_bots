@@ -23,13 +23,20 @@ class Chance:
     any_finish: float
 
 
+def two_cities(cards,prices,bank):
+    # Reserve both costs. The first payment restocks ore and wheat for
+    # imports before the second city. Each initial deficit must fit the bank.
+    replenished = tuple(b+c for b,c in zip(bank,CITY))
+    return not shortage(cards,TWO_CITIES,prices,replenished)
+
+
 def value(distribution, prices, menu, rolls, deadline):
     """An outcome that pays for multiple finishes counts once."""
     cities = wins = 0
     for i, ((cards, bank), weight) in enumerate(distribution.items()):
         if i % 16 == 0 and monotonic() >= deadline:
             return None
-        if not shortage(cards, TWO_CITIES, prices, bank):
+        if two_cities(cards,prices,bank):
             cities += weight
             wins += weight
         elif any(not shortage(cards, cost, prices, bank) for cost in menu):
@@ -61,7 +68,7 @@ def compare(state, hero, move, deadline):
     bank = tuple(state.resource_freqdeck)
     prices = rates(state.board, hero)
     first = outcomes(law, hand, bank, state.discard_limit, rolls, deadline=deadline)
-    if not first or not any(not shortage(h, TWO_CITIES, prices, b) for h, b in first):
+    if not first or not any(two_cities(h,prices,b) for h, b in first):
         return
     second = outcomes(law, after, bank, state.discard_limit, rolls, deadline=deadline)
     if second is None:

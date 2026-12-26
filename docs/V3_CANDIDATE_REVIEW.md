@@ -1,0 +1,27 @@
+# Independent candidate review
+
+At `14de61a` I recommend **keeping Auction V2.2 frozen**. Growth and Market are suitable for separate exploratory screens. Correct the Reserve funding test before relying on it. The market report is useful for diagnosis. None of these checks establishes a win advantage.
+
+I reviewed the policy hooks, projection, event filters, payment helpers and local engine rules. All 23 tests in `tests.test_v3growth`, `tests.test_v3market`, `tests.test_v3reserve` and `tests.test_v3_market_report` passed. I also read the completed four-board Adapt pilot and ran small arithmetic and in-memory record checks. No new games or reserved boards were used.
+
+## Reserve can miss a winning sequence
+
+With two settlements available to upgrade, a 2:1 sheep port, two sheep, four wheat, five ore and zero ore in the bank, [Reserve](../evaluations/goal_v3reserve.py) gave the single outcome zero mass for two cities. Two successive calls to `fund(CITY, ...)` succeeded. The first city returns three ore to the bank. Trading the sheep for one ore then pays for the second city. This affects both the early check in `compare` and the probability in `value`. It can miss a protected finish or overstate the harm from trading.
+
+Use one shared two-city test. With fixed port prices and true surplus reserved across both payments, add one city's cost to the available stock for the combined shortage check. For each resource with unit cost c, hand h and bank b, the first upgrade requires h + b ≥ c. The second requires h + b + c ≥ 2c, the same condition. Verify that two sheep suffice in the example, one sheep fails and two ore with zero stock still cannot fund the first upgrade. Compare staged affordability against small exhaustive payment cases. Keep other alternatives labeled as approximate. The existing menu caps road depth and second edges, and aggregate costs omit intermediate bank returns and new ports.
+
+The responder pays the second half of the presented terms for both accepts and counters. Only an available rejection can replace V2.2's move. The union counts each roll sequence once. Test counters separately, including cases where rejection is unavailable. The historical audit selected executed original acceptances and found a change only on the motivating example. It gives no independent evidence about counteroffers.
+
+## Growth and Market
+
+- [Growth](../evaluations/goal_v3growth.py) requires a legal listed purchase or a single listed exchange. Six structures with four upgrades already reach ten. Capping the compatible site search there is sound under fixed awards and one-road access. Private points are the actor's own. Opponent development faces and draw order are absent from the prior. Check the next actual decision after every bank intervention. The historical audit found 58 exchanges among 59 interventions and probed follow-through with search disabled. Measure interrupted draws, delayed cities and extra offers under normal search. A first road can likewise replenish a depleted bank before settlement payment.
+- [Market](../evaluations/goal_v3market.py) filters the incumbent shortlist only after a strictly better offer was unanimously rejected. The original city guard still ranks surviving terms. The proven finish hook runs first. Explicit replies are grouped by supplier and card counts across proposers and resource types. Silence is censored. A single premium acceptance still clears the exception after 43 other replies to that price, provided the supplier has enough sampled stock. The prior already includes unaffordable offers, so weighting by supply again is heuristic. Check calibration by supply band and distinguish accepted, confirmed and substituted prices. Compare strict removal, supplier exceptions alone and full reranking on separate development boards.
+- I found no new opponent-private or future inputs on the normal filtered path. The retrospective market sampler replays evidence without the live projection's final own-hand, bank and seat-size checks. Compare sampled support with the live observer on the same prefixes before attributing differences to bidding. Keep retrospective filters and later execution labels outside the actor.
+
+## Timing and reporting gates
+
+Growth and Reserve start their additional 40 ms after the baseline. The deadline is cooperative. Site enumeration, initial affordability scans and work between yielded road lines can overrun it. Market repeats posterior and reply processing without a separate deadline. Log full decision tails, time spent in added work and deadline abstentions. Check unchanged decisions with the hooks disabled and replay changed actions under the intended cache and search settings.
+
+[The market report](../evaluations/v3_market_report.py) reproduced the saved pilot. Changing one hero's `bank_got` from eight to 100,000 in memory still passed both ledger checks and arena summary reproduction. Check hero imports against `tradeWithBank` for the current one-import bridge. Other clients can batch imports. Verify source lineage, failure logs and action digests separately. Report paired denominator coverage and zero-deal games. Own deals per offer includes counterprices, and outcome-conditioned groups are descriptive.
+
+Require the [predeclared paired confirmation](AUCTION_V3_PROGRESS.md) against V2.2 for any promotion. Preserve unchanged boards in the denominator and count actual first interventions separately from repeated prompts. Keep the original offline and ranked defaults until the full gates pass.

@@ -53,6 +53,12 @@ class MarketReportTest(TestCase):
     def write(self, filename, value):
         (self.folder / filename).write_text(json.dumps(value))
 
+    def test_inflated_imports(self):
+        g = self.rows[0]['games'][ARMS[0]]
+        g['market'][g['hero']]['bank_got']=100000
+        with self.assertRaises(ValueError):
+            market.measures(g)
+
     def test_closed_trial_groups_and_equal_board_weights(self):
         with patch.object(market.arena, 'game', side_effect=AssertionError('must remain offline')):
             groups = market.analyze(self.folder)['groups']

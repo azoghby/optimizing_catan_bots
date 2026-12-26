@@ -33,3 +33,7 @@ PYTHONHASHSEED=0 python -m evaluations.goal_v3reserve_audit
 ```
 
 Use the patched environment and local live22 replay archive. The audit reconstructs the active dice state from each prefix and projects a filtered observer view with the original offer and prior replies. It isolates that offer and excludes pending counters, unexecuted offers and confirmations. V2.2 reproduced all 75 sampled accepts. The model never receives future events or opponents' hidden cards. The audit selects executed trades retrospectively, so it cannot estimate live acceptance rates.
+
+## Independent review correction
+
+Two upgrades happen sequentially. With four wheat, five ore, two sheep, a sheep port and no bank ore, the first city returns three ore. The port can then supply the sixth ore. The corrected test reserves both payments and credits the bank with one city cost for the second exchange. If fewer than three ore are available from the starting hand and bank together, the test still fails. The historical replay check used the original calculation. Repeat the audit before any strength claim.
