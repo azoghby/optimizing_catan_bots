@@ -30,7 +30,7 @@ class Candidate(Frozen):
         if move.action_type!=T.CONFIRM_TRADE or game.vps_to_win!=10 or len(game.state.colors)!=4:
             return move
         state, hero, partner = game.state,self.color,move.value[-1]
-        if (not state.acceptees[state.colors.index(partner)] or
+        if (state.num_turns<20 or not state.acceptees[state.colors.index(partner)] or
                 sf.get_visible_victory_points(state,partner)<7 or
                 sf.player_can_play_dev(state,hero,'MONOPOLY')):
             return move

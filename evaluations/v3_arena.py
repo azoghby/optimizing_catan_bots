@@ -65,7 +65,7 @@ def game(policy, key):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.times = []
-            self.early = self.partial = 0
+            self.early = self.partial = self.requests = 0
             self.started = None
             seats.append(self)
         def decide(self, *args, **kwargs):
@@ -77,6 +77,7 @@ def game(policy, key):
             self.times.append(round((perf_counter()-t)*1e6))
             moves.update(json.dumps([args[1] if len(args)>1 else None, result], sort_keys=True).encode())
             diff = self.search_stats - before
+            self.requests += int(diff['forks']>0)
             self.partial += int(diff['pairs'] < diff['forks'] * getattr(self.policy, 'worlds', 0))
             active = None
             if self.started is not None:
@@ -92,7 +93,7 @@ def game(policy, key):
         timings.append(dict(moves=len(times), peak=max(times, default=0),
                              over_budget=sum(t >= 1250000 for t in times),
                              missing=stats['forks']*getattr(player.policy,'worlds',0)-stats['pairs'],
-                             partial_moves=player.partial, early=player.early, forks=stats['forks'],
+                             requests=player.requests, partial_moves=player.partial, early=player.early, forks=stats['forks'],
                              under_two=stats['under_two'], offturn=stats['offturn_finish'],
                              fallback=stats['offturn_finish']+stats['under_two']+player.early))
     row.update(actions_sha256=moves.hexdigest(),policy=policy,field=field,us=seats[seat].times,monitors=timings)
@@ -127,7 +128,7 @@ def outcome(r):
 def report(records, keys, policies):
     checked(records, keys, policies)
     stats = {}
-    metrics = ('missing','fallback','over_budget','partial_moves','early','forks','under_two','offturn')
+    metrics = ('missing','fallback','over_budget','requests','partial_moves','early','forks','under_two','offturn')
     for name in policies:
         games = [p['games'][name] for p in records]
         durations = np.array([v for g in games for v in g['us']])/1000

@@ -13,7 +13,7 @@ class ReviewTests(TestCase):
         self.summary = dict(ci_pp=[.2,4], p=.01, fields=dict(a=1,b=1,c=0,d=-3),
                             seats=dict(a=1,b=-5,c=1,d=1), arms={
             arm:dict(moves=1000, latency_ms=[1,12,100,400],
-                     hero=dict(forks=200,partial_moves=0,under_two=0,early=0,fallback=0))
+                     hero=dict(requests=200,forks=200,partial_moves=0,under_two=0,early=0,fallback=0))
             for arm in self.arms})
 
     def test_rare_failures_and_latency(self):

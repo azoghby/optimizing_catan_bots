@@ -1,6 +1,8 @@
 """Replay every discordant board, audit saved timings and apply the V3 protocol."""
 import argparse
 import json
+import os
+import re
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 
@@ -12,6 +14,8 @@ def load(path):
 
 
 def audit(folder):
+    if os.getenv('PYTHONHASHSEED')!='0':
+        raise ValueError('Use PYTHONHASHSEED=0')
     config = load(folder/'manifest.json')
     if config['digest'] != fingerprint():
         raise ValueError('Restore the original sources and models before replay')
@@ -23,12 +27,17 @@ def audit(folder):
         raise ValueError('Report differs from the underlying pairs')
     for row in rows:
         for game in row['games'].values():
-            if len(game['actions_sha256'])!=64:
+            if not re.fullmatch(r'[0-9a-f]{64}', game['actions_sha256']):
                 raise ValueError('Missing trace digest')
             for m in game['monitors']:
                 if any(type(m[k])!=int or m[k]<0 for k in
-                       ('moves','missing','partial_moves','under_two','forks','offturn','early','peak','over_budget')):
+                       ('moves','fallback','requests','missing','partial_moves','under_two','forks','offturn','early','peak','over_budget')):
                     raise ValueError('Bad safety counter')
+                if (m['fallback']!=m['early']+m['under_two']+m['offturn'] or
+                        m['partial_moves']>m['requests'] or m['requests']>m['forks']):
+                    raise ValueError('Inconsistent search telemetry')
+            if not game['us'] or any(type(t)!=int or t<0 for t in game['us']):
+                raise ValueError('Invalid latency')
             hero = game['monitors'][game['seat']]
             if hero['peak']!=max(game['us']) or hero['over_budget']!=sum(t>=1250000 for t in game['us']):
                 raise ValueError('Wrong latency counters')
@@ -47,7 +56,7 @@ def reasons(summary,policies):
     p99 = control['latency_ms'][2]
     if trial['latency_ms'][2] > max(p99*1.25,p99+25) or trial['latency_ms'][3]>=3000:
         problems.append('latency')
-    for key,denom in [('partial_moves','forks'),('under_two','forks'),('early','moves'),('fallback','moves')]:
+    for key,denom in [('partial_moves','requests'),('under_two','forks'),('early','moves'),('fallback','moves')]:
         def rate(arm):
             return arm['hero'][key] / max(1,arm['moves'] if denom=='moves' else arm['hero'][denom])
         if rate(trial)-rate(control)>.005:

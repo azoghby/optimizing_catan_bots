@@ -15,6 +15,7 @@ except ModuleNotFoundError as exc:
 class ConfirmationTests(TestCase):
     def test_winning_road_precedes_model(self):
         g,h,r = road_position()
+        g.state.num_turns=40
         set_public_points(g,r,7)
         g.execute(Action(h,T.OFFER_TRADE,SHEEP_WOOD))
         answer(g,r)
@@ -29,6 +30,7 @@ class ConfirmationTests(TestCase):
     def test_use_legal_cancel_only_on_supported_original(self):
         g,h,r = road_position()
         set_public_points(g,h,3)
+        g.state.num_turns=40
         set_public_points(g,r,7)
         g.execute(Action(h,T.OFFER_TRADE,SHEEP_WOOD))
         answer(g,r)
