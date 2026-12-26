@@ -4,6 +4,7 @@ from concurrent.futures import ProcessPoolExecutor,as_completed
 from copy import deepcopy
 from dataclasses import asdict
 import json
+from math import isfinite
 import os
 from pathlib import Path
 import subprocess
@@ -82,6 +83,13 @@ def contrast(args):
                 or [a['move'],b['move']]!=list(map(digest,MOVES))):
             raise ValueError('Diverged arm assignment or initial state')
         for outcome in (a,b):
+            if (set(outcome['monitors'])!=set(root.view['turnOrder'])
+                    or outcome['actions']<2 or outcome['turns']<root.view['turnNumber']
+                    or not 0<=outcome['hero_peak_ms']<float('inf')
+                    or any(m['calls']<0 or not 0<=m['partial']<=m['calls']
+                           or m['under_two']<0 or m['peak_ms']<0 or not isfinite(m['peak_ms'])
+                           for m in outcome['monitors'].values())):
+                raise ValueError('Missing continuation telemetry')
             if (outcome['won']!=int(outcome['winner']==root.hero)
                     or outcome['winner'] not in root.view['turnOrder']
                     or outcome['actions']!=1+sum(m['calls'] for m in outcome['monitors'].values())):
@@ -111,7 +119,9 @@ def run(source,folder,workers=1,worlds=8,limit=None,collect_only=False):
     folder.mkdir(exist_ok=True,parents=True)
     if (folder/'SOURCE_DRIFT').exists() or (not (folder/'manifest.json').exists() and any(folder.iterdir())):
         raise ValueError('Unattributed work')
-    config=dict(source=cfg,base=base,worlds=worlds,limit=limit,keys=list(KEYS),digest=fingerprint(),
+    control=digest([[p['key'],p['games']['auctionv22']['board_id'],p['games']['auctionv22']['trace']]
+                    for p in pairs])
+    config=dict(source=cfg,trace_digest=control,base=base,worlds=worlds,limit=limit,keys=list(KEYS),digest=fingerprint(),
                 revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
     freeze(folder/'manifest.json',config)
     roots=folder/'roots'
@@ -121,11 +131,15 @@ def run(source,folder,workers=1,worlds=8,limit=None,collect_only=False):
             jobs={pool.submit(locate,(i,p['games']['auctionv22'])):roots/f"{p['key'][0]}.json"
                   for i,p in enumerate(pairs) if not (roots/f"{p['key'][0]}.json").exists()}
             for j in as_completed(jobs):
-                freeze(jobs[j],json.loads(json.dumps(j.result())))
+                record=json.loads(json.dumps(j.result()))
+                freeze(jobs[j],dict(record,checksum=digest(record)))
             pending=[]
             for i,p in enumerate(pairs):
                 key=p['key']
-                raw=json.loads((roots/f'{key[0]}.json').read_text())['root']
+                record=json.loads((roots/f'{key[0]}.json').read_text())
+                if record.pop('checksum')!=digest(record):
+                    raise ValueError('Damaged prompt')
+                raw=record['root']
                 if raw:
                     if raw['index']!=i or raw['hero']!=p['games']['auctionv22']['hero']:
                         raise ValueError('Changed root')
