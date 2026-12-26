@@ -27,7 +27,7 @@ python -m unittest tests.test_v3path
 PYTHONHASHSEED=0 OPENBLAS_NUM_THREADS=1 python -m evaluations.goal_v3path_audit
 ```
 
-## Historical evidence
+## Historical evidence before the stock correction
 
 Across seeds 96230000–96230199, the audit reconstructed 1,751 historical Sites purchases. A second direct alternative and the safety conditions were present 212 times. Of 7,440 initial projected paths, 3,007 reached ten within the horizon. The first screen suggested six changes on six boards. On the same positions with a separate stream of 64 scenarios, only one improvement was clearly larger than its sampling error. These diagnostics informed the addition of a second stage. The 32-scenario repeat gate retained that single change. All archive results are development evidence.
 
@@ -54,3 +54,9 @@ Run `python -m evaluations.goal_v3path_audit --examples` to reproject the first 
 Projected opponents neither trade nor expand. Outside bank flows, award retakes and robber targeting are held fixed. Passive opponents leave more open land and deck stock than a real table would. Knight and VP draws have direct effects. Other draws consume cards without a simulated effect, potentially biasing comparisons against development. A continuation considers only linked roads, one draw per projected turn and a narrow set of productive targets. The 64- and 128-scenario probes use new dice and draw streams on the same boards, so they cannot measure generalization or playing strength.
 
 Eight targeted tests cover projection isolation, hidden assignment and deck-order invariance, growth and connected-building transitions, stock and discard limits, Knight timing, protected proof windows, paired thresholds, fresh confirmation and deadline fallback. Keep the challenger isolated. The tiny number of verified switches makes a broad promotion claim especially weak. A more informative next test would sample eligible city-versus-draw positions prospectively and compare both actions with responding opponents.
+
+## Linked payment correction
+
+The initial archive numbers above predate this correction. No historical rerun or strength claim accompanies the fix. A road and settlement share wood and brick. If a combined upfront bank payment would fail for either resource, the planner now reserves the settlement inputs already held, pays for the road and returns its cost to the bank, then funds the settlement from the updated stock.
+
+A regression uses real setup actions on a sheep port, one wood, two brick, three sheep and one wheat, with zero wood at the bank. The actor builds a connected road, trades two sheep for the returned wood, then settles at the newly reachable site. The engine validates each action, including the distance rule. The final hand is empty. Bank counts in wood, brick, sheep, wheat and ore order are 1, 19, 19, 19 and 19, matching the projection exactly. Further checks cover an unfundable first road, a required sheep that cannot also pay for an import, a brick shortage and an import before each purchase. All ten path tests passed.

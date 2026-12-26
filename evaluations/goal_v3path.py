@@ -9,7 +9,7 @@ from catanatron import state_functions as sf
 from catanatron.models.enums import Action, ActionType as T, RESOURCES
 
 from bots.endgame import rates
-from bots.land_strategy import CITY, DEVELOPMENT, ROAD_SETTLEMENT, SETTLEMENT
+from bots.land_strategy import CITY, DEVELOPMENT, ROAD, ROAD_SETTLEMENT, SETTLEMENT
 from bots.player import unseen_development
 from bots.turn_search import fund
 from bots.v20_5 import PlanningBoard
@@ -65,6 +65,22 @@ class Layout:
                     amount = 1 + int(kind == 'CITY')
                     self.payout[t.number].extend([i] * amount)
                     self.income[i] += amount * (6 - abs(7 - t.number))
+
+    def payment(self, cost, hand, bank):
+        """Return the post-build hand and bank, including staged road imports."""
+        if cost == ROAD_SETTLEMENT and (hand[0] + bank[0] < 2 or hand[1] + bank[1] < 2):
+            # Hold the settlement inputs we already have beyond the road cost.
+            # The road must be payable before its wood or brick can return.
+            reserve = tuple(min(s, max(0, h - r)) for h, r, s in zip(hand, ROAD, SETTLEMENT))
+            spendable = tuple(h - n for h, n in zip(hand, reserve))
+            paid = fund(ROAD, spendable, bank, self.prices, self.income)
+            if not paid:
+                return None
+            left, bank, _ = paid
+            hand = tuple(h + n for h, n in zip(left, reserve))
+            cost = SETTLEMENT
+        paid = fund(cost, hand, bank, self.prices, self.income)
+        return paid[:2] if paid else None
 
     def build(self, cost, node, edge=None):
         key = cost, node, edge
@@ -175,12 +191,12 @@ class Planner:
                     if not drew and bought < len(world.deck):
                         menu = menu + [(DEVELOPMENT, None, None)]
                 for cost, node, edge in menu:
-                    payment = fund(cost, hand, bank, layout.prices, layout.income)
+                    payment = layout.payment(cost, hand, bank)
                     if payment:
                         break
                 else:
                     break
-                hand, bank, _ = payment
+                hand, bank = payment
                 if cost == DEVELOPMENT:
                     face = world.deck[bought]
                     bought += 1

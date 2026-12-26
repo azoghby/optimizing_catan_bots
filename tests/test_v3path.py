@@ -119,3 +119,60 @@ class PathTests(TestCase):
                 self.assertEqual(confirm(self.s, self.hero, self.draw, other, INF), self.draw)
         with patch('evaluations.goal_v3path.compare', return_value=[[miss]*32, [win]*32]):
             self.assertEqual(confirm(self.s, self.hero, self.draw, other, INF), other)
+
+    def test_road_replenishes_wood_before_port_import_and_settlement(self):
+        from catanatron import Color, Game
+        from catanatron.models.enums import Action
+        from bots.player import BotPlayer
+        from evaluations.hexbridge.agent import connected
+
+        game = Game([BotPlayer(c) for c in Color], seed=1)
+        s = game.state
+        # Place the first settlement on an actual sheep port.
+        game.execute(next(a for a in game.playable_actions if a.value == 28))
+        while s.is_initial_build_phase:
+            game.execute(game.playable_actions[0])
+        hero, rival, *_ = s.colors
+        game.execute(Action(hero, T.ROLL, None))
+        for c in s.colors:
+            set_hand(game, c, (0,)*5)
+        set_hand(game, rival, (18,0,0,0,0))
+        # A direct draw leaves the counterexample hand. Under all sevens,
+        # the rollout can add the site only by recycling the road's wood.
+        set_hand(game, hero, (1,2,4,2,1))
+        draw = next(a for a in game.playable_actions if a.action_type == T.BUY_DEVELOPMENT_CARD)
+        quiet = Future((7,) * (4 * ROUNDS), (2,))
+        self.assertEqual(Planner(s, hero).run(draw, quiet, INF).sites, 1)
+        hand = (1,2,3,1,0)
+        set_hand(game, hero, hand)
+        root = Planner(s, hero).layout
+        self.assertEqual(root.prices, (4,4,2,4,4))
+        self.assertEqual(s.resource_freqdeck[0], 0)
+        cost, site, edge = next(o for o in root.options if o[0] == ROAD_SETTLEMENT)
+        self.assertTrue(connected(root.board, hero, edge))
+        self.assertNotIn(site, s.board.buildable_node_ids(hero))
+        self.assertIn(site, s.board.board_buildable_ids)
+        self.assertTrue(all(n not in s.board.buildings for n in s.board.buildable_subgraph[site]))
+        result = root.payment(cost, hand, tuple(s.resource_freqdeck))
+        self.assertEqual(result, ((0,)*5, (1,19,19,19,19)))
+        projected = root.build(cost, site, edge)
+        for step in (Action(hero, T.BUILD_ROAD, edge),
+                     Action(hero, T.MARITIME_TRADE, ('SHEEP', 'SHEEP', None, None, 'WOOD')),
+                     Action(hero, T.BUILD_SETTLEMENT, site)):
+            self.assertIn(step, game.playable_actions)
+            game.execute(step)
+        self.assertEqual(result[0], tuple(sf.get_player_freqdeck(s, hero)))
+        self.assertEqual(result[1], tuple(s.resource_freqdeck))
+        self.assertEqual(projected.board.buildings, s.board.buildings)
+        self.assertEqual(projected.board.roads, s.board.roads)
+        self.assertEqual(projected.board.board_buildable_ids, s.board.board_buildable_ids)
+
+    def test_road_cannot_borrow_future_stock_or_spend_reserved_sheep(self):
+        root = Planner(self.s, self.hero).layout
+        root.prices = (4,4,2,4,4)
+        self.assertIsNone(root.payment(ROAD_SETTLEMENT, (0,2,5,1,0), (0,17,14,18,19)))
+        self.assertIsNone(root.payment(ROAD_SETTLEMENT, (1,2,2,1,0), (0,17,17,18,19)))
+        self.assertEqual(root.payment(ROAD_SETTLEMENT, (0,2,5,1,0), (1,17,14,18,19)),
+                         ((0,)*5, (1,19,19,19,19)))
+        self.assertEqual(root.payment(ROAD_SETTLEMENT, (2,1,3,1,0), (17,0,16,18,19)),
+                         ((0,)*5, (19,1,19,19,19)))
