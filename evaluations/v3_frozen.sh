@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 base=$PWD
 module=${1:-}
 case "$module" in
-    v3_arena|v3_panel|v3_verify|v3_integrity|v3_loop|v3_branch|v3_conditional|v3_contrast|v3_context) ;;
+    v3_arena|v3_panel|v3_verify|v3_integrity|v3_loop|v3_branch|v3_conditional|v3_contrast|v3_context|v3_teacher) ;;
     *) echo 'Expected a local V3 evaluation module name' >&2; exit 2;;
 esac
 shift
@@ -14,7 +14,7 @@ test -x .venv/bin/python || { echo 'Run the development setup first' >&2; exit 2
 test -d .local/openhex/ref/firebase/functions/openhex || { echo 'Missing OpenHex reference' >&2; exit 2; }
 test -d .local/ladder/engine/catanatron/catanatron || { echo 'Missing isolated ladder engine' >&2; exit 2; }
 test -n "${1:-}" && test "${1#/}" != "$1" || { echo 'Supply an absolute data path' >&2; exit 2; }
-if [ "$module" = v3_branch ] || [ "$module" = v3_conditional ] || [ "$module" = v3_context ]; then
+if [ "$module" = v3_branch ] || [ "$module" = v3_conditional ] || [ "$module" = v3_context ] || [ "$module" = v3_teacher ]; then
     test "${2#/}" != "$2" || { echo 'Supply absolute data paths' >&2; exit 2; }
 fi
 if [ "$module" = v3_conditional ]; then
