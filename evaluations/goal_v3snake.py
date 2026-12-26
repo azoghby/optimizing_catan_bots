@@ -24,6 +24,16 @@ def weights():
 WEIGHTS=weights()
 
 
+def physical_columns(tiles):
+    # Use the first encounter in fixed tile and compass order, independent of node names.
+    directions=('NORTH','NORTHEAST','SOUTHEAST','SOUTH','SOUTHWEST','NORTHWEST')
+    columns={}
+    for tile in sorted(tiles,key=lambda t:t.id):
+        for ref,n in sorted(tile.nodes.items(),key=lambda item:directions.index(item[0].name)):
+            columns.setdefault(n,len(columns))
+    return [columns[n] for n in range(len(columns))]
+
+
 class LearnedDraft(PredictDraft):
     """Common preference draws shared across all alternative first sites."""
     samples=14
@@ -37,7 +47,7 @@ class LearnedDraft(PredictDraft):
         rng=np.random.default_rng(37723)
         shape=(self.samples,8,len(self.economy.first))
         u=(rng.random(shape).argsort(axis=0)+.5)/self.samples
-        return -np.log(-np.log(u))
+        return -np.log(-np.log(u[:,:,physical_columns(self.board.map.land_tiles.values())]))
 
     @cached_property
     def scores(self):

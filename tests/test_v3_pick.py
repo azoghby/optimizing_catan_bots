@@ -32,6 +32,16 @@ class PickTests(TestCase):
                 self.assertEqual(choice,orig)
             game.execute(choice)
 
+    def test_column_draws_follow_physical_locations(self):
+        from types import SimpleNamespace
+        g=Game([Player(c) for c in Color],seed=78)
+        tiles=list(g.state.board.map.land_tiles.values())
+        old=s.physical_columns(tiles)
+        new=s.physical_columns([SimpleNamespace(id=t.id,nodes={r:(n+1)%54
+                                for r,n in reversed(list(t.nodes.items()))}) for t in reversed(tiles)])
+        self.assertEqual(old,new[1:]+new[:1])
+        self.assertEqual(old,list(range(54)))
+
     def test_replies_choose_only_remaining_nodes(self):
         g=Game([Player(c) for c in Color],seed=78)
         state=g.state

@@ -57,3 +57,22 @@ python -m unittest tests.test_v3_survival
 ```
 
 Use `evaluate(docs, draft_cls)` for one subclass, `compare(docs, draft_cls, reference=OpeningDraft)` for paired estimates or `records(docs, draft_cls)` for per-seat rows. A compatible subclass supplies one return pick per scenario in order, equal scenario weights and deterministic `replies`. Four synthetic tests passed. The sorted game-ID JSON hash was `9266fe7c4d6a0a36aeaf7882cdbd0a49f7d3edb269e631ebd190c0999bc1028a`. The learned weight file hash was `e513c494762350c1e6aa53e71368880533d93269d3a20c6981c9d12ec8ae20b7`.
+
+## Implementation and timing audit
+
+I checked [the choice model](../evaluations/v3_pick.py) and [the learned first-pick policy](../evaluations/goal_v3snake.py) on the 20 separate diagnostic games. For each game I stopped at AuctionV22's first settlement prompt. Seat counts in draft order were 4, 6, 8 and 2. The baseline reproduced all 20 recorded first placements. The challenger changed two of the 18 eligible choices. Both policies returned legal choices on every prompt. The fourth seat delegates to V2.2.
+
+**Information boundary.** The learner scores the legal menu before the recorded pick is applied. Its return features use the relevant player's earlier first settlement, public terrain, ports and the guaranteed starting grant at each hypothetical return. The replay determines a training label and the earlier placement history. No eventual score, later pick, dice sequence, private hand or opponent ID enters the feature matrix. At inference, the seat is the actor's chronological position in the snake. Simulated return picks use position `7 - seat`. The fit script uses the earlier fit fold. The runtime loader checks key order, dimensions and finite weights, so retain a separate model-file fingerprint and training provenance check to catch unintended artifact substitutions.
+
+**Label sensitivity.** On the 18 eligible prompts I cyclically renamed all player colors by each of the three nonzero offsets, keeping the physical pick order fixed. All 54 choices were unchanged. This checks color invariance. Moving a player to a different chronological drafting position would change the forecast legitimately. I also relabeled relevant map, board, ownership, road and legal-action indices by `(node + 1) % 54`. The 18 first-site and 18 return-site design matrices matched the original after applying the same permutation within absolute tolerance 1e−12. One of 18 chosen intersections changed when mapped back. Moving the seeded noise columns with the physical intersections restored all 18. The model draws a fixed set of 14 stratified Gumbel values per node and pick index. Relabeling changes which physical sites receive which values, even if the underlying choice scores are unchanged. This is a finite-sample sensitivity. One cyclic permutation does not bound its effect on arbitrary rotations or on wins.
+
+| Eligible first picks, 18 per arm | Median ms | p95 ms | Maximum ms |
+| --- | ---: | ---: | ---: |
+| V2.2 | 102.99 | 159.28 | 159.68 |
+| LearnedDraft | 118.34 | 154.45 | 187.66 |
+
+I timed the policy's `decide` call on the same fixed opening prefix, alternating arm order by game. I cleared the terrain economy and terrain weight caches before each timed call. Median paired added time was 13.38 ms. Over all 20 prompts, including the two bypasses, medians were 101.36 and 116.59 ms. No eligible call reached the 450 ms guard in this sample. The guard is checked after scoring each candidate. If crossed, the policy discards the partial comparison and invokes V2.2, so the complete call can take longer than 450 ms. This light check excludes network, projection and observer processing. It cannot establish a tail guarantee or a speedup. No weights were tuned and no games were continued.
+
+## Follow-up on relabeling
+
+Assign noise columns by the first physical encounter of each site in fixed tile and compass order. This is the identity assignment on the standard map. The regression in tests/test_v3_pick.py reverses iteration order and changes all node labels by one, verifying that the physical sites retain their noise columns. Exact ties elsewhere in the incumbent can still depend on action order.
