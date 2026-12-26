@@ -77,7 +77,7 @@ def verify(folder,workers):
     if (folder/'failures.jsonl').exists():
         problems.append('review failure journal')
     by_seed = {row['key'][0]:row for row in rows}
-    jobs = [(key,policies) for key in keys if key[0] in summary['flips']]
+    jobs = [(key,policies,config['cached']) for key in keys if key[0] in summary['flips']]
     mismatches = []
     if jobs:
         with ProcessPoolExecutor(workers) as pool:

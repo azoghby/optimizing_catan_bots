@@ -43,7 +43,7 @@ def opponents(seed, seat, field):
     return dict(normal=Normal, mixed=Mixed)[field]
 
 
-def game(policy, key):
+def game(policy, key, cached=False):
     seed, seat, field = key
     rival = opponents(*key)
     hero = import_module('evaluations.goal_'+policy).Candidate
@@ -61,7 +61,13 @@ def game(policy, key):
                     active.early += 1
                 active.started = None
         return now
-    class Meter(local.Seat):
+    base = local.Seat
+    if cached:
+        from .v3_memory import CachedSeat, support
+        if not support(hero):
+            raise ValueError('Unsupported observation hooks')
+        base = CachedSeat
+    class Meter(base):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
             self.times = []
@@ -101,9 +107,9 @@ def game(policy, key):
 
 
 def paired(job):
-    key, policies = job
+    key, policies, *flags = job
     order = policies if (key[0]//16 + key[1])%2 == 0 else policies[::-1]
-    return dict(key=key, games={name:game(name,key) for name in order})
+    return dict(key=key, games={name:game(name,key,*flags) for name in order})
 
 
 def checked(records, keys, policies):
@@ -164,7 +170,7 @@ def save(path, obj):
 def fingerprint():
     digest = sha256()
     digest.update(str((sys.version, np.__version__)).encode())
-    for root in ('bots','evaluations','patches','browser','.local/ladder/engine/catanatron/catanatron',
+    for root in ('bots','evaluations','experiments','patches','browser','.local/ladder/engine/catanatron/catanatron',
                  '.local/openhex/ref/firebase/functions/openhex','.local/openhex/ref/bots',
                  '.local/openhex/ref/firebase/functions/services'):
         for path in sorted(Path(root).glob('**/*')):
@@ -174,7 +180,7 @@ def fingerprint():
     return digest.hexdigest()
 
 
-def run(folder, start, count, challenger, workers, fields=FIELDS, control='auctionv22'):
+def run(folder, start, count, challenger, workers, fields=FIELDS, control='auctionv22', cached=False):
     if os.getenv('PYTHONHASHSEED')!='0':
         raise ValueError('Set PYTHONHASHSEED=0')
     keys = grid(start,count,fields)
@@ -183,7 +189,7 @@ def run(folder, start, count, challenger, workers, fields=FIELDS, control='aucti
         raise ValueError('Specify distinct policy names')
     folder.mkdir(parents=True,exist_ok=True)
     manifest = folder/'manifest.json'
-    settings = dict(digest=fingerprint(),start=start,count=count,fields=list(fields),policies=list(names),
+    settings = dict(digest=fingerprint(),cached=cached,start=start,count=count,fields=list(fields),policies=list(names),
                     revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip())
     if manifest.exists() and json.loads(manifest.read_text())!=settings:
         raise ValueError('Changed revision or grid')
@@ -192,7 +198,7 @@ def run(folder, start, count, challenger, workers, fields=FIELDS, control='aucti
     save(manifest,settings)
     def path(k):
         return folder/f'{k[0]}.json'
-    todo = [(k,names) for k in keys if not path(k).exists()]
+    todo = [(k,names,True) if cached else (k,names) for k in keys if not path(k).exists()]
     if todo:
         try:
             with ProcessPoolExecutor(workers) as pool:
@@ -218,5 +224,6 @@ if __name__=='__main__':
     p.add_argument('count',type=int)
     p.add_argument('--workers',type=int,default=1)
     p.add_argument('--fields',nargs='+',choices=FIELDS,default=FIELDS)
+    p.add_argument('--cached',action='store_true')
     p.add_argument('--control',default='auctionv22')
     print(json.dumps(run(**vars(p.parse_args())),indent=2))
