@@ -48,6 +48,16 @@ class ArenaTests(TestCase):
             with self.subTest(count=count, fields=fields), self.assertRaises(ValueError):
                 arena.grid(400, count, fields)
 
+    def test_challenge_is_separate_and_balanced(self):
+        self.assertNotIn('challenge', arena.FIELDS)
+        for fields, count in [(('challenge',), 48), (('challenge','mixed'),96)]:
+            with self.assertRaises(ValueError):
+                arena.grid(400,count,fields)
+        keys = arena.grid(400,96,('challenge',))
+        counts = Counter(arena.opponents(*key) for key in keys)
+        self.assertEqual(len(counts),24)
+        self.assertEqual(set(counts.values()),{4})
+
     def test_novel_table_reserves_hero_seat_in_reproducible_lineup(self):
         for seat in range(4):
             lineup = arena.opponents(421, seat, "novel")

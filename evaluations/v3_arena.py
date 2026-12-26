@@ -27,12 +27,17 @@ FIELDS = ('normal', 'mixed', 'resistant', 'novel')
 
 
 def grid(start, count, fields=FIELDS):
-    if not fields or len(set(fields)) != len(fields) or set(fields)-set(FIELDS) or count <= 0 or count % (4*len(fields)):
+    if 'challenge' in fields and (tuple(fields)!=('challenge',) or count%96 or start%4):
+        raise ValueError('Keep the external challenge separate and balance orders and seats')
+    if not fields or len(set(fields)) != len(fields) or set(fields)-set(FIELDS+('challenge',)) or count <= 0 or count % (4*len(fields)):
         raise ValueError('Require complete four-seat field blocks')
     return [(start+i, i%4, fields[(i//4)%len(fields)]) for i in range(count)]
 
 
 def opponents(seed, seat, field):
+    if field == 'challenge':
+        from .v3_rivals import field_for as challenge
+        return challenge(seed, seat)
     if field == 'novel':
         lineup = [Champion, Selective, Dealer]
         Random(f'v3:{seed}').shuffle(lineup)
@@ -236,7 +241,7 @@ if __name__=='__main__':
     p.add_argument('start',type=int)
     p.add_argument('count',type=int)
     p.add_argument('--workers',type=int,default=1)
-    p.add_argument('--fields',nargs='+',choices=FIELDS,default=FIELDS)
+    p.add_argument('--fields',nargs='+',choices=FIELDS+('challenge',),default=FIELDS)
     p.add_argument('--cached',action='store_true')
     p.add_argument('--control',default='auctionv22')
     print(json.dumps(run(**vars(p.parse_args())),indent=2))
