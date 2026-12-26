@@ -20,12 +20,14 @@ def fit(rows):
                 threshold=.025,count=len(rows),training=digest(rows),penalty=16)
 
 
-def challenge(rows,start,count,output):
+def challenge(rows,start,count,output,eligible=None):
     if (count<64 or count%32 or not all(start<=r['board']<start+count for r in rows)
             or len({r['board'] for r in rows})!=len(rows)):
         raise ValueError('Incomplete or duplicate board groups')
     estimate(rows)
     rows=sorted(rows,key=lambda r:r['board'])
+    if eligible is not None and set(eligible)!={r['board'] for r in rows}:
+        raise ValueError('Eligibility must cover all labeled boards')
     choices=[]
     for boundary in range(start+32,start+count,32):
         model=fit([r for r in rows if r['board']<boundary])
@@ -36,11 +38,17 @@ def challenge(rows,start,count,output):
                 choices.append(dict(board=r['board'],incumbent=int(1-x[0]),
                                     learned=choose(x,model),save=1,buy=0,
                                     heuristic=int(x[14]-x[15]>1.8)))
+    if eligible is not None:
+        for c in choices:
+            c['guarded']=c['learned'] if eligible[c['board']] else c['incumbent']
     freeze(output/'decisions.json',choices)
     freeze(output/'next.json',fit(rows))
     forward=[r for r in rows if r['board']>=start+32]
     results={}
-    for version in ('learned','save','buy','heuristic'):
+    versions=['learned','save','buy','heuristic']
+    if eligible is not None:
+        versions.append('guarded')
+    for version in versions:
         pairs=[]
         for r,c in zip(forward,choices,strict=True):
             if r['board']!=c['board']:
@@ -68,26 +76,13 @@ def run(source,output):
             or (source/'failures.jsonl').exists()):
         raise ValueError('Not the registered training split')
     rows=read('labels.json')
-    if read('roots.json')!={str(r['board']):r['root'] for r in rows} or read('report.json')!=estimate(rows):
-        raise ValueError('Unmatched root group')
-    for row in rows:
-        seed=row['board']
-        root=read(f'roots/{seed}.json')['root']
-        if (digest(root)!=row['root'] or root['inputs']!=row['x'] or len(row['results'])!=8
-                or root['moves']!=[dict(type='buyDevCard'),dict(type='endTurn')]):
-            raise ValueError('Decision changed')
-        for i,pair in enumerate(row['results']):
-            trial=read(f'{seed}/{i}.json')
-            a,b=trial['results']
-            if (trial['board']!=seed or trial['seed']!=cfg['base']+(seed-131003000)*100+i
-                    or trial['source']!=row['root'] or a['world']!=b['world']
-                    or (trial['field']=='pressure')!=(i%4>=2)
-                    or [a['move'],b['move']]!=list(map(digest,root['moves']))
-                    or pair!=[int(r['winner']==root['hero']) for r in (a,b)]):
-                raise ValueError('Incorrect trial binding')
+    from .v3_teacher_check import validate
+    eligible=validate(source,rows)
+    if read('report.json')!=estimate(rows):
+        raise ValueError('Inconsistent teacher report')
     output.mkdir(exist_ok=True,parents=True)
     freeze(output/'source.json',cfg)
-    return challenge(rows,131003000,128,output)
+    return challenge(rows,131003000,128,output,eligible)
 
 
 if __name__=='__main__':

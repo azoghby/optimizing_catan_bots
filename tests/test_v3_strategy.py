@@ -26,7 +26,9 @@ class Strategies(TestCase):
     def test_frozen_block_and_population_split(self):
         with TemporaryDirectory() as d:
             rows=[example(0),example(33,gain=False),example(34),example(65)]
-            report=s.challenge(rows,0,96,Path(d))
+            report=s.challenge(rows,0,96,Path(d),{0:True,33:False,34:True,65:True})
+            self.assertEqual(report['guarded']['switches'],2)
+            self.assertEqual(report['guarded']['wins'],[8,24])
             self.assertEqual(report['learned']['switches'],3)
             self.assertEqual(report['save']['native']['pairs'],12)
             self.assertEqual(report['save']['pressure']['wins'],[4,8])
