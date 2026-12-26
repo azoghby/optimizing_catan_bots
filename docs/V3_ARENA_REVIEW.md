@@ -48,8 +48,29 @@ V2's transfer lineup differs from Novel and its champion alias refers to V2.1. I
 
 ## Statistical interpretation
 
-- The primary statistic averages the challenger win indicator minus the incumbent win indicator over distinct matched seeds. Count every scheduled board, including identical actions and outcomes. The 5,000-draw percentile bootstrap resamples paired differences within each field and seat, preserving the scheduled weights. Distinct seeds are the grouping key. The grid does not check static board fingerprints.
+- The primary statistic averages the challenger win indicator minus the incumbent win indicator over distinct matched seeds. Count every scheduled board, including identical actions and outcomes. The 5,000-draw percentile bootstrap resamples paired differences within each field and seat, preserving the scheduled weights. The grid groups by seed. New records include board hashes checked for agreement within pairs and uniqueness across pairs. Use the independent ledger audit below to regenerate the expected hash from each seed.
 - A 64-board screen supplies just four observations per cell. A constant effect within cells can give a zero-width bootstrap interval even when few games changed. The two-sided exact McNemar test conditions on discordant pairs and assumes exchangeable win directions under the null. Four gains and no losses still give p = .125. Neither statistic removes model-selection bias.
 - Keep training, screening and selection disjoint from the one reserved 1,024-board challenge. Fix the selected policy, cache mode, source and analysis before viewing confirmation outcomes. Do not promote based on the best screen among candidates or repeatedly inspect confirmation results. The verifier checks the final grid and control name. It cannot enforce prior data isolation or prevent a second attempt.
 - Require a positive lower 95% bound and paired p below .05, gains in at least two fields, no field loss exceeding three percentage points and no seat loss exceeding five. Those subgroup limits are practical safeguards. They do not imply separately significant subgroup gains. Recheck hero latency, incomplete searches, fallbacks, failure logs and every flipped outcome before independent sign-off.
 - The estimates concern this four-player simulator and lineup mix. Repeated policy families, serialized trades and machine-dependent search deadlines limit what they establish about the live ladder.
+
+## Completed learning128 audit
+
+**The ledger passed. The advantage from learning remains uncertain.** This separate, cached, two-arm experiment compared population pricing with within-game response updates on seeds 131004000–131004127. The [scheduled contrast](AUCTION_V3_PROGRESS.md) kept the same offer model on both sides. Neither arm was the frozen V2.2 control.
+
+The archived source at `62e083fedbd60f3cb36803e6f8678a49d7c085af` reproduced the manifest fingerprint `a8fb9e7a94d5cbf59cd32b21a74152eddb6e289ac167e3d2275927fa8ed63908`. I matched the archived policy, arena, cache and local runner files to their Git blobs. The control alias `v3adaptpop` resolves to `Population` with adaptation disabled. The `v3adapt` subclass enables it and inherits the same rank method. Both support cached observation. This verifies the snapshot and recorded configuration. The submitted actions alone cannot prove which executable produced them.
+
+The [independent audit](../evaluations/v3_integrity.py) reproduced the report, regenerated all 128 distinct board hashes, and reconciled all 256 action digests and 298,267 submissions with the per-seat ledgers. Each field and seat cell contained eight pairs. No failure journal was present. Every first difference was a hero original offer. Only the requested bundle changed on 96 boards, only the offered bundle on two and both bundles on 30.
+
+I also regenerated the board layouts for the completed four-board Adapt pilot and the 64-board Adapt and Retry screens. Across those three grids and learning128, the 260 distinct seeds gave 260 distinct tile layouts and 260 distinct board hashes. The earlier ledgers lack stored board hashes, so this cross-panel check covers their scheduled layouts only. Keep the comparisons separate because their controls and revisions differ. Within learning128 count one observation per board, including the 44 double wins, 62 double losses, 12 gains and 10 losses. Six double losses changed the winning rival.
+
+Run these checks in the patched environment. The second command uses only previously submitted moves.
+
+```sh
+python -m unittest tests.test_v3_integrity
+python -m evaluations.v3_integrity .local/v3/learning128 --replay 4
+```
+
+The deterministic sample selected 131004001, 131004016, 131004091 and 131004121. All four were double losses spanning Normal and Resistant. To cover changed outcomes I then took the lowest discordant seed in each field, 131004012, 131004034, 131004037 and 131004058. Both recorded traces on each of those eight boards passed reference-engine action validation and reproduced the winner and final turn, covering 19,126 submissions. The second sample was deliberately outcome-conditioned. These checks add no independent games and do not establish reproducibility of wall-clock policy decisions. Hidden random draws are absent from the ledger. The fixed traces were compatible with the specified dice, development and theft streams.
+
+Adaptation won 56/128 against 54/128 for population pricing, a +1.56 percentage point difference with a paired 95% interval of −4.69 to +7.81 and exact p = .832. Novel had three gains and eight losses, a −15.63 point difference. Selecting only the other fields would overstate performance. This secondary screen followed earlier exploration of the offer model. Retain the full grid, report the Novel risk and test revisions on fresh boards before selecting a policy.

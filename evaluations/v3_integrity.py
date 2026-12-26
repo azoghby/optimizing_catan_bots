@@ -266,8 +266,13 @@ def audit(folder, replay_pairs=0):
                 failure_journal=(root / 'failures.jsonl').exists() or any((root / 'games').glob('*.failure')))
 
 
-if __name__ == '__main__':
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
-    parser.add_argument('--replay', type=int, default=0, help='fixed trace pairs to check in reference engine')
-    print(json.dumps(audit(**vars(parser.parse_args())), indent=2))
+    parser.add_argument('--replay', dest='replay_pairs', type=int, default=0,
+                        help='fixed trace pairs to check in reference engine')
+    print(json.dumps(audit(**vars(parser.parse_args(argv))), indent=2))
+
+
+if __name__ == '__main__':
+    main()

@@ -51,6 +51,11 @@ def game(seed=0, name='control', moves=None):
 
 
 class IntegrityTests(TestCase):
+    def test_cli_forwards_replay_count(self):
+        with patch.object(audit, 'audit', return_value={}) as check, patch('builtins.print'):
+            audit.main(['example', '--replay', '4'])
+            check.assert_called_once_with(folder=Path('example'), replay_pairs=4)
+
     def test_rival_divergence_and_unexplained_endings(self):
         left, right = game(), game()
         self.assertIsNone(audit.divergence(left, right))
