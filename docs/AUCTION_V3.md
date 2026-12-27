@@ -1,6 +1,25 @@
 # Auction V3 research report
 
-**Keep Auction V2.2 as the incumbent.** All challengers are local experiments on the research branch. No new public game, account, browser release or ranked policy switch is part of this run. The [public leaderboard](https://openhex.io/leaderboard/4p) snapshot computed December 26, 2026 at 17:41:09 UTC placed AuctionV22 #26 with 1583.43 after 20 games. The leader had 1865.49. No simulator result updates a live standing.
+**Keep Auction V2.2.** Across 11,584 full local games on 3,296 distinct board seeds, no successor passed independent validation. These experiments share controls within screens. They are not one large head-to-head trial. Only the research branch contains the experimental players. Offline Normal, Expert and both ranked accounts remain unchanged. No ranked game was entered.
+
+The [OpenHex four-player leaderboard](https://openhex.io/leaderboard/4p) showed AuctionV22 at #30 with 1575.60 and six wins in 20 games at 04:56:12 UTC on December 27, 2026. The leader, Baa Humbug 7, had 1865.16 with 19 wins in 29. At the opening snapshot our rank was #26 on the same 20 games. Standings can move during a local experiment. No local result earns ranking points.
+
+[Ten recent games from the new leader](V3_FINAL_LEADER.md) show why both growth and trading matter. It built a city by round six in five of six wins and none of four losses. Two unusual wins accounted for 30 of its 35 early net domestic trade cards. The same two opposing bots supplied 29 of those 30. This is a small and selected sample.
+
+## Offer prices and opponent learning
+
+The strongest later exploratory screen used the frequency of typical opponents’ responses to rank legal prices. It scored 81 wins to 68 on 192 boards (24 gained, 11 lost, unadjusted p=.041). Personalizing the responses during play scored 74. In [two direct comparisons](V3_PERSONALIZATION.md) personalization won 130 against the common estimate’s 135. The original reply predictor learned to forecast reactions, but the policy gave up useful trade margin.
+
+The fixed estimate then **failed independent replication** on 512 fresh boards. It won 188 to 201, gaining 44 and losing 57, −2.54 pp [−6.25,+1.37], p=.232. All four fields slipped. The first differing quote closed directly 102 times versus nine. Total deals during the remainder of that turn barely changed, 411 versus 415, and both produced a settlement or city in 53 games. In game 131017015 both sold wheat. Auction received brick and sheep, built a road and settled on turn eight. The challenger received only brick and settled on turn twelve. This illustrates a cost of conceding early. On 192 separate pressure boards the fixed estimate won 48 against 54 (+6/−12). The deliberately short-budget opponent in that stress field accounts for all 50,041 early-exit flags there.
+
+| Validation study | Policy | Median / p95 / p99 / peak ms | Hero fallback calls |
+|---|---|---|---:|
+| Selection, 256 | V2.2 | 7.31 / 36.59 / 98.65 / 757.51 | 0 |
+| Selection, 256 | Expand | 7.34 / 35.63 / 98.98 / 639.97 | 0 |
+| Replication, 512 | V2.2 | 6.41 / 31.79 / 88.17 / 615.69 | 0 |
+| Replication, 512 | Population | 6.49 / 32.63 / 86.79 / 598.49 | 0 |
+
+These four arms recorded no incomplete hero searches, illegal moves or timeouts. Timing exceptions in earlier screens are recorded separately in the ledger.
 
 ## Did early production explain the gap?
 
@@ -97,3 +116,8 @@ sh evaluations/v3_frozen.sh v3_loop "$PWD/.local/v3/late-eight" --worlds 8 --wor
 Add `--dry-run` to inspect the 1,360-game workload. Use `--smoke` with a separate folder for six boards, or omit `--worlds` to reuse the checked-in labels while still reconstructing the observations. The older `evaluations.r_dealloop` commands in [the goal](AUCTION_V3_GOAL.md) can replay the older feature set without the cache. Snapshots include feature order, weights, training digests and thresholds. The local output directory also holds the manifest, filtered observations, actions, timings, per-world results and failure journal if applicable. Raw caches stay local.
 
 For full-game screens use the local arena and verifier from the same source revision. The [research ledger](AUCTION_V3_PROGRESS.md) records seeds, artifacts, exact checkpoints and gates. The reserved 1,024 boards must remain untouched until one candidate is frozen after selection. A clean verifier still requires independent review. Rollback is to retain the existing release alias `evaluations.goal_auctionv22.Candidate`.
+
+
+## Next experiment
+
+Measure how much buying a development card changes the chance of being able to remove a robber, take an award or finish within two turns. Use public opponent history and distributions over possible cards. Compare that with incremental **unblocked** production from the competing build and the risk of giving up a contested site. Include the supplier's opportunity to retain a premium price. A cheap quote that another player would already accept at a higher price can lose us the next road. Evaluate on fresh boards with new rival lineups and predeclared limits. Reserve enough independent positions to evaluate rare interventions. Keep the original benchmark and experimental candidates frozen as controls. Do not open a new ranked profile on this evidence.
