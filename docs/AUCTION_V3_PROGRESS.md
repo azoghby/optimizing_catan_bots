@@ -248,3 +248,9 @@ Adapt192 at 45e603a completed 768 games. V2.2 68, adaptive 74 (+22/−16), fixed
 ## 03:59 UTC · do not promote
 
 Select256 at b20affa finished V2.2 109 vs Expand 108 (+4/−5), −0.39 pp [−2.73,+1.95], exact p=1. Mixed −3.125 pp, Normal +1.5625 pp, other groups flat. Missed the net, group count and worst field requirements. No hero fallback or expiry. Leave all 1,024 final boards unused. Never swap in another post-selection candidate. All 50 terms192 discordant comparisons replayed. The separate population512 job began at 00b3b75 at 03:58. Population pricing in the two earlier panels used 879 fewer offers without reducing aggregate deals but gave up 98 net cards. At adapt192's first changes, direct fills rose from two to 47 and subsequent counters fell from 31 to 15. Same-turn deals remained 138. A later difference in play may be more important than the opening bid alone.
+
+## 04:05 UTC · independent review
+
+Replay matched every selection flip. All 21 first changes replaced a first development purchase with a pass. On 11 boards Auction had already bought a road that turn. Ten next paid purchases were development cards, six settlements and five cities. More builds did not bring more cards over the next 16 rolls. In contrast to the earlier screens, production gained 40 pips by six across the 21 changed boards but income fell from 201 to 194 cards and final Army holdings fell from nine to five. No post hoc exclusion of games. Leave the release unchanged.
+
+Reproduction detail for ordered transfer. Run `python -m evaluations.v3_conditional .local/v3/panel1/v3trade .local/v3/ordered8 .local/v3/conditional2` before the fresh8 and transfer commands. The transfer audit checks the original runtime digests of ordered8 (c436016) and fresh8 (0660f2c). The 200 original stress traces and later raw panels are local prerequisites for these particular replays. The summary reader has no such dependency.
