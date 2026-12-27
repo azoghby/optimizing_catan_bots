@@ -70,3 +70,61 @@ class ProductionTests(TestCase):
         for extra in ([build, build], [dict(build, player='blue')]):
             with self.assertRaises(ValueError):
                 list(snapshots(BOARD, ORDER, setup()+extra))
+
+
+class MatchedTests(TestCase):
+    def test_turn_six_excludes_other_seats_and_later_draws(self):
+        from evaluations.v3_production import sixth
+        trace = [[0, e['player'], dict(type='placeInitialSettlement', vertex=e['vertex'])]
+                 for e in setup()]
+        for t in range(1, 26):
+            actor = ORDER[(t-1) % 4]
+            trace.append([t, actor, dict(type='buyDevCard')])
+            if t == 5:
+                trace.append([t, actor, dict(type='buildCity', vertex=node(0, 0))])
+            if t == 21:
+                trace.append([t, actor, dict(type='buildSettlement', vertex=node(8, 0))])
+            trace.append([t, actor, dict(type='endTurn')])
+        game = dict(hero='red', seat=0, turns=26, winner='blue', trace=trace)
+        self.assertEqual(sixth(BOARD, game),
+                         dict(start=9, cities=5, sites=3, total=17, dev_buys=6, settlements=1,
+                              upgrades=1, any_city=1, city_turn_capped7=2))
+        blue = sixth(BOARD, dict(game, hero='blue', seat=1))
+        self.assertEqual((blue['any_city'], blue['city_turn_capped7']), (0, 7))
+        early = dict(game, turns=20, winner='orange', trace=[a for a in trace if a[0] < 20])
+        self.assertIsNone(sixth(BOARD, early))
+
+    def test_organic_pass_requires_control_agreement_before_divergence(self):
+        from evaluations.v3_production import hold_split
+        def game(first, second):
+            trace = [[1, 'red', {'type': first}], [2, 'red', {'type': second}]]
+            return dict(hero='red', trace=trace, actions_sha256='same', winner='red')
+        games = dict(auctionv22=game('endTurn', 'acceptTrade'),
+                     v3hold=game('endTurn', 'acceptTrade'), v3city=game('endTurn', 'rejectTrade'))
+        from collections import defaultdict, Counter
+        moves = defaultdict(Counter)
+        self.assertEqual(hold_split(games, moves), 'after_organic_pass')
+        self.assertEqual(moves['after_organic_pass'], {'acceptTrade->rejectTrade': 1})
+        games['auctionv22'] = game('buyDevCard', 'acceptTrade')
+        self.assertEqual(hold_split(games), 'after_forced_pass')
+        games['auctionv22'] = game('buildCity', 'acceptTrade')
+        self.assertEqual(hold_split(games), 'other')
+        games['v3city'] = games['v3hold']
+        self.assertEqual(hold_split(games), 'same')
+
+    def test_child_or_missing_report_rejected_before_reading_pairs(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from evaluations.v3_production import matched
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with self.assertRaisesRegex(ValueError, 'panel root'):
+                matched(root)
+            (root/'games').mkdir()
+            (root/'v3city').mkdir()
+            (root/'v3city'/'report.json').write_text('invalid if read')
+            (root/'manifest.json').write_text(json.dumps(dict(
+                policies=['auctionv22', 'v3city', 'v3hold'])))
+            with self.assertRaisesRegex(ValueError, 'partial comparison'):
+                matched(root)

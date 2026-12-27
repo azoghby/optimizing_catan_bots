@@ -113,23 +113,26 @@ def archive():
             raise ValueError('unpinned replay set')
 
 
-def local():
-    from .v3_restore import _preflight
+def local_snapshots(board, g):
     kinds = {'placeInitialSettlement': 'setupSettlementPlaced', 'buildSettlement': 'settlementBuilt',
              'buildCity': 'cityBuilt', 'endTurn': 'turnEnded'}
+    events = [dict(m, player=c, type=kinds[m['type']]) for _, c, m in g['trace']
+              if m['type'] in kinds]
+    if g['turns'] != 1 + sum(e['type'] == 'turnEnded' for e in events):
+        raise ValueError('incomplete control')
+    events.append(dict(type='gameWon', player=g['winner']))
+    return snapshots(board, ('red', 'blue', 'white', 'orange'), events, payouts=False)
+
+
+def local():
+    from .v3_restore import _preflight
     for folder, first, count in [('panel1/v3trade', 131003000, 128), ('trade256', 131006000, 256)]:
         cfg, pairs = _preflight(Path('.local/v3') / folder)
         if (cfg['start'], len(pairs), cfg['policies'][0]) != (first, count, 'auctionv22'):
             raise ValueError('unexpected control')
         for pair in pairs:
             g = pair['games']['auctionv22']
-            events = [dict(m, player=c, type=kinds[m['type']]) for _, c, m in g['trace']
-                      if m['type'] in kinds]
-            if g['turns'] != 1 + sum(e['type'] == 'turnEnded' for e in events):
-                raise ValueError('incomplete control')
-            events.append(dict(type='gameWon', player=g['winner']))
-            board = layout(g['seed'], g['board_id'])
-            stream = snapshots(board, ('red', 'blue', 'white', 'orange'), events, payouts=False)
+            stream = local_snapshots(layout(g['seed'], g['board_id']), g)
             yield 'local', g['seed'], {g['hero']: g['winner'] == g['hero']}, stream
 
 
@@ -156,6 +159,136 @@ def report(groups):
             print('above' if side else 'other', sum(outcome), '/', len(outcome))
 
 
+# Matched end-of-own-turn-six outcomes. Pips measure installed capacity.
+METRICS = ('start', 'cities', 'sites', 'total', 'dev_buys', 'settlements', 'upgrades',
+           'any_city', 'city_turn_capped7')
+PURCHASES = {'buyDevCard': 'dev_buys', 'buildSettlement': 'settlements', 'buildCity': 'upgrades'}
+
+
+def sixth(board, game):
+    hero = game['hero']
+    row = next((r for c, t, r in local_snapshots(board, game) if c == hero and t == 6), None)
+    if row is None:
+        return
+    buys = Counter()
+    first = 7
+    for turn, actor, action in game['trace']:
+        if turn > 21 + game['seat']:
+            break
+        kind = PURCHASES.get(action['type'])
+        if kind and actor == hero:
+            if (turn - 1) % 4 != game['seat']:
+                raise ValueError('purchase outside own turn')
+            buys[kind] += 1
+            if kind == 'upgrades':
+                first = min(first, (turn - 1) // 4 + 1)
+    return dict(row, **{k: buys[k] for k in PURCHASES.values()},
+                any_city=int(first < 7), city_turn_capped7=first)
+
+
+def hold_split(games, first_moves=None):
+    """Infer continuation provenance from the shared prefix, never from outcomes."""
+    from .v3_panel import first_difference
+    diff = first_difference({'games': games}, ('v3hold', 'v3city'))
+    if not diff:
+        return 'same'
+    label = _pass_origin(games, diff)
+    if first_moves is not None:
+        first_moves[label][diff['control']['type'] + '->' + diff['trial']['type']] += 1
+    return label
+
+
+def _pass_origin(games, diff):
+    if diff['player'] != diff['hero']:
+        return 'rival_first'
+    step = diff['step']
+    prefix = games['v3hold']['trace'][:step]
+    control = games['auctionv22']['trace']
+    if prefix == control[:step]:
+        if any(c == diff['hero'] and m['type'] == 'endTurn' and 1 <= diff['turn'] - t <= 4
+               for t, c, m in prefix):
+            return 'after_organic_pass'
+    else:
+        for a, b in zip(control, prefix):
+            if a != b:
+                if (a[:2] == b[:2] and a[1] == diff['hero'] and a[2]['type'] == 'buyDevCard'
+                        and b[2]['type'] == 'endTurn'):
+                    return 'after_forced_pass'
+                break
+    return 'other'
+
+
+def matched(folder):
+    """Require all arms. Metrics cover only boards where all heroes reached turn six.
+
+    'cities' and 'sites' are added pips. 'upgrades' and 'settlements' count builds.
+    First city timing assigns 7 when no city was built through six. Hold labels
+    describe the shared action prefix, not an observed internal policy flag.
+    """
+    from .v3_results import extract, read
+    from .v3_panel import validate
+    if not (folder / 'games').is_dir():
+        raise ValueError('select the full panel root')
+    panel = extract(folder)
+    cfg = panel['source']
+    names = cfg['policies']
+    if names[0] != 'auctionv22' or cfg.get('shared_control'):
+        raise ValueError('expected shared V2.2 control at panel root')
+    sums = {name: Counter() for name in names}
+    signatures = {name: sha256() for name in names}
+    splits, first_moves = Counter(), defaultdict(Counter)
+    retained = 0
+    for seed in range(cfg['start'], cfg['start'] + cfg['count']):
+        games = {}
+        for name in names[1:]:
+            pair = read(folder / name / f'{seed}.json')['games']
+            if games and pair[names[0]] != games[names[0]]:
+                raise ValueError('inconsistent shared control')
+            games.update(pair)
+        board = layout(seed, games[names[0]]['board_id'])
+        rows = {}
+        for name, g in games.items():
+            validate(g)
+            if 'trace_sha256' in g and sha256(json.dumps(
+                    g['trace'], sort_keys=True).encode()).hexdigest() != g['trace_sha256']:
+                raise ValueError('changed trace')
+            signatures[name].update(g['actions_sha256'].encode())
+            rows[name] = sixth(board, g)
+        if {'v3hold', 'v3city'} <= games.keys():
+            splits[hold_split(games, first_moves)] += 1
+        if all(rows.values()):
+            retained += 1
+            for name, row in rows.items():
+                sums[name].update(row)
+    if any(signatures[n].hexdigest() != panel['arms'][n]['actions'] for n in names):
+        raise ValueError('panel changed after validation')
+    if not retained:
+        raise ValueError('no complete sixth-turn groups')
+    result = dict(boards=cfg['count'], matched=retained, totals=sums,
+                  mean_deltas={}, hold_city_first_difference_all_boards=splits,
+                  hold_city_first_moves=first_moves)
+
+    def contrast(label, positive, negative):
+        result['mean_deltas'][label] = {
+            k: round((sum(sums[n][k] for n in positive) -
+                      sum(sums[n][k] for n in negative)) / retained, 5) for k in METRICS}
+
+    for name in names[1:]:
+        contrast(name + '-control', [name], [names[0]])
+    if splits:
+        contrast('city-hold', ['v3city'], ['v3hold'])
+    if {'v3supplier', 'v3city', 'v3growthprice'} <= sums.keys():
+        contrast('interaction', ['v3growthprice', names[0]], ['v3supplier', 'v3city'])
+    return result
+
+
 if __name__ == '__main__':
+    import argparse
     from itertools import chain
-    report(chain(archive(), local()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--panel', type=Path, help='completed shared-control panel root')
+    args = parser.parse_args()
+    if args.panel:
+        print(json.dumps(matched(args.panel), indent=2))
+    else:
+        report(chain(archive(), local()))
