@@ -32,3 +32,12 @@ class Policy(TestCase):
                 with patch.object(d,'monotonic',side_effect=[0,.4,.5,.56]),patch.object(d,'choose',return_value=int(kind==d.DRAW)):
                     self.assertIs(bot.decide(None,[]),original)
                 self.assertEqual(expired,[True])
+
+    def test_pinned_snapshot_and_guard_modes(self):
+        from evaluations.goal_v3strategy import Candidate as First
+        from evaluations.goal_v3repeat import Candidate as Repeat
+        self.assertIs(First.model,Repeat.model)
+        self.assertTrue(First.first_only)
+        self.assertFalse(Repeat.first_only)
+        self.assertEqual(First.model['count'],122)
+        self.assertEqual(First.model['training'],'77c228a54d4684ed3e183bd31e336780acb67699ac044ef442c25a7f4e8f8cf4')
