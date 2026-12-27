@@ -2,7 +2,7 @@
 
 **Keep Auction V2.2.** Across 11,584 full local games on 3,296 distinct board seeds, no successor passed independent validation. These experiments share controls within screens. They are not one large head-to-head trial. Only the research branch contains the experimental players. Offline Normal, Expert and both ranked accounts remain unchanged. No ranked game was entered.
 
-The [OpenHex four-player leaderboard](https://openhex.io/leaderboard/4p) showed AuctionV22 at #30 with 1575.60 and six wins in 20 games at 04:56:12 UTC on December 27, 2026. The leader, Baa Humbug 7, had 1865.16 with 19 wins in 29. At the opening snapshot our rank was #26 on the same 20 games. Standings can move during a local experiment. No local result earns ranking points.
+The [OpenHex four-player leaderboard](https://openhex.io/leaderboard/4p) showed AuctionV22 at #30 with 1573.66 and six wins in 20 games at 05:26:08 UTC on December 27, 2026. The leader, Baa Humbug 7, had 1862.51 with 19 wins in 29. At the opening snapshot our rank was #26 on the same 20 games. Standings can move during a local experiment. No local result earns ranking points.
 
 [Ten recent games from the new leader](V3_FINAL_LEADER.md) show why both growth and trading matter. It built a city by round six in five of six wins and none of four losses. Two unusual wins accounted for 30 of its 35 early net domestic trade cards. The same two opposing bots supplied 29 of those 30. This is a small and selected sample.
 
@@ -10,7 +10,7 @@ The [OpenHex four-player leaderboard](https://openhex.io/leaderboard/4p) showed 
 
 The strongest later exploratory screen used the frequency of typical opponents’ responses to rank legal prices. It scored 81 wins to 68 on 192 boards (24 gained, 11 lost, unadjusted p=.041). Personalizing the responses during play scored 74. In [two direct comparisons](V3_PERSONALIZATION.md) personalization won 130 against the common estimate’s 135. The original reply predictor learned to forecast reactions, but the policy gave up useful trade margin.
 
-The fixed estimate then **failed independent replication** on 512 fresh boards. It won 188 to 201, gaining 44 and losing 57, −2.54 pp [−6.25,+1.37], p=.232. All four fields slipped. The first differing quote closed directly 102 times versus nine. Total deals during the remainder of that turn barely changed, 411 versus 415, and both produced a settlement or city in 53 games. In game 131017015 both sold wheat. Auction received brick and sheep, built a road and settled on turn eight. The challenger received only brick and settled on turn twelve. This illustrates a cost of conceding early. On 192 separate pressure boards the fixed estimate won 48 against 54 (+6/−12). The deliberately short-budget opponent in that stress field accounts for all 50,041 early-exit flags there.
+The fixed estimate then **failed independent replication** on 512 fresh boards. It won 188 to 201, gaining 44 and losing 57, −2.54 pp [−6.25,+1.37], p=.232. All four fields slipped. The first differing quote closed directly 102 times versus nine. Total deals during the remainder of that turn barely changed, 411 versus 415, and both produced a settlement or city after the quote on 53 boards before ending the turn. In game 131017015 both sold wheat. Auction received brick and sheep, built a road and settled on turn eight. The challenger received only brick and settled on turn twelve. This illustrates a cost of conceding early. On 192 separate pressure boards the fixed estimate won 48 against 54 (+6/−12). The deliberately short-budget opponent in that stress field accounts for all 50,041 early-exit flags there.
 
 | Validation study | Policy | Median / p95 / p99 / peak ms | Hero fallback calls |
 |---|---|---|---:|
@@ -117,6 +117,10 @@ Add `--dry-run` to inspect the 1,360-game workload. Use `--smoke` with a separat
 
 For full-game screens use the local arena and verifier from the same source revision. The [research ledger](AUCTION_V3_PROGRESS.md) records seeds, artifacts, exact checkpoints and gates. The reserved 1,024 boards must remain untouched until one candidate is frozen after selection. A clean verifier still requires independent review. Rollback is to retain the existing release alias `evaluations.goal_auctionv22.Candidate`.
 
+
+## Verification and release
+
+At research snapshot b177905 the documented restart paths completed a six-position learning check with eight paired futures and a 32-board, two-arm arena check. Repeating both commands retained the same SHA-256 digests for all 94 JSON artifacts. A second run without the observation cache matched every board, winner and action and trace digest for all 64 games. The smoke-test seeds and duplicate plays do not enter the scorecard. All 101 discordant pairs in the 512-board pricing replication and all 18 in the pressure study reproduced. The Python suite passed 1,560 tests and the offline UI suite passed 107. Main receives the standalone scorecard, aggregate outcomes, its tests and a short report. The experimental code and full notes stay on the research branch.
 
 ## Next experiment
 
