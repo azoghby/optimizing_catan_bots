@@ -190,12 +190,16 @@ def expand(state, hero, actions, deadline, purchase=1, *, trade_weight=.30):
 class Candidate(Frozen):
     LABEL = "Auction V3 early expansion"
     PURCHASE = 1
+    plan_expired = None
 
     def decide(self, game, playable_actions):
         move = super().decide(game, playable_actions)
         if (move.action_type == T.BUY_DEVELOPMENT_CARD and game.vps_to_win == 10
                 and len(game.state.colors) == 4):
-            change = expand(game.state, self.color, playable_actions, monotonic() + .04, self.PURCHASE)
+            deadline = monotonic() + .04
+            change = expand(game.state, self.color, playable_actions, deadline, self.PURCHASE)
+            if change is None and self.plan_expired is not None and monotonic() >= deadline:
+                self.plan_expired()
             if change:
                 return change.action
         return move
