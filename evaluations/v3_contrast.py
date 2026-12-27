@@ -47,9 +47,11 @@ def preflight(root, names):
 def check_timing(game):
     # check_game has already reconciled actor counts, peaks and budget flags.
     for m in game['monitors']:
-        require(all(type(m.get(k)) is int and m[k] >= 0 for k in
+        expired=m.get('plan_expired',0)
+        require(type(expired) is int and 0 <= expired <= m.get('fallback_calls',0)
+                and all(type(m.get(k)) is int and m[k] >= 0 for k in
                     ('early','under_two','offturn','missing','fallback','partial_moves','requests','forks'))
-                and m['fallback'] == m['early'] + m['under_two'] + m['offturn']
+                and m['fallback'] == m['early'] + m['under_two'] + m['offturn'] + expired
                 and m['partial_moves'] <= m['requests'] <= min(m['moves'], m['forks']),
                 'inconsistent search telemetry')
 

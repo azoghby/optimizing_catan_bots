@@ -33,6 +33,16 @@ def ledger(seed, policy):
 
 
 class Contrast(TestCase):
+    def test_plan_expiry(self):
+        g=ledger(0,BASE)
+        m=g['monitors'][0]
+        m.update(plan_expired=1,fallback=1,fallback_calls=1)
+        contrast.check_timing(g)
+        for value in (0,2,True,-1):
+            m['plan_expired']=value
+            with self.assertRaises(ValueError):
+                contrast.check_timing(g)
+
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
